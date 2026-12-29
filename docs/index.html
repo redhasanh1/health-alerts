@@ -1,0 +1,161 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Health Alerts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head>
+<body><div style="background:#0f1b2d;color:#fff;padding:8px 24px;font-size:12.5px">Read-only snapshot of the tool, made Dec 29, 2026 12:39 from the real results. Buttons are turned off here. The working tool runs on your computer: see the <a style="color:#7fb0ff" href="https://github.com/redhasanh1/health-alerts#run-it">README</a>.</div><div class="disc">Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.</div>
+<header><div class="logo">Health<span>Alerts</span></div>
+<nav>
+<a href="index.html" class="on">Dashboard</a>
+
+<a href="levels.html" class="">Test alert levels</a>
+<a href="quality.html" class="">AI quality</a>
+</nav>
+<div class="ai">AI summaries: claude-opus-5-6</div></header>
+<main>
+
+<h1>Care team dashboard</h1>
+<p class="sub">Daily check-ins for 10 made-up patients. <b>Rules decide who gets an alert</b> (from the data file's Alerts tab). <b>AI writes what changed</b>, and code checks every summary before it is emailed.</p>
+<div class="steps"><a href="#load"><b>1</b>Load check-ins</a><a href="#patients"><b>2</b>Usual level and what changed</a><a href="#patients"><b>3</b>Who gets an alert</a><a href="#alerts"><b>4</b>Alert emails</a><a href="#watch"><b>+</b>Slow changes the rules miss</a></div>
+
+<div class="grid g4">
+<div class="card kpi"><div class="n">10</div><div class="l">patients</div></div>
+<div class="card kpi"><div class="n">69</div><div class="l">check-ins loaded</div></div>
+<div class="card kpi"><div class="n" style="color:var(--red)">8</div><div class="l">alert emails (one per check-in that sets off an alert)</div></div>
+<div class="card kpi"><div class="n">6 / 10</div><div class="l">patients with an alert</div></div>
+</div>
+
+<div class="card" id="load"><h2>1. Check-ins loaded</h2>
+<div class="row small"><span class="mono">data/sample_data.xlsx</span><span class="muted">tabs: Read first, Patients, Check-ins, Alerts</span>
+
+</div>
+<div class="grid g2" style="margin-top:10px">
+<div><b class="small">Blank answers (left out, not counted as 0)</b><ul class="small"><li>Row 48: P007 2026-12-05 has no pain answer, left out (not counted as 0).</li><li>Row 58: P009 2026-12-02 has no mood answer, left out (not counted as 0).</li></ul></div>
+<div><b class="small">Missed check-ins (skipped)</b><ul class="small"><li>P008: no row for 2026-12-05</li></ul></div>
+</div></div>
+
+<div class="card" id="alerts"><div class="row" style="justify-content:space-between"><h2 style="margin:0">4. Alerts, most urgent first</h2>
+<div class="row">
+</div></div>
+<table style="margin-top:10px"><tr><th>Patient</th><th>Check-in</th><th>Alert</th><th>Rule result (code)</th><th>Summary (AI, checked)</th></tr>
+<tr class="urgent">
+<td><a href="P010.html"><b>P010</b></a><div class="small muted">Age 37, after a concussion</div></td>
+<td class="small">2026-12-02<div class="muted">#2</div></td>
+<td><span class="chip c-emergency">Emergency</span></td>
+<td class="small"><div>Symptoms include &#34;fainted&#34;: &#34;Fainted in the kitchen this morning&#34;</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P010, check-in 2026-12-02: an emergency words alert was raised because the patient wrote &#34;Fainted in the kitchen this morning&#34;. Other answers today were pain 4, mood 3 and sleep 7 hours.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P003.html"><b>P003</b></a><div class="small muted">Age 47, after an ankle fracture</div></td>
+<td class="small">2026-12-05<div class="muted">#5</div></td>
+<td><span class="chip c-pain">Pain</span></td>
+<td class="small"><div>Pain 6, usual 2 (up 4)</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P003, check-in 2026-12-05: pain alert, with pain reported at 6 today against a usual level of 2, up 4. The patient wrote &#34;Swelling and throbbing in left leg&#34;. Mood today was 3 and sleep was 6 hours.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P003.html"><b>P003</b></a><div class="small muted">Age 47, after an ankle fracture</div></td>
+<td class="small">2026-12-06<div class="muted">#6</div></td>
+<td><span class="chip c-pain">Pain</span></td>
+<td class="small"><div>Pain 6, usual 2 (up 4)</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P003, check-in 2026-12-06: Pain alert, with pain at 6 today compared with a usual level of 2, up 4. The patient also reported mood 3 and sleep of 6 hours, and wrote &#34;Leg still swollen&#34;.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P007.html"><b>P007</b></a><div class="small muted">Age 66, after hip surgery</div></td>
+<td class="small">2026-12-06<div class="muted">#6</div></td>
+<td><span class="chip c-pain">Pain</span></td>
+<td class="small"><div>Pain 7, usual 4 (up 3)</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P007, check-in 2026-12-06: pain alert, with pain reported at 7 today, up 3 from the usual level of 4. The patient wrote &#34;Hip very sore after walking&#34;. Other answers today were mood 4 and sleep 6 hours.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P008.html"><b>P008</b></a><div class="small muted">Age 41, trouble sleeping</div></td>
+<td class="small">2026-12-06<div class="muted">#5</div></td>
+<td><span class="chip c-sleep">Sleep</span></td>
+<td class="small"><div>Sleep 4 h, usual 7 h (down 3 h), 2 check-ins in a row; previous check-in 2026-12-04: 4.5 h</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P008, check-in 2026-12-06: sleep alert, with 4 hours reported today against a usual level of 7 hours, down 3 hours. This is 2 check-ins in a row, after 4.5 hours on 2026-12-04. The patient wrote &#34;Woke up a lot&#34;, and other answers today were mood 3 and pain 1.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P005.html"><b>P005</b></a><div class="small muted">Age 72, lives alone</div></td>
+<td class="small">2026-12-05<div class="muted">#5</div></td>
+<td><span class="chip c-mood">Mood</span><span class="chip c-sleep">Sleep</span></td>
+<td class="small"><div>Mood 2, usual 4 (down 2)</div><div>Sleep 4.5 h, usual 7.3 h (down 2.8 h), 2 check-ins in a row; previous check-in 2026-12-04: 4.5 h</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P005, check-in 2026-12-05: mood alert, with mood at 2 today against a usual level of 4 (down 2), and the patient wrote &#34;Feel low, not eating much&#34;. There is also a sleep alert, with 4.5 hours today against a usual 7.3 hours (down 2.8 hours), the same as the 4.5 hours reported on 2026-12-04, making this 2 check-ins in a row. Pain was reported as 1 today.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P009.html"><b>P009</b></a><div class="small muted">Age 58, after a back injury</div></td>
+<td class="small">2026-12-04<div class="muted">#4</div></td>
+<td><span class="chip c-mood">Mood</span></td>
+<td class="small"><div>Mood 2, usual 4 (down 2)</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P009, check-in 2026-12-04: mood alert, with mood at 2 today compared with a usual level of 4 (down 2). Other answers today were pain 6 and sleep 6 hours, and the patient wrote &#34;Tired of the pain&#34;.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+<tr class="">
+<td><a href="P005.html"><b>P005</b></a><div class="small muted">Age 72, lives alone</div></td>
+<td class="small">2026-12-06<div class="muted">#6</div></td>
+<td><span class="chip c-mood">Mood</span></td>
+<td class="small"><div>Mood 2, usual 4 (down 2)</div></td>
+<td class="small"><div class="summary" style="font-size:13px">P005, 2026-12-06: Mood alert, with mood at 2 today compared with a usual level of 4 (down 2). Pain was 1 and sleep was 5 hours, and the patient wrote &#34;Still low&#34;.</div>
+<span class="chip c-ai">Written by AI, passed all checks</span> <span class="muted">emailed 2026-12-29 12:39:51</span>
+</td></tr>
+</table></div>
+
+<div class="card" id="patients"><h2>2 and 3. All patients: usual level, biggest change, alert or not</h2>
+<p class="small muted" style="margin-top:-4px">Usual level = average of the first 3 check-ins. Alert levels: pain +3, mood -2, sleep -2.5 h for 2 check-ins in a row, emergency words: chest pain, can&#39;t breathe, fainted.</p>
+<table><tr><th>Patient</th><th>Usual mood</th><th>Usual pain</th><th>Usual sleep</th><th>Biggest change after day 3</th><th>Result</th></tr>
+<tr class="">
+<td><a href="P001.html"><b>P001</b></a> <span class="small muted">Age 34, after knee surgery</span></td>
+<td>3.7</td><td>2.7</td><td>7.2 h</td>
+<td class="small">pain +0.3, mood +0.3, sleep -0.7 h</td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr class="">
+<td><a href="P002.html"><b>P002</b></a> <span class="small muted">Age 61, back pain</span></td>
+<td>3.3</td><td>4.3</td><td>6.5 h</td>
+<td class="small">pain -1.3, mood +0.7, sleep +0.5 h</td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr class="hl">
+<td><a href="P003.html"><b>P003</b></a> <span class="small muted">Age 47, after an ankle fracture</span></td>
+<td>4</td><td>2</td><td>7 h</td>
+<td class="small">pain +4.0, mood -1.0, sleep -1.0 h</td>
+<td><span class="chip c-pain">12-05: pain</span><span class="chip c-pain">12-06: pain</span>
+</td></tr><tr class="">
+<td><a href="P004.html"><b>P004</b></a> <span class="small muted">Age 29, migraines</span></td>
+<td>3</td><td>3</td><td>6 h</td>
+<td class="small">pain +2.0, mood +0.0, sleep -1.0 h</td>
+<td><span class="chip c-ok">No alert</span><span class="chip c-watch">watch: pain</span></td></tr><tr class="hl">
+<td><a href="P005.html"><b>P005</b></a> <span class="small muted">Age 72, lives alone</span></td>
+<td>4</td><td>1</td><td>7.3 h</td>
+<td class="small">pain +0.0, mood -2.0, sleep -2.8 h</td>
+<td><span class="chip c-mood">12-05: mood + sleep</span><span class="chip c-mood">12-06: mood</span>
+</td></tr><tr class="">
+<td><a href="P006.html"><b>P006</b></a> <span class="small muted">Age 55, long-term pain</span></td>
+<td>3</td><td>7.3</td><td>6.2 h</td>
+<td class="small">pain +0.7, mood +0.0, sleep -0.2 h</td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr class="hl">
+<td><a href="P007.html"><b>P007</b></a> <span class="small muted">Age 66, after hip surgery</span></td>
+<td>4</td><td>4</td><td>6.5 h</td>
+<td class="small">pain +3.0, mood +0.0, sleep -0.5 h</td>
+<td><span class="chip c-pain">12-06: pain</span>
+</td></tr><tr class="hl">
+<td><a href="P008.html"><b>P008</b></a> <span class="small muted">Age 41, trouble sleeping</span></td>
+<td>3.3</td><td>1</td><td>7 h</td>
+<td class="small">pain +0.0, mood -0.3, sleep -3.0 h</td>
+<td><span class="chip c-sleep">12-06: sleep</span>
+</td></tr><tr class="hl">
+<td><a href="P009.html"><b>P009</b></a> <span class="small muted">Age 58, after a back injury</span></td>
+<td>4</td><td>5.3</td><td>6.2 h</td>
+<td class="small">pain +0.7, mood -2.0, sleep -0.2 h</td>
+<td><span class="chip c-mood">12-04: mood</span>
+</td></tr><tr class="hl">
+<td><a href="P010.html"><b>P010</b></a> <span class="small muted">Age 37, after a concussion</span></td>
+<td>3</td><td>4</td><td>7 h</td>
+<td class="small">pain +0.0, mood +0.0, sleep +0.0 h</td>
+<td><span class="chip c-emergency">12-02: emergency</span>
+</td></tr></table></div>
+
+<div class="card" id="watch"><h2>Slow changes the rules miss</h2>
+<p class="small muted" style="margin-top:-4px">Two or more check-ins in a row at two thirds of an alert level, with no alert. Shown here only, never emailed.</p>
+<table><tr><th>Patient</th><th>Metric</th><th>Check-ins</th><th>Biggest change</th></tr>
+<tr><td><a href="P004.html">P004</a></td><td>Pain</td><td>3 (2026-12-04 to 2026-12-06)</td><td>2 (alert level 3)</td></tr>
+</table></div>
+
+</main></body></html>

@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Health Alerts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head>
+<body><div style="background:#0f1b2d;color:#fff;padding:8px 24px;font-size:12.5px">Read-only snapshot of the tool, made Dec 29, 2026 12:39 from the real results. Buttons are turned off here. The working tool runs on your computer: see the <a style="color:#7fb0ff" href="https://github.com/redhasanh1/health-alerts#run-it">README</a>.</div><div class="disc">Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.</div>
+<header><div class="logo">Health<span>Alerts</span></div>
+<nav>
+<a href="index.html" class="">Dashboard</a>
+
+<a href="levels.html" class="on">Test alert levels</a>
+<a href="quality.html" class="">AI quality</a>
+</nav>
+<div class="ai">AI summaries: claude-opus-5-6</div></header>
+<main>
+<h1>Test different alert levels</h1>
+<p class="sub">Change a level to see who would get an alert. Nothing is emailed from this page. To change the real levels, edit <span class="mono">config.json</span>.</p>
+
+<div class="card"><table><tr><th>Patient</th><th>Default levels</th><th>These levels</th><th>Difference</th></tr>
+<tr class=""><td><b>P001</b> <span class="small muted">Age 34, after knee surgery</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P002</b> <span class="small muted">Age 61, back pain</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P003</b> <span class="small muted">Age 47, after an ankle fracture</span></td>
+<td><span class="chip c-pain">12-05: pain</span><span class="chip c-pain">12-06: pain</span></td>
+<td><span class="chip c-pain">12-05: pain</span><span class="chip c-pain">12-06: pain</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P004</b> <span class="small muted">Age 29, migraines</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P005</b> <span class="small muted">Age 72, lives alone</span></td>
+<td><span class="chip c-mood">12-05: mood + sleep</span><span class="chip c-mood">12-06: mood</span></td>
+<td><span class="chip c-mood">12-05: mood + sleep</span><span class="chip c-mood">12-06: mood</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P006</b> <span class="small muted">Age 55, long-term pain</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td><span class="chip c-ok">No alert</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P007</b> <span class="small muted">Age 66, after hip surgery</span></td>
+<td><span class="chip c-pain">12-06: pain</span></td>
+<td><span class="chip c-pain">12-06: pain</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P008</b> <span class="small muted">Age 41, trouble sleeping</span></td>
+<td><span class="chip c-sleep">12-06: sleep</span></td>
+<td><span class="chip c-sleep">12-06: sleep</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P009</b> <span class="small muted">Age 58, after a back injury</span></td>
+<td><span class="chip c-mood">12-04: mood</span></td>
+<td><span class="chip c-mood">12-04: mood</span></td>
+<td class="small"></td></tr><tr class=""><td><b>P010</b> <span class="small muted">Age 37, after a concussion</span></td>
+<td><span class="chip c-emergency">12-02: emergency</span></td>
+<td><span class="chip c-emergency">12-02: emergency</span></td>
+<td class="small"></td></tr></table></div>
+</main></body></html>
