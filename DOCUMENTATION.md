@@ -447,6 +447,25 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Research on company value, and new ideas added to the design plan
+- **What:** pulled the teammate's latest `design-plan.html` (adds the Design tab), then added to its Plan tab:
+  - a "Research" section: "Everyone can build with Claude. Here's why they'd pick ours", with 6 reasons
+  - 6 new idea cards marked **New**, under "What still needs adding": show the working, inbox threading, workload preview, engagement panel, run stats line, alerts as JSON. Each card has a "Stays inside the rules" line
+  - a longer "Leave out" list
+  - a Sources list
+  
+  **No features were built.** The team will choose what to keep.
+- **Why:** the question was why a care company would pick our tool when anyone can build with Claude. The answer: the value isn't the AI text, it's the guardrails around it (fewer emails, alerts that can be checked, AI proven by tests, low cost).
+- **Research used:**
+  - Digital alert fatigue is common in remote care and linked to fewer escalations (BMC Nursing 2026).
+  - Strict thresholds increase workload (JMIR Med Inform 2025).
+  - FDA decision-support guidance asks that a professional can independently review the basis for what software shows.
+  - Medicare remote therapeutic monitoring counts days of self-reported data (16+ days per 30, plus 2 to 15 day codes from 2026).
+  
+  Links are in the page's Sources section.
+- **Files:** `design-plan.html`
+- **Learn:** when everyone has the same AI, the edge is in **trust and workflow**: proving the output is right, reducing work for the user, and keeping costs predictable. Ground product claims in research, and write down the limits too (we make no regulatory or billing claims).
+
 ### 2026-12-29 · Plan and documentation brought into `main`; docs updated for the team's changes
 - **What:** copied the docs commit onto `main` with `git cherry-pick`. Then updated this file for two team commits already on `main`:
   - `29c1aee` "Stricter summary checker, safer new check-ins, Windows steps"
