@@ -42,7 +42,7 @@ def main():
     for route, file in PAGES.items():
         r = c.get(route)
         assert r.status_code == 200, route
-        (OUT / file).write_text(fix(r.get_data(as_text=True)))
+        (OUT / file).write_text(fix(r.get_data(as_text=True)), encoding="utf-8")
     print("wrote", len(PAGES), "pages to docs/")
 
 

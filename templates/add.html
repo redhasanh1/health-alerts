@@ -1,15 +1,16 @@
 {% extends "base.html" %}{% block body %}
 <h1>Add a new check-in</h1>
 <p class="sub">Try the tricky cases: emergency words, a blank answer, a curly apostrophe. Leave a box empty to make that answer blank. All data is made up.</p>
+{% if problems %}<div class="flash bad">Not saved. {{ problems|join(' ') }}</div>{% endif %}
 <div class="card"><h2>Quick tests</h2><div class="row">{% for x in presets %}
 <button class="btn ghost small" type="button" onclick='fill({{ x|tojson }})'>{{ x.label }}</button>{% endfor %}</div></div>
 <form method="post" class="card"><div class="grid g3">
 <div><label>Patient</label><select name="patient" id="patient">{% for p in patients %}<option>{{ p }}</option>{% endfor %}</select></div>
-<div><label>Date</label><input name="date" id="date" value="2026-12-08" required></div><div></div>
+<div><label>Date</label><input name="date" id="date" type="date" value="2026-12-08" required></div><div></div>
 <div><label>Mood (1 to 5, 5 is best)</label><input name="mood" id="mood" type="number" min="1" max="5" step="1"></div>
 <div><label>Pain (0 to 10, 10 is worst)</label><input name="pain" id="pain" type="number" min="0" max="10" step="1"></div>
 <div><label>Sleep (hours)</label><input name="sleep" id="sleep" type="number" min="0" max="24" step="0.5"></div></div>
 <div style="margin-top:12px"><label>Symptoms (patient's own words)</label><textarea name="symptoms" id="symptoms" rows="2"></textarea></div>
 <div style="margin-top:12px"><button class="btn">Add check-in and run the rules</button></div></form>
-<script>function fill(x){for(const k of ['patient','date','mood','pain','sleep','symptoms']){document.getElementById(k).value=x[k]||''}}</script>
+<script>function fill(x){for(const k of ['patient','date','mood','pain','sleep','symptoms']){document.getElementById(k).value=x[k]||''}}{% if entry %}fill({{ entry|tojson }}){% endif %}</script>
 {% endblock %}

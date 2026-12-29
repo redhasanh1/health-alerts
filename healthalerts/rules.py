@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field, asdict
+from datetime import datetime
 from pathlib import Path
 
 import openpyxl
@@ -40,7 +41,7 @@ DEFAULT_CONFIG = {
 def load_config() -> dict:
     cfg = dict(DEFAULT_CONFIG)
     if CONFIG_JSON.exists():
-        cfg.update(json.loads(CONFIG_JSON.read_text()))
+        cfg.update(json.loads(CONFIG_JSON.read_text(encoding="utf-8")))
     return cfg
 
 
@@ -100,6 +101,38 @@ def load_data(xlsx: Path = DATA_XLSX, extra: Path = EXTRA_JSON):
     return patients, checkins, problems
 
 
+LIMITS = {"mood": (1, 5), "pain": (0, 10), "sleep": (0, 24)}
+
+
+def entry_problems(entry: dict, patients: dict, checkins: list[CheckIn], cfg: dict) -> list[str]:
+    """Checks a new check-in before it is saved, so a typing mistake can't break the tool
+    or quietly change a patient's usual level."""
+    pid, date = entry["patient"], entry["date"]
+    if pid not in patients:
+        return [f"There is no patient {pid or '(blank)'}."]
+    out = []
+    try:
+        if datetime.strptime(date, "%Y-%m-%d").strftime("%Y-%m-%d") != date:
+            raise ValueError
+    except ValueError:
+        out.append("The date must look like 2026-12-08.")
+    else:
+        mine = sorted(c.date for c in checkins if c.patient == pid)
+        n = cfg["baseline_checkins"]
+        if date in mine:
+            out.append(f"{pid} already has a check-in on {date}. Each patient has one check-in a day, so pick another date.")
+        elif len(mine) >= n and date < mine[n - 1]:
+            out.append(f"{date} is before {pid}'s first {n} check-ins ended, so it would change the usual level.")
+    for m, (lo, hi) in LIMITS.items():
+        raw = entry.get(m)
+        if raw in (None, ""):
+            continue
+        v = _num(raw)
+        if v is None or not lo <= v <= hi:
+            out.append(f"{LABELS[m]} must be a number from {lo} to {hi}, or blank.")
+    return out
+
+
 def add_checkin(entry: dict, extra: Path = EXTRA_JSON):
     rows = json.loads(extra.read_text()) if extra.exists() else []
     rows.append(entry)
@@ -114,7 +147,9 @@ def clear_added(extra: Path = EXTRA_JSON):
 # ---------------------------------------------------------------- rules
 
 def _norm(text: str) -> str:
-    t = text.lower().replace("\u2019", "'").replace("\u2018", "'")
+    """Lower case, every apostrophe look-alike as ', hyphens as spaces."""
+    t = re.sub("[\u2019\u2018\u02bc\u2032\u00b4`]", "'", text.lower())
+    t = re.sub("[-\u2010\u2011]", " ", t)
     return re.sub(r"\s+", " ", t)
 
 

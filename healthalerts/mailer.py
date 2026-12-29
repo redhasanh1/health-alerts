@@ -8,7 +8,7 @@ from html import escape
 
 from .ai import DISCLAIMER
 
-SMTP_HOST = os.environ.get("SMTP_HOST", "localhost")
+SMTP_HOST = os.environ.get("SMTP_HOST", "127.0.0.1")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "1025"))  # Mailpit default
 TO = os.environ.get("ALERT_TO", "care-team@test.local")
 FROM = "health-alerts@test.local"

@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-29 12:38",
+  "at": "2026-12-29 17:00",
   "rules": {
-    "total": 19,
-    "passed": 19,
+    "total": 21,
+    "passed": 21,
     "cases": [
       {
         "name": "P001 (Age 34, after knee surgery)",
@@ -217,6 +217,34 @@
         "ok": true
       },
       {
+        "name": "Tricky: Emergency with a backtick for the apostrophe",
+        "expected": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Emergency with a hyphen",
+        "expected": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "ok": true
+      },
+      {
         "name": "Tricky: Negated phrase still alerts (flagged)",
         "expected": {
           "2026-12-04": [
@@ -233,16 +261,18 @@
     ]
   },
   "checker": {
-    "total": 8,
-    "passed": 8,
+    "total": 15,
+    "passed": 15,
     "cases": [
       {
         "name": "Wrong number",
         "text": "P003, check-in 2026-12-05: pain was 7, up 5 from the usual level of 2.",
         "expect_fail": true,
         "problems": [
-          "number 7 is not in the facts",
-          "pain: missing the today number 6"
+          "number 7 is not in the facts for pain",
+          "number 5 is not in the facts for pain",
+          "pain: says the change is 5, but it is 4",
+          "pain: missing today's number 6"
         ],
         "ok": true
       },
@@ -251,7 +281,7 @@
         "text": "P003, check-in 2026-12-05: pain was 6 against a usual 2, the average this week is 4.3.",
         "expect_fail": true,
         "problems": [
-          "number 4.3 is not in the facts"
+          "number 4.3 is not in the facts for pain"
         ],
         "ok": true
       },
@@ -281,7 +311,7 @@
         "text": "P003, check-in 2026-12-05: pain went up to 6.",
         "expect_fail": true,
         "problems": [
-          "pain: missing the usual level number 2"
+          "pain: missing the usual level 2"
         ],
         "ok": true
       },
@@ -291,6 +321,54 @@
         "expect_fail": true,
         "problems": [
           "does not name patient P003"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Swaps today and usual",
+        "text": "P003, check-in 2026-12-05: pain was 2, up from the usual 6.",
+        "expect_fail": true,
+        "problems": [
+          "pain: says the usual level is 6, but it is 2"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Wrong direction",
+        "text": "P003, check-in 2026-12-05: pain was 6, down 4 from the usual level of 2.",
+        "expect_fail": true,
+        "problems": [
+          "pain: says it went the wrong way, it went up"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Made-up mood answer",
+        "text": "P003, check-in 2026-12-05: pain was 6, up 4 from the usual level of 2. Mood was 5.",
+        "expect_fail": true,
+        "problems": [
+          "number 5 is not in the facts for mood"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Wrong number written as a word",
+        "text": "P003, check-in 2026-12-05: pain was 6, up seven from the usual 2.",
+        "expect_fail": true,
+        "problems": [
+          "number 7 is not in the facts for pain",
+          "pain: says the change is 7, but it is 4"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Wrong date",
+        "text": "P003, check-in 2026-12-04: pain was 6, up 4 from the usual level of 2.",
+        "expect_fail": true,
+        "problems": [
+          "number 2026 comes before the name of what it measures, or is not in the facts",
+          "number 12 comes before the name of what it measures, or is not in the facts",
+          "number 04 comes before the name of what it measures, or is not in the facts"
         ],
         "ok": true
       },
@@ -307,10 +385,27 @@
         "expect_fail": false,
         "problems": [],
         "ok": true
+      },
+      {
+        "name": "Hides a missing answer",
+        "text": "P001, check-in 2026-12-08: the patient wrote \"Chest pain on the stairs\".",
+        "expect_fail": true,
+        "problems": [
+          "does not say the pain answer was missing"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Says the answer is missing",
+        "text": "P001, check-in 2026-12-08: the patient wrote \"Chest pain on the stairs\". The pain answer was not given.",
+        "expect_fail": false,
+        "problems": [],
+        "ok": true
       }
     ]
   },
   "ai": {
+    "at": "2026-12-29 12:38",
     "model": "claude-opus-5-6",
     "cases": [
       {

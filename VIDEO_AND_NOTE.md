@@ -7,10 +7,10 @@ Before recording: start Mailpit and `python run.py`, click "Reset demo" on the d
 3. (0:50 to 1:15) Back to the dashboard, "All patients" table. "Six of ten patients get an alert, eight emails. P001, P002, P004 and P006 don't, and you can see their biggest change was under the level."
 4. (1:15 to 1:45) Click "Send all alerts to test inbox", open the test inbox, open the P005 email. "Rules decided the alert, AI wrote this summary, and the numbers match the rule results under it. The tool checked every number before sending."
 5. (1:45 to 2:20) Tricky case: New check-in, click "Emergency words, missing pain answer", add it. Show the urgent alert at the top and the email that says pain was not given.
-6. (2:20 to 2:50) Best extra: AI quality page. "19 of 19 rule tests, the checker caught all 6 planted mistakes, like a wrong number or guessing a blood clot, and 8 of 8 AI summaries passed on the first try." Quick look at Test alert levels and Slow changes (P004).
+6. (2:20 to 2:50) Best extra: AI quality page. "21 of 21 rule tests, the checker caught all 12 planted mistakes, like swapping today's number with the usual one or guessing a blood clot, and 8 of 8 AI summaries passed on the first try." Quick look at Test alert levels and Slow changes (P004).
 
 # Note for the submission form (paste this)
 
-How to run: install Mailpit and start it (test inbox at localhost:8025). Then run: python3 -m venv .venv, source .venv/bin/activate, pip install -r requirements.txt, then python run.py and open localhost:5050. For AI summaries, sign in with ant auth login or put ANTHROPIC_API_KEY in a .env file. Without it the tool still runs with template summaries. Alert levels are in config.json. Run python evaluate.py for the test set. Full steps are in the README.
+How to run: install Mailpit and start it (test inbox at localhost:8025). Then run: python3 -m venv .venv, source .venv/bin/activate, pip install -r requirements.txt, then python run.py and open localhost:5050 (Windows steps are in the README). For AI summaries, sign in with ant auth login or put ANTHROPIC_API_KEY in a .env file. Without it the tool still runs with template summaries. Alert levels are in config.json. Run python evaluate.py for the test set. Full steps are in the README.
 
 AI tools and ready made code used: Claude (Anthropic API, claude-opus-5-6) writes the alert summaries, and code checks every summary before it is sent. An AI coding assistant (Claude) helped write the code. Open source: Python, Flask, openpyxl, python-dotenv, Mailpit.
