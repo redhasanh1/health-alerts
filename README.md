@@ -4,6 +4,8 @@ Patry AI Hackathon, Project 5 (Mindstride). A tool that reads daily patient chec
 
 > **Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.**
 
+**Read-only snapshot of the results:** https://redhasanh1.github.io/health-alerts/ (the working tool runs locally, see below).
+
 **Rules decide who gets an alert. AI writes what changed, and code checks every AI summary before it is sent.**
 
 ## Run it
