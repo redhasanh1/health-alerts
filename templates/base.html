@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Health Alerts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="disc">{{ DISCLAIMER }}</div>
+<header><div class="logo">Health<span>Alerts</span></div>
+<nav>{% set ep = request.endpoint %}
+<a href="{{ url_for('index') }}" class="{{ 'on' if ep=='index' }}">Dashboard</a>
+<a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">New check-in</a>
+<a href="{{ url_for('levels') }}" class="{{ 'on' if ep=='levels' }}">Test alert levels</a>
+<a href="{{ url_for('quality') }}" class="{{ 'on' if ep=='quality' }}">AI quality</a>
+<a href="{{ MAILPIT_UI }}" target="_blank">Test inbox &#8599;</a></nav>
+<div class="ai">{% if have_ai %}AI summaries: {{ MODEL }}{% else %}AI off (no API key): template summaries{% endif %}</div></header>
+<main>{% block body %}{% endblock %}</main></body></html>

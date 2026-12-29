@@ -1,14 +1,86 @@
 # Health Alerts
 
-Patry AI Hackathon, Project 5 (Mindstride): a tool that tracks changes in a patient's health and alerts their care provider.
+Patry AI Hackathon, Project 5 (Mindstride). A tool that reads daily patient check-ins and emails a short alert to the care team when a patient gets worse.
 
-Made up data only. No real personal or health information. No API keys in this repo.
+> **Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.**
 
-## Run
-Coming soon.
+**Rules decide who gets an alert. AI writes what changed, and code checks every AI summary before it is sent.**
+
+## Run it
+
+Needs Python 3.10+ and [Mailpit](https://mailpit.axllent.org/) (free local test inbox).
+
+```bash
+brew install mailpit            # or: docker run -p 8025:8025 -p 1025:1025 axllent/mailpit
+mailpit                         # test inbox at http://localhost:8025
+
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # add ANTHROPIC_API_KEY for AI summaries (optional)
+python run.py                   # dashboard at http://localhost:5050
+python evaluate.py              # test set, results on the "AI quality" page
+```
+
+Without an API key everything still runs, and summaries come from a plain template (the dashboard and emails say so).
+
+## What it does (the four video steps)
+
+1. **Loads the check-ins** from `data/sample_data.xlsx`. It lists blank answers (left out, never counted as 0) and missed days (skipped).
+2. **Usual level and what changed.** Usual level = average of the first 3 check-ins. Each later check-in shows its change from usual, as a table and a chart per patient.
+3. **Who gets an alert and who doesn't, for all ten patients**, with the biggest change for those who don't.
+4. **Alert emails in the test inbox.** One email per check-in that sets off an alert, with both alerts in one email if there are two. Each has an AI summary that matches the rule numbers.
+
+## The rules (from the data file's Alerts tab)
+
+| Alert | When |
+|---|---|
+| Pain | 3 or more above usual |
+| Mood | 2 or more below usual |
+| Sleep | 2.5 or more hours below usual, two check-ins in a row (the last two the patient did) |
+| Emergency words | symptoms include "chest pain", "can't breathe" or "fainted", on any day |
+
+The levels are in `config.json`. Result on the sample data: **8 alert emails for 6 patients** (P003 x2, P005 x2, P007, P008, P009, P010). No alert for P001, P002, P004 or P006.
+
+Choices where the rules leave room:
+- Emergency words are matched without caring about capitals or curly apostrophes, and "cannot breathe" also counts. A phrase written with a negation ("no chest pain") still alerts, because missing a real emergency is worse than an extra email, but it is flagged "please read it".
+- Emergency words count on the first three days too (P010 fainted on day 2).
+- A usual level uses only the answers given (P009's usual mood is from 2 answers).
+- For sleep, "two check-ins in a row" skips missed days (P008: Dec 4 and Dec 6) and check-ins with a blank sleep answer.
+
+## How the AI is used and checked
+
+- Code builds the facts for each alert: today's numbers, usual level, change, blank answers and the patient's words. Claude (`claude-opus-5-6`, Anthropic API) turns them into a 2 to 3 sentence summary for a nurse.
+- `check_summary()` checks each summary before it is used:
+  - every number must be one of the facts
+  - every alert must be named, and the usual level and today's number must appear
+  - emergency text must be quoted exactly
+  - blank answers must be mentioned
+  - diagnosis, cause and advice words are not allowed (for example "blood clot", "could indicate", "should call", "recommend")
+- If a summary fails, Claude gets the list of problems and one retry. If it fails again, a plain template is used, and the email says so.
+- `evaluate.py` is the test set:
+  - the expected alerts for all 10 patients, worked out by hand from the Alerts tab
+  - 9 tricky cases: curly apostrophe, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
+  - 8 planted bad or good summaries that the checker must catch or let through
+  - every real AI summary, with its retries
+
+## Extras
+
+- **Most urgent first:** emergencies on top, then how far past the alert level.
+- **One page per patient:** the week as a table and charts against the usual level and the alert level.
+- **Slow changes the rules miss:** 2+ check-ins in a row at two thirds of an alert level, for example P004's pain +2 for three days. Shown on the dashboard, never emailed.
+- **Test different alert levels:** see who would get an alert at other levels, with no emails sent.
+- **New check-in:** add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away.
+
+## What doesn't work yet, or is mocked
+
+- Emails go only to the local Mailpit test inbox, never a real address.
+- It runs when you open it. There is no schedule and no sign-in (both out of scope in the brief).
+- Data comes only from the given Excel file plus check-ins you add in the tool, which are stored in `data/extra_checkins.json`.
+- Emergency word matching is plain text. Spelling mistakes (for example "fanted") are not caught.
+- The checker catches wrong numbers and banned words, but it can't prove a sentence is a fair summary. That's why the rule results are always shown in the email next to the AI summary.
 
 ## Tools used
-Coming soon.
 
-## What doesn't work yet or is mocked
-Coming soon.
+- Python, Flask, openpyxl, python-dotenv, Mailpit (test inbox)
+- Anthropic API (Claude) for the summaries
+- AI coding assistant (Claude) used to help write the code

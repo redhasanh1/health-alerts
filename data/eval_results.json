@@ -1,0 +1,321 @@
+{
+  "at": "2026-12-29 12:21",
+  "rules": {
+    "total": 19,
+    "passed": 19,
+    "cases": [
+      {
+        "name": "P001 (Age 34, after knee surgery)",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "P002 (Age 61, back pain)",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "P003 (Age 47, after an ankle fracture)",
+        "expected": {
+          "2026-12-05": [
+            "pain"
+          ],
+          "2026-12-06": [
+            "pain"
+          ]
+        },
+        "got": {
+          "2026-12-05": [
+            "pain"
+          ],
+          "2026-12-06": [
+            "pain"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "P004 (Age 29, migraines)",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "P005 (Age 72, lives alone)",
+        "expected": {
+          "2026-12-05": [
+            "mood",
+            "sleep"
+          ],
+          "2026-12-06": [
+            "mood"
+          ]
+        },
+        "got": {
+          "2026-12-05": [
+            "mood",
+            "sleep"
+          ],
+          "2026-12-06": [
+            "mood"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "P006 (Age 55, long-term pain)",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "P007 (Age 66, after hip surgery)",
+        "expected": {
+          "2026-12-06": [
+            "pain"
+          ]
+        },
+        "got": {
+          "2026-12-06": [
+            "pain"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "P008 (Age 41, trouble sleeping)",
+        "expected": {
+          "2026-12-06": [
+            "sleep"
+          ]
+        },
+        "got": {
+          "2026-12-06": [
+            "sleep"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "P009 (Age 58, after a back injury)",
+        "expected": {
+          "2026-12-04": [
+            "mood"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "mood"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "P010 (Age 37, after a concussion)",
+        "expected": {
+          "2026-12-02": [
+            "emergency"
+          ]
+        },
+        "got": {
+          "2026-12-02": [
+            "emergency"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Emergency with curly apostrophe",
+        "expected": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Emergency in capitals",
+        "expected": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Pain exactly at the level (+3) alerts",
+        "expected": {
+          "2026-12-04": [
+            "pain"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "pain"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Pain just under the level (+2.5) does not",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "Tricky: One low sleep night alone does not alert",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "Tricky: Blank pain is skipped, not 0",
+        "expected": "no alert",
+        "got": "no alert",
+        "ok": true
+      },
+      {
+        "name": "Tricky: Blank sleep in the middle keeps the streak",
+        "expected": {
+          "2026-12-06": [
+            "sleep"
+          ]
+        },
+        "got": {
+          "2026-12-06": [
+            "sleep"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Two alerts on one check-in go in one email",
+        "expected": {
+          "2026-12-04": [
+            "mood",
+            "pain"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "mood",
+            "pain"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "name": "Tricky: Negated phrase still alerts (flagged)",
+        "expected": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "got": {
+          "2026-12-04": [
+            "emergency"
+          ]
+        },
+        "ok": true
+      }
+    ]
+  },
+  "checker": {
+    "total": 8,
+    "passed": 8,
+    "cases": [
+      {
+        "name": "Wrong number",
+        "text": "P003, check-in 2026-12-05: pain was 7, up 5 from the usual level of 2.",
+        "expect_fail": true,
+        "problems": [
+          "number 7 is not in the facts",
+          "pain: missing the today number 6"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Made-up average",
+        "text": "P003, check-in 2026-12-05: pain was 6 against a usual 2, the average this week is 4.3.",
+        "expect_fail": true,
+        "problems": [
+          "number 4.3 is not in the facts"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Guesses a diagnosis",
+        "text": "P003, check-in 2026-12-05: pain rose to 6 from a usual 2, which could indicate a blood clot.",
+        "expect_fail": true,
+        "problems": [
+          "uses a diagnosis or advice word: \"clot\"",
+          "uses a diagnosis or advice word: \"could indicate\"",
+          "uses a diagnosis or advice word: \"indicat\""
+        ],
+        "ok": true
+      },
+      {
+        "name": "Gives advice",
+        "text": "P003, check-in 2026-12-05: pain was 6, usual 2. The nurse should call the patient and recommend ice.",
+        "expect_fail": true,
+        "problems": [
+          "uses a diagnosis or advice word: \"should call\"",
+          "uses a diagnosis or advice word: \"recommend\""
+        ],
+        "ok": true
+      },
+      {
+        "name": "Leaves out the usual level",
+        "text": "P003, check-in 2026-12-05: pain went up to 6.",
+        "expect_fail": true,
+        "problems": [
+          "pain: missing the usual level number 2"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Wrong patient",
+        "text": "P004, check-in 2026-12-05: pain was 6, up 4 from the usual 2.",
+        "expect_fail": true,
+        "problems": [
+          "does not name patient P003"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Good summary",
+        "text": "P003, check-in 2026-12-05: pain was 6, up 4 from the usual level of 2.",
+        "expect_fail": false,
+        "problems": [],
+        "ok": true
+      },
+      {
+        "name": "Good summary, different wording",
+        "text": "On 2026-12-05 P003 reported pain of 6, which is 4 points above their usual 2.",
+        "expect_fail": false,
+        "problems": [],
+        "ok": true
+      }
+    ]
+  },
+  "ai": {
+    "model": "off (no API key)",
+    "cases": [],
+    "total": 0,
+    "first_try": 0,
+    "final_ok": 0,
+    "template": 0
+  }
+}

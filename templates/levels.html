@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h1>Test different alert levels</h1>
+<p class="sub">Change a level to see who would get an alert. Nothing is emailed from this page. To change the real levels, edit <span class="mono">config.json</span>.</p>
+<form class="card" method="get"><div class="grid g4">
+<div><label>Pain: points above usual (default {{ fmt(default.pain_up) }})</label><input name="pain_up" type="number" step="0.5" min="0.5" value="{{ fmt(cfg.pain_up) }}"></div>
+<div><label>Mood: points below usual (default {{ fmt(default.mood_down) }})</label><input name="mood_down" type="number" step="0.5" min="0.5" value="{{ fmt(cfg.mood_down) }}"></div>
+<div><label>Sleep: hours below usual (default {{ fmt(default.sleep_down) }})</label><input name="sleep_down" type="number" step="0.5" min="0.5" value="{{ fmt(cfg.sleep_down) }}"></div>
+<div><label>Sleep: check-ins in a row (default {{ default.sleep_in_a_row }})</label><input name="sleep_in_a_row" type="number" min="1" max="5" value="{{ cfg.sleep_in_a_row }}"></div>
+</div><div class="row" style="margin-top:12px"><button class="btn">Run with these levels</button><a class="btn ghost" href="{{ url_for('levels') }}">Back to defaults</a>
+<span class="muted">Alerts: <b>{{ n_old }}</b> with the defaults, <b style="color:var(--red)">{{ n_new }}</b> with these levels</span></div></form>
+<div class="card"><table><tr><th>Patient</th><th>Default levels</th><th>These levels</th><th>Difference</th></tr>
+{% for r in rows %}<tr class="{{ 'hl' if r.gained or r.lost }}"><td><b>{{ r.id }}</b> <span class="small muted">{{ r.about }}</span></td>
+<td>{% for d, k in r.old.items() %}<span class="chip c-{{ k[0] }}">{{ d[5:] }}: {{ k|join(' + ') }}</span>{% else %}<span class="chip c-ok">No alert</span>{% endfor %}</td>
+<td>{% for d, k in r.new.items() %}<span class="chip c-{{ k[0] }}">{{ d[5:] }}: {{ k|join(' + ') }}</span>{% else %}<span class="chip c-ok">No alert</span>{% endfor %}</td>
+<td class="small">{% if r.gained %}<span class="fail">+ {{ r.gained|join(', ') }}</span> {% endif %}{% if r.lost %}<span class="pass">- {{ r.lost|join(', ') }}</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endblock %}

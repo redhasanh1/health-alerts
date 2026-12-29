@@ -6,3 +6,7 @@ node_modules/
 .venv/
 venv/
 .DS_Store
+data/sent.json
+data/extra_checkins.json
+data/summary_cache.json
+!.env.example

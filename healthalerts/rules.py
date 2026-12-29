@@ -1,0 +1,302 @@
+"""Alert rules. The rules decide who gets an alert. AI only writes the summary.
+
+All rules come from the "Read first" and "Alerts" tabs of the sample data:
+  * Usual level = average of the patient's first three check-ins (blank answers left out).
+  * Every check-in after those three is compared with the usual level.
+  * Pain alert:  pain is PAIN_UP or more above usual.
+  * Mood alert:  mood is MOOD_DOWN or more below usual.
+  * Sleep alert: sleep is SLEEP_DOWN or more hours below usual, two check-ins in a row
+                 (the last two check-ins the patient did that have a sleep answer).
+  * Emergency:   symptoms include a listed word or phrase, on any day (baseline days too).
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+
+import openpyxl
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_XLSX = ROOT / "data" / "sample_data.xlsx"
+EXTRA_JSON = ROOT / "data" / "extra_checkins.json"
+CONFIG_JSON = ROOT / "config.json"
+
+METRICS = ("mood", "pain", "sleep")
+LABELS = {"mood": "Mood", "pain": "Pain", "sleep": "Sleep"}
+UNITS = {"mood": "", "pain": "", "sleep": " h"}
+
+DEFAULT_CONFIG = {
+    "pain_up": 3,
+    "mood_down": 2,
+    "sleep_down": 2.5,
+    "sleep_in_a_row": 2,
+    "baseline_checkins": 3,
+    "emergency_words": ["chest pain", "can't breathe", "fainted"],
+}
+
+
+def load_config() -> dict:
+    cfg = dict(DEFAULT_CONFIG)
+    if CONFIG_JSON.exists():
+        cfg.update(json.loads(CONFIG_JSON.read_text()))
+    return cfg
+
+
+# ---------------------------------------------------------------- data
+
+@dataclass
+class CheckIn:
+    patient: str
+    date: str
+    mood: float | None
+    pain: float | None
+    sleep: float | None
+    symptoms: str
+    source: str = "sample"  # "sample" or "added"
+
+    def value(self, m: str):
+        return getattr(self, m)
+
+
+def _num(v):
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def load_data(xlsx: Path = DATA_XLSX, extra: Path = EXTRA_JSON):
+    """Returns (patients: {id: about}, checkins: [CheckIn], problems: [str])."""
+    wb = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)
+    patients: dict[str, str] = {}
+    for row in list(wb["Patients"].iter_rows(values_only=True))[1:]:
+        if row and row[0]:
+            patients[str(row[0]).strip()] = str(row[1] or "").strip()
+
+    checkins: list[CheckIn] = []
+    problems: list[str] = []
+    for i, row in enumerate(list(wb["Check-ins"].iter_rows(values_only=True))[1:], start=2):
+        if not row or not row[0]:
+            continue
+        pid, date, mood, pain, sleep, sym = (list(row) + [None] * 6)[:6]
+        pid = str(pid).strip()
+        date = str(date)[:10]
+        c = CheckIn(pid, date, _num(mood), _num(pain), _num(sleep), str(sym or "").strip())
+        for m in METRICS:
+            if c.value(m) is None:
+                problems.append(f"Row {i}: {pid} {date} has no {m} answer, left out (not counted as 0).")
+        checkins.append(c)
+
+    if extra.exists():
+        for d in json.loads(extra.read_text()):
+            checkins.append(CheckIn(d["patient"], d["date"], _num(d.get("mood")), _num(d.get("pain")),
+                                    _num(d.get("sleep")), (d.get("symptoms") or "").strip(), "added"))
+
+    checkins.sort(key=lambda c: (c.patient, c.date))
+    return patients, checkins, problems
+
+
+def add_checkin(entry: dict, extra: Path = EXTRA_JSON):
+    rows = json.loads(extra.read_text()) if extra.exists() else []
+    rows.append(entry)
+    extra.write_text(json.dumps(rows, indent=2))
+
+
+def clear_added(extra: Path = EXTRA_JSON):
+    if extra.exists():
+        extra.unlink()
+
+
+# ---------------------------------------------------------------- rules
+
+def _norm(text: str) -> str:
+    t = text.lower().replace("\u2019", "'").replace("\u2018", "'")
+    return re.sub(r"\s+", " ", t)
+
+
+NEGATIONS = ("no ", "not ", "without ", "denies ", "never ")
+
+
+def find_emergency(symptoms: str, words) -> list[dict]:
+    """Every listed phrase found in the text. Also flags a negation right before it
+    ("no chest pain") so the nurse can read it. The alert still fires: the rule says
+    'includes the phrase', and missing a real emergency is worse than an extra email."""
+    t = _norm(symptoms)
+    hits = []
+    for w in words:
+        wn = _norm(w)
+        variants = {wn, wn.replace("'", ""), wn.replace("can't", "cannot"), wn.replace("can't", "can not")}
+        for v in variants:
+            i = t.find(v)
+            if i >= 0:
+                before = t[max(0, i - 10):i]
+                hits.append({"phrase": w, "negated": any(before.endswith(n) for n in NEGATIONS)})
+                break
+    return hits
+
+
+@dataclass
+class Alert:
+    kind: str           # pain / mood / sleep / emergency
+    text: str           # plain description built by code
+    value: float | None = None
+    usual: float | None = None
+    change: float | None = None
+    previous: dict | None = None   # sleep: the earlier check-in of the pair
+    phrase: str | None = None
+    negated: bool = False
+
+
+@dataclass
+class Result:
+    checkin: CheckIn
+    index: int                 # 1-based check-in number for this patient
+    is_baseline: bool
+    alerts: list[Alert] = field(default_factory=list)
+    missing: list[str] = field(default_factory=list)
+    changes: dict = field(default_factory=dict)   # metric -> value - usual
+
+    @property
+    def alerted(self):
+        return bool(self.alerts)
+
+
+def r1(x):
+    return None if x is None else round(x + 0.0, 1)
+
+
+def fmt(x):
+    if x is None:
+        return "blank"
+    x = round(x, 1)
+    return str(int(x)) if x == int(x) else f"{x:.1f}"
+
+
+def baseline(cs: list[CheckIn], n: int) -> dict:
+    first = cs[:n]
+    out = {}
+    for m in METRICS:
+        vals = [c.value(m) for c in first if c.value(m) is not None]
+        out[m] = (sum(vals) / len(vals)) if vals else None
+        out[m + "_n"] = len(vals)
+    return out
+
+
+def evaluate_patient(cs: list[CheckIn], cfg: dict):
+    n = cfg["baseline_checkins"]
+    base = baseline(cs, n)
+    results: list[Result] = []
+    sleep_low_streak: list[CheckIn] = []
+    for i, c in enumerate(cs, start=1):
+        r = Result(c, i, i <= n)
+        r.missing = [m for m in METRICS if c.value(m) is None]
+        for hit in find_emergency(c.symptoms, cfg["emergency_words"]):
+            note = " (written with a negation, please read it)" if hit["negated"] else ""
+            r.alerts.append(Alert("emergency", f'Symptoms include "{hit["phrase"]}"{note}: "{c.symptoms}"',
+                                  phrase=hit["phrase"], negated=hit["negated"]))
+        if not r.is_baseline:
+            for m in METRICS:
+                v, u = c.value(m), base[m]
+                if v is not None and u is not None:
+                    r.changes[m] = v - u
+            p, u = c.pain, base["pain"]
+            if p is not None and u is not None and p - u >= cfg["pain_up"] - 1e-9:
+                r.alerts.append(Alert("pain", f"Pain {fmt(p)}, usual {fmt(u)} (up {fmt(p - u)})", p, r1(u), r1(p - u)))
+            mo, u = c.mood, base["mood"]
+            if mo is not None and u is not None and u - mo >= cfg["mood_down"] - 1e-9:
+                r.alerts.append(Alert("mood", f"Mood {fmt(mo)}, usual {fmt(u)} (down {fmt(u - mo)})", mo, r1(u), r1(mo - u)))
+            s, u = c.sleep, base["sleep"]
+            if s is not None and u is not None:
+                if u - s >= cfg["sleep_down"] - 1e-9:
+                    sleep_low_streak.append(c)
+                else:
+                    sleep_low_streak = []
+                k = cfg["sleep_in_a_row"]
+                if len(sleep_low_streak) >= k:
+                    prev = sleep_low_streak[-2] if k >= 2 else None
+                    prevtxt = f"; previous check-in {prev.date}: {fmt(prev.sleep)} h" if prev else ""
+                    r.alerts.append(Alert("sleep", f"Sleep {fmt(s)} h, usual {fmt(u)} h (down {fmt(u - s)} h), "
+                                                   f"{k} check-ins in a row{prevtxt}", s, r1(u), r1(s - u),
+                                          previous={"date": prev.date, "sleep": prev.sleep} if prev else None))
+        results.append(r)
+    return base, results
+
+
+def watchlist(base, results, cfg) -> list[dict]:
+    """Slow changes the rules miss: 2+ check-ins in a row at 2/3 of an alert level, no alert."""
+    out = []
+    lim = {"pain": cfg["pain_up"] * 2 / 3, "mood": cfg["mood_down"] * 2 / 3, "sleep": cfg["sleep_down"] * 2 / 3}
+    sign = {"pain": 1, "mood": -1, "sleep": -1}
+    for m in METRICS:
+        run = []
+        for r in results:
+            if r.is_baseline or m not in r.changes:
+                continue
+            fired = any(a.kind == m for a in r.alerts)
+            if sign[m] * r.changes[m] >= lim[m] - 1e-9 and not fired:
+                run.append(r)
+            else:
+                if len(run) >= 2:
+                    out.append({"metric": m, "from": run[0].checkin.date, "to": run[-1].checkin.date,
+                                "count": len(run), "worst": max(sign[m] * x.changes[m] for x in run)})
+                run = []
+        if len(run) >= 2:
+            out.append({"metric": m, "from": run[0].checkin.date, "to": run[-1].checkin.date,
+                        "count": len(run), "worst": max(sign[m] * x.changes[m] for x in run)})
+    return out
+
+
+def urgency(results) -> float:
+    """Sort key: emergencies first, then how far past each alert level, most recent counts."""
+    score = 0.0
+    for r in results:
+        for a in r.alerts:
+            score += 100 if a.kind == "emergency" and not a.negated else 50 if a.kind == "emergency" else 10 + abs(a.change or 0)
+    return score
+
+
+def run_all(cfg: dict | None = None):
+    cfg = cfg or load_config()
+    patients, checkins, problems = load_data()
+    by: dict[str, list[CheckIn]] = {p: [] for p in patients}
+    for c in checkins:
+        by.setdefault(c.patient, []).append(c)
+    report = []
+    for pid, cs in by.items():
+        base, results = evaluate_patient(cs, cfg)
+        days = {c.date for c in cs}
+        post = [r for r in results if not r.is_baseline]
+        peak = {}
+        for m, pick in (("pain", max), ("mood", min), ("sleep", min)):
+            vals = [r.changes[m] for r in post if m in r.changes]
+            peak[m] = pick(vals) if vals else None
+        report.append({
+            "id": pid,
+            "about": patients.get(pid, ""),
+            "checkins": cs,
+            "baseline": base,
+            "results": results,
+            "alerts": [r for r in results if r.alerted],
+            "watch": watchlist(base, results, cfg),
+            "peak": peak,
+            "urgency": urgency(results),
+            "missed_days": [d for d in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
+                                        "2026-12-05", "2026-12-06", "2026-12-07") if d not in days],
+        })
+    report.sort(key=lambda p: (-p["urgency"], p["id"]))
+    return {"cfg": cfg, "patients": report, "problems": problems,
+            "n_checkins": len(checkins), "n_alerts": sum(len(p["alerts"]) for p in report)}
+
+
+if __name__ == "__main__":
+    out = run_all()
+    for p in sorted(out["patients"], key=lambda p: p["id"]):
+        b = p["baseline"]
+        print(p["id"], "usual:", {m: fmt(b[m]) for m in METRICS}, "watch:", p["watch"])
+        for r in p["alerts"]:
+            print("   ", r.checkin.date, "|", " + ".join(a.text for a in r.alerts))
+    print("alerts:", out["n_alerts"], "| problems:", *out["problems"], sep="\n  ")

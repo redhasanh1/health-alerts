@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<a href="{{ url_for('index') }}" class="small">&larr; All patients</a>
+<h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
+<p class="sub">{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}{% else %}<span class="chip c-ok">No alert this week</span>{% endif %}
+{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }} {{ w.from[5:] }} to {{ w.to[5:] }}</span>{% endfor %}</p>
+<div class="grid g3">{% for m in METRICS %}<div class="card"><h2>{{ LABELS[m] }} <span class="muted small" style="font-weight:400">usual {{ fmt(p.baseline[m]) }}{{ ' h' if m=='sleep' }}{% if p.baseline[m~'_n'] < cfg.baseline_checkins %} (from {{ p.baseline[m~'_n'] }} answers, 1 blank){% endif %}</span></h2>
+{{ chart(p, m, cfg)|safe }}</div>{% endfor %}</div>
+<div class="legend small" style="margin:-6px 0 14px"><span><i style="background:#f2f5fa;height:10px"></i>first 3 check-ins = usual level</span><span><i style="border-top:2px dashed #6b7785"></i>usual</span><span><i style="border-top:2px dotted #e57373"></i>alert level</span><span><i style="background:#c62828;height:8px;width:8px;border-radius:50%"></i>check-in that set off this alert</span></div>
+<div class="card"><h2>The week, compared with the usual level</h2>
+<table><tr><th>#</th><th>Date</th><th>Mood</th><th>Pain</th><th>Sleep</th><th>Symptoms (patient's words)</th><th>Result</th></tr>
+{% for r in p.results %}{% set c = r.checkin %}<tr class="{{ 'base' if r.is_baseline }} {{ 'hl' if r.alerted }}" {% if loop.last %}id="latest"{% endif %}>
+<td>{{ r.index }}</td><td class="small">{{ c.date }}{% if c.source=='added' %} <span class="chip c-watch">added</span>{% endif %}</td>
+{% for m in METRICS %}<td>{{ fmt(c.value(m)) }}{{ ' h' if m=='sleep' and c.value(m) is not none }}{% if m in r.changes %} <span class="small muted">({{ '%+.1f'|format(r.changes[m]) }})</span>{% endif %}</td>{% endfor %}
+<td class="small">{{ c.symptoms or '' }}</td>
+<td class="small">{% if r.is_baseline %}<span class="muted">usual level</span>{% endif %}
+{% for a in r.alerts %}<div><span class="chip c-{{ a.kind }}">{{ a.kind|capitalize }}</span> {{ a.text }}</div>{% endfor %}
+{% if r.alerted %}{% set s = sent.get(key(p.id, c.date)) %}{% if s %}<div class="summary" style="font-size:13px;margin-top:6px"><b>Emailed summary:</b> {{ s.summary }}</div><span class="chip {{ 'c-ai' if s.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[s.source] }}</span>
+{% else %}<form method="post" action="{{ url_for('send_all') }}" style="margin-top:6px"><input type="hidden" name="only" value="{{ p.id }}|{{ c.date }}"><button class="btn small">Write summary and send</button></form>{% endif %}{% endif %}
+{% if not r.is_baseline and not r.alerted %}<span class="muted">no alert</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endblock %}

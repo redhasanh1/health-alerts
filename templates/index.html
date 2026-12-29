@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block body %}
+{% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
+<h1>Care team dashboard</h1>
+<p class="sub">Daily check-ins for 10 made-up patients. <b>Rules decide who gets an alert</b> (from the data file's Alerts tab). <b>AI writes what changed</b>, and code checks every summary before it is emailed.</p>
+<div class="steps"><a href="#load"><b>1</b>Load check-ins</a><a href="#patients"><b>2</b>Usual level and what changed</a><a href="#patients"><b>3</b>Who gets an alert</a><a href="#alerts"><b>4</b>Alert emails</a><a href="#watch"><b>+</b>Slow changes the rules miss</a></div>
+{% set alerted = out.patients|selectattr('alerts')|list %}
+<div class="grid g4">
+<div class="card kpi"><div class="n">{{ out.patients|length }}</div><div class="l">patients</div></div>
+<div class="card kpi"><div class="n">{{ out.n_checkins }}</div><div class="l">check-ins loaded</div></div>
+<div class="card kpi"><div class="n" style="color:var(--red)">{{ out.n_alerts }}</div><div class="l">alert emails (one per check-in that sets off an alert)</div></div>
+<div class="card kpi"><div class="n">{{ alerted|length }} / {{ out.patients|length }}</div><div class="l">patients with an alert</div></div>
+</div>
+
+<div class="card" id="load"><h2>1. Check-ins loaded</h2>
+<div class="row small"><span class="mono">data/sample_data.xlsx</span><span class="muted">tabs: Read first, Patients, Check-ins, Alerts</span>
+{% set added = [] %}{% for p in out.patients %}{% for c in p.checkins if c.source=='added' %}{% if added.append(c) %}{% endif %}{% endfor %}{% endfor %}
+{% if added %}<span class="chip c-watch">+{{ added|length }} added check-in(s)</span>{% endif %}</div>
+<div class="grid g2" style="margin-top:10px">
+<div><b class="small">Blank answers (left out, not counted as 0)</b><ul class="small">{% for x in out.problems %}<li>{{ x }}</li>{% endfor %}</ul></div>
+<div><b class="small">Missed check-ins (skipped)</b><ul class="small">{% for p in out.patients|sort(attribute='id') if p.missed_days %}<li>{{ p.id }}: no row for {{ p.missed_days|join(', ') }}</li>{% else %}<li>None</li>{% endfor %}</ul></div>
+</div></div>
+
+<div class="card" id="alerts"><div class="row" style="justify-content:space-between"><h2 style="margin:0">4. Alerts, most urgent first</h2>
+<div class="row"><form method="post" action="{{ url_for('send_all') }}"><button class="btn">Send all alerts to test inbox</button></form>
+<a class="btn ghost" target="_blank" href="{{ MAILPIT_UI }}">Open test inbox</a></div></div>
+<table style="margin-top:10px"><tr><th>Patient</th><th>Check-in</th><th>Alert</th><th>Rule result (code)</th><th>Summary (AI, checked)</th></tr>
+{% for x in alert_rows %}{% set r = x.r %}<tr class="{{ 'urgent' if r.alerts|selectattr('kind','equalto','emergency')|list }}">
+<td><a href="{{ url_for('patient', pid=x.p.id) }}"><b>{{ x.p.id }}</b></a><div class="small muted">{{ x.p.about }}</div></td>
+<td class="small">{{ r.checkin.date }}<div class="muted">#{{ r.index }}</div></td>
+<td>{% for a in r.alerts %}<span class="chip c-{{ a.kind }}">{{ a.kind|capitalize }}</span>{% endfor %}{% for m in r.missing %}<span class="chip c-miss">{{ m }} blank</span>{% endfor %}</td>
+<td class="small">{% for a in r.alerts %}<div>{{ a.text }}</div>{% endfor %}</td>
+<td class="small">{% if x.sent %}<div class="summary" style="font-size:13px">{{ x.sent.summary }}</div>
+<span class="chip {{ 'c-ai' if x.sent.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[x.sent.source] }}</span> <span class="muted">emailed {{ x.sent.at }}</span>
+{% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ x.p.id }}|{{ r.checkin.date }}"><button class="btn small ghost">Write summary and send</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No alerts.</td></tr>{% endfor %}</table></div>
+
+<div class="card" id="patients"><h2>2 and 3. All patients: usual level, biggest change, alert or not</h2>
+<p class="small muted" style="margin-top:-4px">Usual level = average of the first {{ out.cfg.baseline_checkins }} check-ins. Alert levels: pain +{{ fmt(out.cfg.pain_up) }}, mood -{{ fmt(out.cfg.mood_down) }}, sleep -{{ fmt(out.cfg.sleep_down) }} h for {{ out.cfg.sleep_in_a_row }} check-ins in a row, emergency words: {{ out.cfg.emergency_words|join(', ') }}.</p>
+<table><tr><th>Patient</th><th>Usual mood</th><th>Usual pain</th><th>Usual sleep</th><th>Biggest change after day 3</th><th>Result</th></tr>
+{% for p in out.patients|sort(attribute='id') %}<tr class="{{ 'hl' if p.alerts }}">
+<td><a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a> <span class="small muted">{{ p.about }}</span></td>
+<td>{{ fmt(p.baseline.mood) }}</td><td>{{ fmt(p.baseline.pain) }}</td><td>{{ fmt(p.baseline.sleep) }} h</td>
+<td class="small">pain {{ '%+.1f'|format(p.peak.pain) if p.peak.pain is not none else '-' }}, mood {{ '%+.1f'|format(p.peak.mood) if p.peak.mood is not none else '-' }}, sleep {{ '%+.1f'|format(p.peak.sleep) if p.peak.sleep is not none else '-' }} h</td>
+<td>{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date[5:] }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}
+{% else %}<span class="chip c-ok">No alert</span>{% endif %}{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }}</span>{% endfor %}</td></tr>{% endfor %}</table></div>
+
+<div class="card" id="watch"><h2>Slow changes the rules miss</h2>
+<p class="small muted" style="margin-top:-4px">Two or more check-ins in a row at two thirds of an alert level, with no alert. Shown here only, never emailed.</p>
+<table><tr><th>Patient</th><th>Metric</th><th>Check-ins</th><th>Biggest change</th></tr>
+{% for p in out.patients|sort(attribute='id') %}{% for w in p.watch %}<tr><td><a href="{{ url_for('patient', pid=p.id) }}">{{ p.id }}</a></td><td>{{ LABELS[w.metric] }}</td><td>{{ w.count }} ({{ w.from }} to {{ w.to }})</td><td>{{ fmt(w.worst) }} (alert level {{ fmt(out.cfg.pain_up if w.metric=='pain' else out.cfg.mood_down if w.metric=='mood' else out.cfg.sleep_down) }})</td></tr>{% endfor %}{% endfor %}
+</table></div>
+<form method="post" action="{{ url_for('reset') }}"><button class="btn ghost small">Reset demo (remove added check-ins and sent log)</button></form>
+{% endblock %}
