@@ -2,49 +2,48 @@
 <meta name="claude:search" content="Architecture and design plan for Health Alerts, a hackathon tool that emails a nurse when a made-up patient gets worse. Shows a week grid of ten patients, a system diagram, the summary checker, an email preview, ranked ideas and a video plan.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#f0eff5);--mut:light-dark(#55565f,#a9abba);--line:light-dark(#d9dae2,#2d3044);--zone:light-dark(#f1f2f7,#171929);--blue:light-dark(#1d2bd8,#98a2ff);--red:light-dark(#d3301f,#ff7d6b);--band:#1d2bd8;--green:light-dark(#157a3a,#63d68d);--gband:#157a3a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mut:#555;--line:#d4d4d4;--green:#157a3a;--red:#c4161c}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 section,header{padding:clamp(32px,5vw,68px) max(16px,calc(50vw - 600px))}
-header{background:#0f5c2b;color:#fff}.zone{background:var(--zone)}
+section{border-top:1px solid var(--line)}
 h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;margin:0 0 14px;text-wrap:balance}h1{font-size:clamp(34px,5vw,52px);max-width:19ch}h2{font-size:clamp(28px,3.4vw,38px)}
 h3{font-size:17px;line-height:1.3;margin:0 0 6px}p{max-width:68ch;margin:0 0 14px}.mut{color:var(--mut);font-size:14px}
 .scroll{overflow-x:auto}
 .week{display:grid;grid-template-columns:62px repeat(7,minmax(76px,1fr));gap:4px;min-width:640px;margin-top:26px;font-size:13px}
 .week>*{padding:7px 8px;min-height:36px}.week b{font-weight:600}.week .d{opacity:.85;min-height:0}
-.c{background:#ffffff1f}.base{background:#ffffff0d;color:#d3f0dc}.hit{background:#fff;color:#b3210f;font-weight:700}.watch{border:1.5px dashed #fff}.gone{border:1px solid #ffffff40;color:#d3f0dc}
+.c,.base,.gone{border:1px solid var(--line)}.base,.gone{color:var(--mut)}.hit{background:#111;color:#fff;font-weight:700}.watch{border:1.5px dashed #111}
 header .key{font-size:14px;margin-top:14px;max-width:none}
 figure{margin:20px 0 0}svg{display:block;width:100%;min-width:860px;height:auto}figcaption{margin-top:12px;font-size:14px;color:var(--mut)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(24px,4vw,56px);align-items:start}
 .mail{background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}.mail>div{padding:14px 18px;border-bottom:1px solid var(--line)}.mail>div:last-child{border:0}.mail ul{margin:6px 0;padding-left:20px}
-.warn{background:#fff1d6;color:#5d3a00;font-size:13px}
+.warn{font-size:13px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 18px}dt{font-weight:600}dd{margin:0}
-.idea{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px 32px;padding:20px 0;border-top:1px solid var(--line)}.idea p{margin:0}.idea h3{color:var(--blue)}.idea.done h3{color:var(--green)}
-.test{padding:12px 0;border-top:1px solid var(--line)}.test q{quotes:none}.test strong{display:block;color:var(--red);font-size:14px}
-.bar{display:flex;gap:3px;min-width:760px;margin-top:18px}.bar div{background:var(--band);color:#fff;padding:12px;font-size:13px;line-height:1.4}.bar div{background:var(--gband)}.bar div.x{background:var(--band)}.bar b{display:block;font-size:15px}
+.idea{background:#fdecec;border:1px solid var(--red);border-radius:6px;margin-top:10px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px 32px;padding:18px 20px}.idea p{margin:0}.idea h3{color:var(--red)}.idea .mut{color:#333}
+.test{padding:12px 0;border-top:1px solid var(--line)}.test q{quotes:none}.test strong{display:block;font-size:14px}
+.bar{display:flex;gap:3px;min-width:760px;margin-top:18px}.bar div{color:#fff;padding:12px;font-size:13px;line-height:1.4}.bar div{background:var(--green)}.bar div.x{background:var(--red)}.bar b{display:block;font-size:15px}
 ol,ul{padding-left:22px}li{margin-bottom:8px;max-width:68ch}
-.idea .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mut);margin-top:4px}.pill{display:inline-block;border-radius:4px;padding:2px 9px;font-size:13px;font-weight:600;color:#fff;background:var(--band);margin:0 6px 10px 0}.keys .pill{margin-bottom:0}.pill.g{background:var(--gband)}
-.keys{display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:18px;font-size:15px;border-bottom:1px solid var(--line)}.donelist{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 40px}.donelist li{border-top:1px solid var(--line);padding:12px 0;margin:0}.donelist b{color:var(--green);display:block}
+.idea .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mut);margin-top:4px}.pill{display:inline-block;border-radius:4px;padding:2px 9px;font-size:13px;font-weight:600;color:#fff;background:var(--red);margin:0 6px 10px 0}.keys .pill{margin-bottom:0}.pill.g{background:var(--green)}.pill.w{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #111}
+.keys{display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:18px;font-size:15px;border-bottom:1px solid var(--line)}.donelist{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px}.donelist li{background:#e8f6ed;border:1px solid var(--green);border-radius:6px;padding:12px 16px;margin:0;max-width:none}.donelist b{color:var(--green);display:block}
 .mock{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:16px 18px;font-size:15px}.mock p{margin:0}.mock .row{padding:10px 0;border-top:1px solid var(--line)}.mock .row:first-of-type{border:0}
-.mock .in{border:1px solid var(--mut);border-radius:4px;padding:10px;margin:10px 0}.mock .no{color:var(--red);font-weight:600}.mock .btn{display:inline-block;background:var(--band);color:#fff;border-radius:4px;padding:8px 14px;font-weight:600}
+.mock .in{border:1px solid var(--mut);border-radius:4px;padding:10px;margin:10px 0}.mock .no{font-weight:600}.mock .btn{display:inline-block;background:#111;color:#fff;border-radius:4px;padding:8px 14px;font-weight:600}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px;margin-top:22px}
 @media(max-width:700px){.idea{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>Eight alerts from sixty-nine check-ins, and a reason for each one</h1>
 <p>Rules decide who gets an alert. AI writes what changed. Code checks the AI before a nurse sees it. This is the made-up sample week, as our tool scores it.</p>
 <div class="scroll"><div class="week" id="week"></div></div>
-<p class="key">White cells with red text are alerts that sent an email. Faded cells are the first three check-ins, which set the usual level. The dashed cells are a slow change the rules miss.</p></header>
-<section class="keys"><span><span class="pill g">Done</span>built and working today</span><span><span class="pill">To add</span>not built yet</span><span><b style="color:var(--red)">Red text</b> a patient alert, or an AI mistake that was blocked</span></section>
+<p class="key">Black cells are alerts that sent an email. Under December 1 to 3 are each patient's first three check-ins, which set the usual level. The dashed cells are a slow change the rules miss.</p></header>
+<section class="keys"><span><span class="pill g">Done</span>built and working today</span><span><span class="pill">To add</span>not built yet</span><span><span class="pill w">Workflow</span>how the tool runs, step by step</span></section>
 
-<section><span class="pill g">Done</span><h2>How a check-in becomes an email</h2>
+<section><span class="pill w">Workflow</span><h2>How a check-in becomes an email</h2>
 <p>AI is one step, boxed in on both sides by plain code. It can't add an alert, drop one or change a number.</p>
 <figure><div class="scroll"><svg viewBox="0 0 1160 330" role="img" aria-label="Check-ins go through loading, rules and facts, then Claude writes a summary, a checker tests it, and it goes to the test inbox. Failed summaries retry once, then use a template." font-family="Inter,system-ui,sans-serif" font-size="13" fill="currentColor">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="10" y="60" width="150" height="84" rx="4"/><rect x="215" y="60" width="150" height="84" rx="4"/><rect x="420" y="60" width="150" height="84" rx="4"/><rect x="830" y="60" width="150" height="84" rx="4"/><rect x="1035" y="60" width="115" height="84" rx="4"/><rect x="830" y="230" width="150" height="70" rx="4"/><rect x="215" y="230" width="150" height="70" rx="4"/>
 <g marker-end="url(#a)"><path d="M160 102H213"/><path d="M365 102H418"/><path d="M570 102H623"/><path d="M775 102H828"/><path d="M980 102H1033"/><path d="M870 60V24H700V58"/><path d="M905 144V228"/><path d="M980 265H1092V146"/><path d="M290 144V228"/></g></g>
-<rect x="625" y="60" width="150" height="84" rx="4" fill="#157a3a"/>
-<g font-weight="700" font-size="15"><text x="24" y="90">Load</text><text x="229" y="90">Rules</text><text x="434" y="90">Facts</text><text x="639" y="90" fill="#fff">Claude writes</text><text x="844" y="90">Checker</text><text x="1049" y="90">Test inbox</text><text x="844" y="260">Template</text><text x="229" y="260">Dashboard only</text></g>
-<text x="24" y="112">Excel file and</text><text x="24" y="130">new check-ins</text><text x="229" y="112">Usual level, then</text><text x="229" y="130">four alert types</text><text x="434" y="112">Numbers, blanks,</text><text x="434" y="130">patient's words</text><g fill="#fff"><text x="639" y="112">2 to 3 sentences</text><text x="639" y="130">from facts only</text></g><text x="844" y="112">Numbers, direction,</text><text x="844" y="130">no advice words</text><text x="1049" y="112">Mailpit, one</text><text x="1049" y="130">per check-in</text><text x="844" y="282">Plain, labelled</text><text x="229" y="282">Slow changes</text>
+<rect x="625" y="60" width="150" height="84" rx="4" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<g font-weight="700" font-size="15"><text x="24" y="90">Load</text><text x="229" y="90">Rules</text><text x="434" y="90">Facts</text><text x="639" y="90">Claude writes</text><text x="844" y="90">Checker</text><text x="1049" y="90">Test inbox</text><text x="844" y="260">Template</text><text x="229" y="260">Dashboard only</text></g>
+<text x="24" y="112">Excel file and</text><text x="24" y="130">new check-ins</text><text x="229" y="112">Usual level, then</text><text x="229" y="130">four alert types</text><text x="434" y="112">Numbers, blanks,</text><text x="434" y="130">patient's words</text><g><text x="639" y="112">2 to 3 sentences</text><text x="639" y="130">from facts only</text></g><text x="844" y="112">Numbers, direction,</text><text x="844" y="130">no advice words</text><text x="1049" y="112">Mailpit, one</text><text x="1049" y="130">per check-in</text><text x="844" y="282">Plain, labelled</text><text x="229" y="282">Slow changes</text>
 <text x="785" y="18" text-anchor="middle">fails once: retry with reasons</text><text x="915" y="192">fails twice</text><text x="988" y="94" font-size="12">pass</text><text x="300" y="192">no alert, but close</text></svg></div>
 <figcaption>Files: rules.py loads and decides, ai.py builds facts, writes and checks, mailer.py sends, app.py is the dashboard. All of this works today.</figcaption></figure></section>
 
@@ -66,7 +65,7 @@ ol,ul{padding-left:22px}li{margin-bottom:8px;max-width:68ch}
 <div><h3>Try to fool the checker</h3><div class="mock"><p>Write a false summary for P003, Dec 5</p><p class="in" id="mt"></p><span class="btn">Check it</span><p class="no" id="mp" style="margin-top:12px"></p></div></div>
 <div><h3>Is it still happening?</h3><div class="mock" id="now"></div></div>
 <div><h3>Subject lines that say it all</h3><div class="mock" id="subj"></div></div></div></section>
-<section><h2>The video: 2 minutes 50 seconds</h2><p>Judges score only what they see here. The four required steps come first, then the tricky case and the best extra. Green parts can be recorded today. The blue part needs the checker box built first.</p><div class="scroll"><div class="bar" id="vid"></div></div></section>
+<section><h2>The video: 2 minutes 50 seconds</h2><p>Judges score only what they see here. The four required steps come first, then the tricky case and the best extra. Green parts can be recorded today. The red part needs the checker box built first.</p><div class="scroll"><div class="bar" id="vid"></div></div></section>
 
 <section class="zone"><div class="two"><div><h2>Three people, three jobs</h2><ul><li><b>Builder:</b> the first four items, then the rest in order. Add a test for each one.</li><li><b>Planner and designer:</b> dashboard layout, email wording and video script.</li><li><b>Tester and recorder:</b> runs it with the API key, records and submits.</li></ul><p>Everyone pulls before starting and again before pushing.</p></div>
 <div><span class="pill">To do</span><h2>Before noon ET on December 30</h2><ul><li>Rerun <code>python evaluate.py</code> with an API key, since the AI instructions changed.</li><li>After that, rebuild the public site with <code>python snapshot.py</code> and push the <code>docs</code> folder.</li><li>Stop adding features at 9:00 a.m., so there is time to record twice.</li><li>Submit the video link, repo link and note by 11:30. Change nothing after noon.</li><li>Practise changing an alert level in <code>config.json</code> for the finalist call on December 31.</li></ul></div></div></section>
