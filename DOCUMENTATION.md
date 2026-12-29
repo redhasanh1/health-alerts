@@ -1,0 +1,487 @@
+# Health Alerts: full documentation and learning guide
+
+> **Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.**
+
+This file explains **everything** about the project: what it does, why it is built this way, how every calculation works, how the parts fit together, and a log of every change we make. It is written so you can learn from it. Read it top to bottom once, then use the contents to jump around.
+
+**Rule for this repo:** every prompt that changes something adds an entry to the [Change log](#13-change-log), and any section that is no longer true gets updated.
+
+## Contents
+1. [The problem in plain words](#1-the-problem-in-plain-words)
+2. [Key ideas you need first](#2-key-ideas-you-need-first)
+3. [System design: the big picture](#3-system-design-the-big-picture)
+4. [Project organization: every file and folder](#4-project-organization-every-file-and-folder)
+5. [Data: what goes in](#5-data-what-goes-in)
+6. [The rules engine: the logic behind every calculation](#6-the-rules-engine-the-logic-behind-every-calculation)
+7. [Worked examples: all ten patients by hand](#7-worked-examples-all-ten-patients-by-hand)
+8. [The AI layer: how summaries are written and checked](#8-the-ai-layer-how-summaries-are-written-and-checked)
+9. [Emails: the test inbox](#9-emails-the-test-inbox)
+10. [The web app: pages, routes and request flow](#10-the-web-app-pages-routes-and-request-flow)
+11. [Testing and evaluation](#11-testing-and-evaluation)
+12. [Running it, settings, and troubleshooting](#12-running-it-settings-and-troubleshooting)
+13. [Change log](#13-change-log)
+14. [Glossary](#14-glossary)
+15. [Lessons learned](#15-lessons-learned)
+
+---
+
+## 1. The problem in plain words
+
+Mindstride patients send a short check-in every day: **mood** (1 to 5, 5 is best), **pain** (0 to 10, 10 is worst), **hours of sleep**, and **symptoms** in their own words. A care team can't read hundreds of these, so they can miss a patient who is getting worse.
+
+The tool:
+1. reads the check-ins,
+2. works out each patient's **usual level**,
+3. applies **fixed rules** to decide who needs an alert,
+4. asks **AI (Claude)** to write a short summary of what changed,
+5. **checks the AI's summary with code** so it can't invent numbers or give medical advice,
+6. emails the alert to a **test inbox** (Mailpit), never a real person.
+
+**The most important design idea:** *rules decide, AI describes, code checks.* The AI never decides who gets an alert, because AI can be wrong in ways that are hard to predict. Rules are predictable and testable. The AI only turns facts into readable sentences, and code checks those sentences before they go out.
+
+The brief is in `brief/project5_brief.pdf`. The rules come from the first tab and the Alerts tab of `data/sample_data.xlsx`.
+
+---
+
+## 2. Key ideas you need first
+
+| Idea | Meaning in this project |
+|---|---|
+| **Check-in** | One row of data: patient, date, mood, pain, sleep, symptoms |
+| **Usual level (baseline)** | The average of a patient's **first 3 check-ins**, per measure. Everything after is compared with it |
+| **Change** | Today's value minus the usual level. Pain going **up** is bad; mood and sleep going **down** is bad |
+| **Alert level (threshold)** | How big a change must be to alert: pain +3, mood −2, sleep −2.5 h |
+| **Blank answer** | A missing value. It is **left out**, never treated as 0 (a 0 would look like "no pain" or "no sleep") |
+| **Missed check-in** | A day with no row at all. It is **skipped** |
+| **"Two in a row"** | For sleep: the last two check-ins the patient actually did, not two calendar days |
+| **Emergency words** | "chest pain", "can't breathe", "fainted". If any of them appears in the symptoms, it alerts on **any** day |
+| **Facts** | The exact numbers and words the code hands to the AI. The AI may only use these |
+| **Checker** | Code (`check_summary`) that reads the AI text and lists problems |
+| **Template summary** | A plain sentence built by code, used if the AI is off or fails twice |
+
+---
+
+## 3. System design: the big picture
+
+### 3.1 Data flow (one pass from file to inbox)
+
+```
+ ┌──────────────────────────┐
+ │ data/sample_data.xlsx    │   10 made-up patients, 69 check-ins
+ │ data/extra_checkins.json │   check-ins you add in the app
+ └────────────┬─────────────┘
+              ▼
+ rules.load_data()        reads Excel with openpyxl, turns blanks into None,
+              │           lists every blank answer as a "problem"
+              ▼
+ rules.run_all(cfg)       groups check-ins by patient, then for each patient:
+              │             baseline()          → usual level
+              │             evaluate_patient()  → alerts per check-in
+              │             watchlist()         → slow changes (not emailed)
+              │             urgency()           → sort order
+              ▼
+ ai.facts_for()           builds the ONLY facts the AI may use
+              ▼
+ ai.summarize()           Claude writes → check_summary() → pass? done
+              │                         → fail? retry once with the problems listed
+              │                         → fail again / no key? template_summary()
+              ▼
+ mailer.build() / send()  email: disclaimer, summary, check result, rule results
+              ▼
+ Mailpit (localhost:1025 SMTP, view at localhost:8025)
+```
+
+### 3.2 Layers and why they are separate
+
+| Layer | File | Knows about | Does NOT know about |
+|---|---|---|---|
+| Data and rules | `rules.py` | Excel, config, maths | AI, email, web |
+| AI | `ai.py` | Facts, Claude, checking | Web, email sending |
+| Email | `mailer.py` | Building and sending an email | Rules maths |
+| Web | `app.py` + `templates/` | Pages, buttons, charts | How rules work inside |
+
+**Why?** Each layer can be tested on its own (`evaluate.py` tests rules and the checker without starting the website). You can change how the page looks without risking the alert logic. This is called **separation of concerns**.
+
+### 3.3 Design decisions (and why)
+
+| Decision | Why |
+|---|---|
+| Rules in code, not AI | Predictable, testable, and the brief requires "our rules decide" |
+| Alert levels in `config.json` | Change a level without touching code (the finalist call asks for exactly this) |
+| Everything recalculated on each page load | Only 69 rows, so it's instant, and there's no stale data or database to manage |
+| No database; JSON files for added check-ins and the sent log | Simplest thing that works; the brief says skip "running non-stop" |
+| AI summary checked by code before sending | AI can make up numbers; the score for "Quality of AI use" rewards checking |
+| One retry with feedback, then a template | Gives the AI a fair second chance; the nurse always gets *something* correct |
+| Summary cache keyed by a hash of the facts | Same facts → same summary, so it's cheaper and stable for the video |
+| Flask + server-rendered HTML + hand-made SVG charts | Few moving parts, no JavaScript build step, easy for a judge to run |
+| Mailpit for email | Free local test inbox; the brief forbids real email |
+
+---
+
+## 4. Project organization: every file and folder
+
+```
+health-alerts/
+├── run.py                 Starts the web app (loads .env first)
+├── evaluate.py            Test set → data/eval_results.json
+├── snapshot.py            Builds the read-only GitHub Pages copy into docs/
+├── config.json            Alert levels and emergency words (edit to change rules)
+├── requirements.txt       flask, anthropic, openpyxl, python-dotenv
+├── .env.example           Template for secrets (copy to .env, never commit .env)
+├── .gitignore             Keeps .env, .venv, caches and logs out of git
+├── README.md              Short how-to for judges
+├── PLAN.md                Build plan to the deadline
+├── DOCUMENTATION.md       This file
+├── VIDEO_AND_NOTE.md      Video script and submission note
+├── healthalerts/          The Python package (the real logic)
+│   ├── rules.py           Data loading + rules engine
+│   ├── ai.py              Facts, Claude call, checker, template, cache
+│   ├── mailer.py          Email building and sending
+│   └── app.py             Flask routes + SVG charts
+├── templates/             HTML pages (Jinja2)
+│   ├── base.html          Shared layout: disclaimer bar, menu
+│   ├── index.html         Dashboard
+│   ├── patient.html       One patient's week
+│   ├── add.html           New check-in form + presets
+│   ├── levels.html        Test different alert levels
+│   └── quality.html       AI quality / test results
+├── static/style.css       Page styles
+├── data/
+│   ├── sample_data.xlsx       The given data (never edited)
+│   ├── eval_results.json      Output of evaluate.py (committed, shown on /quality)
+│   ├── extra_checkins.json    Added check-ins (git-ignored)
+│   ├── sent.json              Log of sent emails (git-ignored)
+│   └── summary_cache.json     AI summary cache (git-ignored)
+├── docs/                  Static snapshot for GitHub Pages (generated)
+├── brief/                 The brief PDF + original data file
+└── project-5/             Duplicate of brief/ (planned for removal)
+```
+
+---
+
+## 5. Data: what goes in
+
+`data/sample_data.xlsx` has 4 tabs:
+
+| Tab | Contents |
+|---|---|
+| Read first | The general rules (usual level, blanks, missed days, one email per check-in) |
+| Patients | ID and a short description (e.g. "Age 72, lives alone") |
+| Check-ins | Patient, Date, Mood (1–5), Pain (0–10), Sleep (hours), Symptoms |
+| Alerts | The four alert rules |
+
+**Data quirks the code must handle** (these are deliberate traps in the data):
+- **P007, Dec 5**: pain is blank → skipped, not 0.
+- **P009, Dec 2**: mood is blank, and it's inside the first 3 days → the usual mood is averaged from **2** answers.
+- **P008, Dec 5**: no row → missed day. Dec 4 and Dec 6 count as "two in a row".
+- **P010, Dec 2**: "Fainted" on a **baseline** day → still an alert (emergency words count on any day).
+
+**How loading works (`rules.load_data`):**
+1. Open the workbook read-only (`openpyxl`, `data_only=True` gives values, not formulas).
+2. `Patients` tab → `{id: description}`.
+3. Each `Check-ins` row → a `CheckIn` object. `_num()` turns empty cells or text into `None` and numbers into `float`. Dates are cut to `YYYY-MM-DD`.
+4. Any `None` in mood/pain/sleep is recorded as a "problem" string, shown on the dashboard.
+5. Added check-ins from `extra_checkins.json` are appended with `source="added"`.
+6. Everything is sorted by (patient, date), so "first 3" and "in a row" mean the right thing.
+
+---
+
+## 6. The rules engine: the logic behind every calculation
+
+All in `healthalerts/rules.py`. Settings come from `config.json`, merged over `DEFAULT_CONFIG` by `load_config()`.
+
+### 6.1 Usual level: `baseline(cs, n=3)`
+For each measure, take the first 3 check-ins, **drop blanks**, and average the rest:
+
+```
+usual[m] = sum(values that are not blank) / count(values that are not blank)
+```
+If all 3 are blank, the usual level is `None` and that measure can't alert. It also stores `m_n` (how many answers were used), e.g. P009's `mood_n = 2`.
+
+### 6.2 Per check-in: `evaluate_patient(cs, cfg)`
+The function walks the check-ins in date order. `i` is the 1-based number; check-ins 1 to 3 are **baseline**.
+
+For **every** check-in (baseline too):
+- `missing` = which measures are blank.
+- **Emergency check** → `find_emergency(symptoms, words)`.
+
+Only for check-ins **after** the baseline:
+- `changes[m] = value − usual` for each measure that has both.
+- **Pain alert** if `pain − usual ≥ 3`
+- **Mood alert** if `usual − mood ≥ 2`
+- **Sleep alert** if `usual − sleep ≥ 2.5` **and** this is the 2nd (or later) such check-in in a row.
+
+**Why `− 1e-9`?** Computers store decimals in binary, so 7.3333… − 4.8333… might come out as 2.4999999999 instead of 2.5. Subtracting a tiny amount (`1e-9`) from the threshold makes "exactly at the level" count as reaching it, as the brief says ("3 **or more**").
+
+### 6.3 The sleep streak: the trickiest rule
+```python
+if usual - sleep >= 2.5:   sleep_low_streak.append(checkin)   # another low night
+else:                      sleep_low_streak = []              # good night breaks the streak
+if len(sleep_low_streak) >= 2:  → sleep alert (names the previous check-in too)
+```
+- A **missed day** has no row, so it never enters the loop and doesn't break the streak. That's how P008's Dec 4 and Dec 6 count as "in a row".
+- A **blank sleep answer** is skipped too (the `if s is not None` guard), so it neither adds to nor breaks the streak. This choice is tested in `evaluate.py`.
+- Only check-ins after the baseline count towards the streak.
+
+### 6.4 Emergency words: `find_emergency()` and `_norm()`
+1. `_norm()` lowercases the text, turns curly apostrophes (`’ ‘`) into `'`, and collapses spaces. So "I CAN’T  BREATHE" matches "can't breathe".
+2. For each listed phrase it also tries variants: without the apostrophe ("cant breathe"), "cannot breathe", and "can not breathe".
+3. **Negation flag:** if the 10 characters before the match end with "no ", "not ", "without ", "denies " or "never ", the hit is marked `negated`. It **still alerts** (missing a real emergency is worse than one extra email), but the email says "please read it".
+
+### 6.5 Slow changes the rules miss: `watchlist()`
+For each measure, it looks for **2 or more check-ins in a row** where the change is at least **2/3 of the alert level** but no alert fired:
+- pain: +2 or more (2/3 of 3)
+- mood: −1.33 or more (2/3 of 2)
+- sleep: −1.67 h or more (2/3 of 2.5)
+
+Example: P004's pain is +2 for three days, so it goes on the watch list. These are **shown on the dashboard, never emailed**, because the brief's rules don't cover them.
+
+### 6.6 Most urgent first: `urgency()`
+Each alert adds points:
+- emergency (not negated): **100**
+- emergency (negated): **50**
+- other alerts: **10 + size of the change** (pain +4 gives 14)
+
+Patients are sorted by total points, highest first. (The dashboard's alert list uses a similar per-row score in `app.index`.)
+
+### 6.7 Putting it together: `run_all(cfg)`
+Returns a dictionary with: `cfg`, `patients` (each with `baseline`, `results`, `alerts`, `watch`, `peak` = biggest change after baseline, `urgency`, `missed_days`), `problems`, `n_checkins`, `n_alerts`. Every page calls this fresh.
+
+### 6.8 Number formatting: `fmt()` and `r1()`
+- `fmt(7.3333)` → `"7.3"`, `fmt(4.0)` → `"4"`, `fmt(None)` → `"blank"`.
+- The same formatted strings go to the page, the email **and** the AI facts. That's why the checker can compare numbers as text.
+
+---
+
+## 7. Worked examples: all ten patients by hand
+
+Alert levels: pain +3, mood −2, sleep −2.5 h (two in a row).
+
+| Patient | Usual level (first 3) | What happens after day 3 | Result |
+|---|---|---|---|
+| P001 | mood 3.7, pain 2.7, sleep 7.2 | Biggest change: pain +0.3 | No alert |
+| P002 | mood 3.3, pain 4.3, sleep 6.5 | Pain goes down | No alert |
+| P003 | pain **2** | Dec 5 pain 6 (+4), Dec 6 pain 6 (+4) | **2 emails** (pain) |
+| P004 | pain **3** | Pain 5 three days running (+2, under +3) | No alert, **watch list** |
+| P005 | mood **4**, sleep **7.3** (7.5, 7, 7.5) | Dec 4 sleep 4.5 (−2.8, 1st low). Dec 5 mood 2 (−2) + sleep 4.5 (2nd low) → both alerts. Dec 6 mood 2 (−2); sleep 5 is only −2.3, so the streak ends | **2 emails** (Dec 5: mood + sleep in one email; Dec 6: mood) |
+| P006 | pain 7.3 | Small changes | No alert |
+| P007 | pain **4** | Dec 5 pain **blank** (skipped). Dec 6 pain 7 (+3, exactly at the level) | **1 email** (pain) |
+| P008 | sleep **7** | Dec 4 sleep 4.5 (−2.5). Dec 5 **missed**. Dec 6 sleep 4 (−3) → 2 in a row | **1 email** (sleep) |
+| P009 | mood **4** (from 2 answers, Dec 2 blank) | Dec 4 mood 2 (−2) | **1 email** (mood) |
+| P010 | — | Dec 2 (a baseline day!) "Fainted in the kitchen this morning" | **1 email** (emergency) |
+
+**Total: 8 emails for 6 patients.** We confirmed this twice: with the app, and with a separate script written from the Excel rules alone.
+
+---
+
+## 8. The AI layer: how summaries are written and checked
+
+All in `healthalerts/ai.py`.
+
+### 8.1 Facts: `facts_for(patient, result)`
+Builds a small JSON object, the **only** source the AI may use:
+```json
+{
+  "patient_id": "P005",
+  "checkin_date": "2026-12-05",
+  "alerts": [
+    {"type": "mood",  "today": "2", "usual_level": "4", "change": "down 2"},
+    {"type": "sleep", "today": "4.5 hours", "usual_level": "7.3 hours", "change": "down 2.8 hours",
+     "previous_checkin": {"date": "2026-12-04", "sleep": "4.5 hours"}, "in_a_row": "2 check-ins in a row"}
+  ],
+  "missing_answers": [],
+  "other_answers_today": {"pain": "1"},
+  "symptom_text": "Feel low, not eating much"
+}
+```
+All numbers are already formatted by `fmt()`, so the AI doesn't need to do any maths, and the checker can compare text.
+
+### 8.2 The prompt (`SYSTEM`)
+It tells Claude to write 2 or 3 plain sentences, start with the patient ID and date, use only the numbers given, name every alert, quote emergency text exactly, mention missing answers, and **never** guess a cause or diagnosis or suggest any action.
+
+### 8.3 The Claude call: `_ask_claude(facts, feedback)`
+- Model: `MODEL` (set at the top of `ai.py`); `max_tokens=2000`; low effort (a short task).
+- On a retry, the list of problems from the checker is added to the message ("Your last summary failed these checks…").
+- If Claude refuses, it raises an error so the template is used.
+
+### 8.4 The checker: `check_summary(text, facts)` → list of problems
+| Check | How |
+|---|---|
+| Names the patient | `"p005"` must appear in the lowercased text |
+| **Every number is a fact** | Regex `_NUM` finds every number; each must be in `allowed_numbers(facts)`, which is every number in the facts plus date parts, the patient number, and the scale ends (1, 5, 10) |
+| Every alert named | The words "pain", "mood" and "sleep" must appear for those alerts |
+| Today and usual numbers present | For each non-emergency alert, both numbers must appear |
+| Emergency quoted exactly | The full symptom text must appear (apostrophes made consistent) |
+| Missing answers mentioned | e.g. "pain" must appear if pain was blank |
+| **No diagnosis or advice** | Regex list `BANNED`: diagnos, treat, medication, clot, infection, depress, likely, "could indicate", "should call", recommend, 911, … |
+| Short | 4 sentences at most |
+
+An empty list means it passed.
+
+### 8.5 The full loop: `summarize(facts)`
+```
+key = sha256(facts)[:16]   → if cached, return the cached summary
+if AI is available:
+    try 1: ask Claude → check → pass? source="ai"
+    try 2: ask again with the problems → check → pass? source="ai_retry"
+otherwise (or both failed / error): template_summary(), source="template"
+save to the cache (template results are only cached when AI is off)
+```
+`have_ai()` is true if `ANTHROPIC_API_KEY` (or an auth token) is set, or an `ant auth login` credentials file exists.
+
+### 8.6 Template summary
+A plain sentence built only from facts, e.g. *"P003, check-in 2026-12-05: pain was 6, up 4 from the usual 2."* It always passes the checker, so the nurse always gets correct information.
+
+### 8.7 Why this counts as good AI use
+The AI does the part it's good at (readable language), code does the part that must be exact (numbers, rules), and the checker proves the AI didn't break anything. The email always shows the rule results next to the AI text, so a nurse can compare them.
+
+---
+
+## 9. Emails: the test inbox
+
+`healthalerts/mailer.py`
+- Sends via SMTP to `SMTP_HOST:SMTP_PORT` (default `localhost:1025` = Mailpit), to `care-team@test.local`. These can be overridden in `.env` but always point at a test inbox.
+- **Subject:** `URGENT Health alert: P010 (Emergency) 2026-12-02` (the "URGENT" prefix only appears for emergencies).
+- **Body (HTML + plain text):** disclaimer → heading → "What changed" (the summary) → source label + check result → "Rule results (from code, not AI)" → blank answers → the patient's own words → disclaimer again.
+- One email per check-in that alerts; two alerts on one check-in are listed in the same email.
+- `app.send_all` keeps a log in `data/sent.json` so the same alert isn't sent twice (unless "resend" is chosen).
+
+---
+
+## 10. The web app: pages, routes and request flow
+
+`healthalerts/app.py` (Flask). Every route calls `rules.run_all()` fresh.
+
+| Route | Method | What it does | Template |
+|---|---|---|---|
+| `/` | GET | Dashboard: check-ins loaded, blank answers, missed days, alerts (most urgent first), all-patients table, watch list | `index.html` |
+| `/patient/<id>` | GET | One patient's week: 3 SVG charts + a table of changes | `patient.html` |
+| `/send` | POST | Summarise and email every unsent alert (or one, via `only`) | redirects to `/` |
+| `/reset` | POST | Delete added check-ins and the sent log | redirects to `/` |
+| `/add` | GET/POST | Add a made-up check-in (with tricky presets) | `add.html` |
+| `/levels` | GET | Re-run the rules with other levels from the URL, compare with the defaults; **sends nothing** | `levels.html` |
+| `/quality` | GET | Shows `data/eval_results.json` and the sent log | `quality.html` |
+
+**Charts (`chart()`):** pure SVG built in Python. It draws a grey band for the 3 baseline days, a dashed grey line for the usual level, a dashed red line for the alert level, a gap with the label "missed" or "blank" for missing data, and big red dots on check-ins that set off an alert.
+
+**Shared values** (`inject()` context processor): the disclaimer, AI on/off, the model name and the Mailpit link go to every page. `base.html` puts the disclaimer bar at the top of every page.
+
+**Request flow example (clicking "Send all alerts"):**
+browser POST `/send` → `run_all()` → for each alert not yet sent: `facts_for` → `summarize` (Claude + checker) → `build` → `send` (SMTP to Mailpit) → write `sent.json` → redirect to `/` with a message.
+
+---
+
+## 11. Testing and evaluation
+
+`python evaluate.py` (add `--no-ai` to skip Claude). Results go to `data/eval_results.json` and show on `/quality`.
+
+| Part | What it proves |
+|---|---|
+| **Expected results, all 10 patients** | Written by hand from the Alerts tab **before** running the code. The code must match exactly |
+| **9 tricky cases** | Curly apostrophe, capitals, exactly at the level, just under it, one bad night, blank pain, blank sleep in the middle of a streak, two alerts on one check-in, negation |
+| **8 checker cases** | 6 planted bad summaries (wrong number, made-up average, diagnosis, advice, missing usual level, wrong patient) must be **caught**; 2 good ones must **pass** |
+| **Real AI summaries** | Every alert summarised by Claude, with every attempt and its problems recorded |
+
+Latest result: 19/19 rule tests, 8/8 checker tests, 8/8 AI summaries passed on the first try.
+
+---
+
+## 12. Running it, settings, and troubleshooting
+
+### Run
+```bash
+uv venv --python 3.12 .venv            # needs Python 3.10+ (macOS system Python is 3.9)
+uv pip install --python .venv/bin/python -r requirements.txt
+cp .env.example .env                   # add ANTHROPIC_API_KEY (optional)
+mailpit                                # test inbox at http://localhost:8025
+.venv/bin/python run.py                # dashboard at http://localhost:5050
+.venv/bin/python evaluate.py           # test set
+.venv/bin/python snapshot.py           # rebuild docs/ for GitHub Pages
+python -m healthalerts.rules           # print the rule results in the terminal
+```
+
+### Change an alert level
+Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without changing anything, use **Test alert levels** (`/levels?pain_up=2`).
+
+### Troubleshooting
+| Symptom | Cause / fix |
+|---|---|
+| `No matching distribution found for anthropic>=2.0` | Python too old. Use 3.10+ (see Run) |
+| "AI off (no API key)" in the header | Put `ANTHROPIC_API_KEY` in `.env` and restart |
+| "Could not reach the test inbox" | Mailpit isn't running. Start it, or `docker run -p 8025:8025 -p 1025:1025 axllent/mailpit` |
+| Same summary every time | It's cached in `data/summary_cache.json`. Delete the file to regenerate |
+| Old added check-ins still showing | Click "Reset demo" |
+
+---
+
+## 13. Change log
+
+Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
+
+### 2026-12-29 · Committed the plan and the documentation
+- **What:** committed `PLAN.md` and `DOCUMENTATION.md` on a separate branch (`docs/plan-and-documentation`). `CLAUDE.md` was left uncommitted.
+- **Why:** to keep the plan and the learning guide safe in git history.
+- **Files:** `PLAN.md`, `DOCUMENTATION.md`
+- **Note:** the commit uses the local git identity (real name and email), by choice. This must be fixed before the repo goes public (see the open compliance issue in `PLAN.md` section 3).
+- **Learn:** a commit records the author's name and email from `git config user.name` and `user.email`. You can see them with `git log --format='%an <%ae>'`.
+
+### 2026-12-29 · Learning documentation and the "document every change" rule
+- **What:** created this `DOCUMENTATION.md`, added `CLAUDE.md` so every future change gets logged here, and saved the same rule to the assistant's memory.
+- **Why:** the team wants to learn everything about the project: logic, design, architecture, and every change.
+- **Files:** `DOCUMENTATION.md`, `CLAUDE.md`
+- **Learn:** good documentation explains *why*, not just *what*. Keeping a change log next to the code means the history is easy to read without digging through git.
+
+### 2026-12-29 · Build plan (`PLAN.md`)
+- **What:** wrote a full plan: scoring map, compliance checklist, build phases 0 to 4 with acceptance checks, video script, submission note, timeline, risks, finalist prep.
+- **Why:** to finish strongly before the deadline (12:00 p.m. ET, Dec 30) without breaking what works.
+- **Files:** `PLAN.md`
+- **Learn:** plan around the **scoring criteria**; the brief says extras only score if they make the tool more useful, handle a tricky case, or show the AI works well.
+
+### 2026-12-29 · Compliance audit (no code changed)
+- **What:** checked every rule in the brief. Re-calculated all alerts with a separate script → same 8 emails for 6 patients. Confirmed the disclaimer is in the tool and the emails, emails go only to the test inbox, there are no secrets in the git history, and there's no licence file.
+- **Found:** commit `394d021` has a real name and email as author (against "leave your name out of everything"), and the repo is on another account. Fix pending a decision.
+- **Learn:** verify with an **independent** method, not the code's own tests. Git history is public too, so author names and emails count.
+
+### 2026-12-29 · Local setup
+- **What:** the macOS system Python (3.9) was too old for `anthropic>=2.0`, so we created `.venv` with Python 3.12 using `uv`, installed the requirements, and ran the app at http://localhost:5050.
+- **Files:** `.venv/` (git-ignored)
+- **Learn:** read the error, then check the version requirements; `uv` can download the right Python version for you.
+
+### Before 2026-12-29 · Original build (from git history)
+- `121e104` start project → `2fa36ae` brief and data → `7b6a88f` rules engine, AI summaries with checks, dashboard, test emails, test set → `0c7bb36` `ant` sign-in detection, AI test results, video plan → `91126b8` GitHub Pages snapshot → `0f5e170` README link → `394d021` added `project-5/` copies of the brief and data.
+
+---
+
+## 14. Glossary
+
+| Term | Meaning |
+|---|---|
+| Baseline | Same as usual level |
+| Threshold | Same as alert level |
+| Flask | A small Python web framework: maps URLs to functions |
+| Jinja2 | The template language Flask uses to fill HTML with data |
+| Route | A URL path the app answers, e.g. `/patient/P005` |
+| SMTP | The protocol for sending email; Mailpit listens on port 1025 |
+| openpyxl | Python library that reads Excel files |
+| dataclass | A Python class that mainly holds data (`CheckIn`, `Alert`, `Result`) |
+| Regex | A text pattern, used to find numbers and banned words |
+| Cache | Saved results so the same work isn't repeated |
+| Hash (sha256) | A fingerprint of data; same facts → same key |
+| venv | An isolated Python install for one project |
+| `.env` | A file of secrets loaded at start; never committed |
+| Context processor | A Flask hook that adds values to every template |
+| SVG | Vector image format written as text; used for the charts |
+
+---
+
+## 15. Lessons learned
+
+1. **Let rules decide and AI describe.** Things that must be exact and testable belong in code.
+2. **Never trust AI output without checking it.** Compare every number against the facts, and block advice words.
+3. **Blank is not zero.** Treating a missing answer as 0 would create false alerts and false averages.
+4. **Define "in a row" carefully.** By check-ins, not calendar days, so missed days don't break streaks.
+5. **Floating point needs a tolerance** when comparing with a threshold (`1e-9`).
+6. **Have a fallback for everything:** AI down → template; Mailpit down → clear error message.
+7. **Keep settings out of code** (`config.json`) so non-programmers can change them.
+8. **Verify independently.** Our test expectations were written by hand before the code ran.
+9. **Privacy includes git history.** Author names and emails become public when a repo goes public.
