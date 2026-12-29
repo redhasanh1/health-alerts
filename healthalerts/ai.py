@@ -170,7 +170,11 @@ def _cache_save(c):
 
 
 def have_ai() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    """True if an API key is set or an `ant auth login` profile exists (the SDK picks up either)."""
+    if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+        return True
+    creds = Path(os.environ.get("ANTHROPIC_CONFIG_DIR", Path.home() / ".config" / "anthropic")) / "credentials"
+    return creds.is_dir() and any(creds.glob("*.json"))
 
 
 def _ask_claude(f: dict, feedback: list[str] | None = None) -> str:
