@@ -3,8 +3,8 @@
 Flow for each alert:
   1. Code builds the facts (numbers come from rules.py, never from the AI).
   2. Claude writes a 2 to 3 sentence summary from those facts only.
-  3. check_summary() checks it: every number must be one of the facts, every alert must be
-     named, emergency text must be quoted, and no diagnosis / cause / treatment words.
+  3. check_summary() checks it: every number must belong to the metric it is written after,
+     the usual level, change and direction must be right, every alert must be named, emergency text must be quoted, and no diagnosis / cause / treatment words.
   4. If it fails, Claude gets the problems and one retry. If it still fails (or there is no
      API key), a plain template summary is used instead and the email says so.
 """
@@ -16,7 +16,7 @@ import os
 import re
 from pathlib import Path
 
-from .rules import METRICS, LABELS, fmt
+from .rules import METRICS, _norm, fmt
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "summary_cache.json"
@@ -32,6 +32,8 @@ Rules:
 - 2 or 3 plain sentences. No headings, no bullet points, no greeting.
 - Start with the patient ID and the check-in date.
 - Use only the numbers in the facts, written exactly as given. Do not compute new numbers.
+- Write the name (pain, mood or sleep) before its numbers, for example "pain was 6, up 4 from
+  the usual 2". Finish one before starting the next.
 - Name every alert in the facts (pain, mood, sleep, emergency words).
 - For an emergency alert, quote the patient's symptom text exactly, in double quotes.
 - If an answer is listed as missing, say it was not given.
@@ -86,62 +88,118 @@ def facts_for(patient: dict, result) -> dict:
     }
 
 
-def allowed_numbers(f: dict) -> set[str]:
-    nums = set()
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
+           "october", "november", "december")
+_WORDS = {w: str(i) for i, w in enumerate(
+    ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), start=2)}
+_UP = r"\b(up|rose|risen|rise|increased?|higher|above|climbed|jumped)\b"
+_DOWN = r"\b(down|dropped|drop|fell|fallen|decreased?|lower|below|declined?|less)\b"
+_MISSING = r"not given|not provided|not answered|not recorded|no answer|missing|blank|did not (give|answer|provide)|(was|were) not"
 
-    def walk(x):
-        if isinstance(x, dict):
-            for v in x.values():
-                walk(v)
-        elif isinstance(x, list):
-            for v in x:
-                walk(v)
-        elif isinstance(x, str):
-            nums.update(_NUM.findall(x))
-    walk(f)
-    # date parts in any common form, scale ends, and the patient number
-    y, mo, d = f["checkin_date"].split("-")
-    nums.update({y, mo, d, str(int(mo)), str(int(d)), "5", "10", "1", str(int(f["patient_id"][1:]))})
-    return nums
+
+def _plain(text: str, f: dict) -> str:
+    """The summary's own words: quoted patient text, dates, scale ends ("out of 10") and
+    "two check-ins in a row" are taken out, so only the claims about numbers are left."""
+    t = _norm(text)
+    for q in [f["symptom_text"]] + [a["matched_phrase"] for a in f["alerts"] if a["type"] == "emergency"]:
+        t = t.replace(_norm(q), " ")
+    dates = [f["checkin_date"]] + [a["previous_checkin"]["date"] for a in f["alerts"] if "previous_checkin" in a]
+    for iso in dates:
+        y, mo, d = iso.split("-")
+        name = _MONTHS[int(mo) - 1]
+        t = t.replace(f"{y} {mo} {d}", " ")
+        t = re.sub(rf"\b({name}|{name[:3]}\.?) 0?{int(d)}(st|nd|rd|th)?\b(,? {y})?", " ", t)
+    t = re.sub(r"\b(" + "|".join(_WORDS) + r")\b", lambda m: _WORDS[m.group(1)], t)
+    t = re.sub(r"\b2 (check ins|consecutive|in a row|straight)", " ", t)
+    return re.sub(r"(out of|/) ?(5|10)\b", " ", t)
+
+
+def _number(n: str) -> str:
+    return fmt(float(n))
+
+
+def _first(s: str) -> str:
+    return _number(re.search(r"\d+(\.\d+)?", s).group(0))
+
+
+def metric_facts(f: dict) -> dict:
+    """The numbers that belong to each metric, by role."""
+    out = {m: {"today": _first(v)} for m, v in f["other_answers_today"].items()}
+    for a in f["alerts"]:
+        if a["type"] == "emergency":
+            continue
+        d = {"today": _first(a["today"]), "usual": _first(a["usual_level"]), "change": _first(a["change"]),
+             "up": a["change"].startswith("up")}
+        if "previous_checkin" in a:
+            d["previous"] = _first(a["previous_checkin"]["sleep"])
+        out[a["type"]] = d
+    return out
 
 
 def check_summary(text: str, f: dict) -> list[str]:
     """Returns a list of problems. Empty list = passed."""
     problems = []
     t = text.strip()
-    low = t.lower()
     if not t:
         return ["empty summary"]
+    low = _norm(t)
     if f["patient_id"].lower() not in low:
         problems.append(f"does not name patient {f['patient_id']}")
-    ok = allowed_numbers(f)
-    for n in _NUM.findall(t.replace(f["checkin_date"], "")):
-        norm = n[:-2] if n.endswith(".0") else n
-        if norm not in ok:
-            problems.append(f"number {n} is not in the facts")
     for a in f["alerts"]:
-        k = a["type"]
-        if k == "emergency":
-            if a["symptom_text"].lower().replace("\u2019", "'") not in low.replace("\u2019", "'"):
-                problems.append("does not quote the emergency symptom text exactly")
-        elif k not in low:
-            problems.append(f"does not mention the {k} alert")
-        else:
-            for key in ("today", "usual_level"):
-                v = a[key].split()[0]
-                if v not in _NUM.findall(t):
-                    problems.append(f"{k}: missing the {key.replace('_', ' ')} number {v}")
+        if a["type"] == "emergency" and _norm(a["symptom_text"]) not in low:
+            problems.append("does not quote the emergency symptom text exactly")
+
+    plain = _plain(t, f)
+    facts = metric_facts(f)
+    # Split the text at each metric name. The numbers after "pain" must be pain numbers, and so on.
+    marks = [(m.start(), m.group(1)) for m in re.finditer(r"\b(mood|pain|sleep)", plain)]
+    said = {}
+    for n in _NUM.findall(plain[:marks[0][0]] if marks else plain):
+        problems.append(f"number {n} comes before the name of what it measures, or is not in the facts")
+    for i, (start, m) in enumerate(marks):
+        part = plain[start:marks[i + 1][0] if i + 1 < len(marks) else len(plain)]
+        d = facts.get(m, {})
+        ok = {v for k, v in d.items() if k != "up"}
+        for n in map(_number, _NUM.findall(part)):
+            if n in ok:
+                said.setdefault(m, set()).add(n)
+            else:
+                problems.append(f"number {n} is not in the facts for {m}")
+        if "usual" not in d:
+            continue
+        for n in re.findall(r"\busual\b[^\d,.;]{0,30}(\d+(?:\.\d+)?)", part):
+            if _number(n) != d["usual"]:
+                problems.append(f"{m}: says the usual level is {n}, but it is {d['usual']}")
+        for x, y in re.findall(r"\b(?:up|down|by) (\d+(?:\.\d+)?)|"
+                               r"(\d+(?:\.\d+)?) (?:(?:points?|hours?|h) )?(?:above|below|higher|lower|more|less)\b", part):
+            if _number(x or y) != d["change"]:
+                problems.append(f"{m}: says the change is {x or y}, but it is {d['change']}")
+        right, wrong = (_UP, _DOWN) if d["up"] else (_DOWN, _UP)
+        if re.search(wrong, part) and not re.search(right, part):
+            problems.append(f"{m}: says it went the wrong way, it went {'up' if d['up'] else 'down'}")
+
+    named = {m for _, m in marks}
+    for a in f["alerts"]:
+        m = a["type"]
+        if m == "emergency":
+            continue
+        if m not in named:
+            problems.append(f"does not mention the {m} alert")
+            continue
+        for role, label in (("today", "today's number"), ("usual", "the usual level")):
+            if facts[m][role] not in said.get(m, set()):
+                problems.append(f"{m}: missing {label} {facts[m][role]}")
     for m in f["missing_answers"]:
-        if m not in low:
+        if m not in named or not re.search(_MISSING, plain):
             problems.append(f"does not say the {m} answer was missing")
     for pat in BANNED:
-        hit = re.search(pat, low)
+        hit = re.search(pat, plain)
         if hit:
             problems.append(f'uses a diagnosis or advice word: "{hit.group(0)}"')
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", t) if s.strip()]
     if len(sentences) > 4:
         problems.append(f"too long ({len(sentences)} sentences)")
-    return problems
+    return list(dict.fromkeys(problems))
 
 
 def template_summary(f: dict) -> str:
@@ -202,7 +260,7 @@ def summarize(f: dict, use_cache: bool = True) -> dict:
     """Returns {text, source: ai|ai_retry|template, checks: [...], attempts: [...]}."""
     key = hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest()[:16]
     cache = _cache_load() if use_cache else {}
-    if key in cache:
+    if key in cache and not check_summary(cache[key]["text"], f):  # checked again on every use
         return cache[key]
     attempts = []
     out = None

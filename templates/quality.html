@@ -6,7 +6,7 @@
 <div class="card kpi"><div class="n {{ 'pass' if res.checker.passed==res.checker.total else 'fail' }}">{{ res.checker.passed }}/{{ res.checker.total }}</div><div class="l">checker tests: planted bad summaries caught, good ones let through</div></div>
 <div class="card kpi"><div class="n">{{ res.ai.first_try }}/{{ res.ai.total }}</div><div class="l">AI summaries that passed on the first try</div></div>
 <div class="card kpi"><div class="n">{{ res.ai.final_ok }}/{{ res.ai.total }}</div><div class="l">passed after the retry ({{ res.ai.template }} fell back to template)</div></div></div>
-<p class="small muted">Last run {{ res.at }} with <span class="mono">python evaluate.py</span>. AI model: {{ res.ai.model }}.</p>
+<p class="small muted">Last run {{ res.at }} with <span class="mono">python evaluate.py</span>. AI summaries written {{ res.ai.at or res.at }} by {{ res.ai.model }}, checked by the current checker.</p>
 <div class="card"><h2>Checker tests: mistakes it must catch</h2><table><tr><th>Case</th><th>Summary tested</th><th>Expected</th><th>Checker said</th></tr>
 {% for t in res.checker.cases %}<tr><td class="small"><b>{{ t.name }}</b></td><td class="small">{{ t.text }}</td><td class="small">{{ 'reject' if t.expect_fail else 'accept' }}</td>
 <td class="small"><span class="{{ 'pass' if t.ok else 'fail' }}">{{ 'correct' if t.ok else 'WRONG' }}</span> {{ t.problems|join('; ') }}</td></tr>{% endfor %}</table></div>

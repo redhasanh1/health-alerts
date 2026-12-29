@@ -12,6 +12,8 @@ Patry AI Hackathon, Project 5 (Mindstride). A tool that reads daily patient chec
 
 Needs Python 3.10+ and [Mailpit](https://mailpit.axllent.org/) (free local test inbox).
 
+**Mac or Linux**
+
 ```bash
 brew install mailpit            # or: docker run -p 8025:8025 -p 1025:1025 axllent/mailpit
 mailpit                         # test inbox at http://localhost:8025
@@ -21,6 +23,18 @@ pip install -r requirements.txt
 cp .env.example .env            # add ANTHROPIC_API_KEY for AI summaries (optional)
 python run.py                   # dashboard at http://localhost:5050
 python evaluate.py              # test set, results on the "AI quality" page
+```
+
+**Windows (PowerShell)**
+
+Download `mailpit-windows-amd64.zip` from the [Mailpit releases](https://github.com/axllent/mailpit/releases/latest), unzip it and run `mailpit.exe`. Then:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env          # add ANTHROPIC_API_KEY for AI summaries (optional)
+.venv\Scripts\python run.py     # dashboard at http://localhost:5050
+.venv\Scripts\python evaluate.py
 ```
 
 Without an API key everything still runs, and summaries come from a plain template (the dashboard and emails say so).
@@ -44,7 +58,7 @@ Without an API key everything still runs, and summaries come from a plain templa
 The levels are in `config.json`. Result on the sample data: **8 alert emails for 6 patients** (P003 x2, P005 x2, P007, P008, P009, P010). No alert for P001, P002, P004 or P006.
 
 Choices where the rules leave room:
-- Emergency words are matched without caring about capitals or curly apostrophes, and "cannot breathe" also counts. A phrase written with a negation ("no chest pain") still alerts, because missing a real emergency is worse than an extra email, but it is flagged "please read it".
+- Emergency words are matched without caring about capitals, hyphens ("chest-pain") or the kind of apostrophe, and "cannot breathe" also counts. A phrase written with a negation ("no chest pain") still alerts, because missing a real emergency is worse than an extra email, but it is flagged "please read it".
 - Emergency words count on the first three days too (P010 fainted on day 2).
 - A usual level uses only the answers given (P009's usual mood is from 2 answers).
 - For sleep, "two check-ins in a row" skips missed days (P008: Dec 4 and Dec 6) and check-ins with a blank sleep answer.
@@ -53,16 +67,17 @@ Choices where the rules leave room:
 
 - Code builds the facts for each alert: today's numbers, usual level, change, blank answers and the patient's words. Claude (`claude-opus-5-6`, Anthropic API) turns them into a 2 to 3 sentence summary for a nurse.
 - `check_summary()` checks each summary before it is used:
-  - every number must be one of the facts
+  - every number must belong to the metric it is written after, so a real number in the wrong place is caught too
+  - the usual level, the size of the change and its direction (up or down) must be right
   - every alert must be named, and the usual level and today's number must appear
   - emergency text must be quoted exactly
-  - blank answers must be mentioned
+  - blank answers must be mentioned (the word "pain" inside a quote like "chest pain" doesn't count)
   - diagnosis, cause and advice words are not allowed (for example "blood clot", "could indicate", "should call", "recommend")
 - If a summary fails, Claude gets the list of problems and one retry. If it fails again, a plain template is used, and the email says so.
 - `evaluate.py` is the test set:
   - the expected alerts for all 10 patients, worked out by hand from the Alerts tab
-  - 9 tricky cases: curly apostrophe, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
-  - 8 planted bad or good summaries that the checker must catch or let through
+  - 11 tricky cases: curly apostrophe, backtick, hyphen, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
+  - 15 planted bad or good summaries that the checker must catch or let through
   - every real AI summary, with its retries
 
 ## Extras
@@ -71,7 +86,7 @@ Choices where the rules leave room:
 - **One page per patient:** the week as a table and charts against the usual level and the alert level.
 - **Slow changes the rules miss:** 2+ check-ins in a row at two thirds of an alert level, for example P004's pain +2 for three days. Shown on the dashboard, never emailed.
 - **Test different alert levels:** see who would get an alert at other levels, with no emails sent.
-- **New check-in:** add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away.
+- **New check-in:** add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away. A second check-in on the same day, a bad date or an impossible number is refused with the reason.
 
 ## What doesn't work yet, or is mocked
 

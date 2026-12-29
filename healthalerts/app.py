@@ -97,9 +97,10 @@ app.jinja_env.globals["chart"] = chart
 def _cfg_from_args(args):
     cfg = rules.load_config()
     for k in ("pain_up", "mood_down", "sleep_down"):
-        if args.get(k):
-            cfg[k] = float(args[k])
-    if args.get("sleep_in_a_row"):
+        v = rules._num(args.get(k))
+        if v is not None and 0 < v <= 24:
+            cfg[k] = v
+    if args.get("sleep_in_a_row") in ("1", "2", "3", "4"):
         cfg["sleep_in_a_row"] = int(args["sleep_in_a_row"])
     return cfg
 
@@ -170,13 +171,17 @@ def reset():
 @app.route("/add", methods=["GET", "POST"])
 def add():
     out = rules.run_all()
+    entry, problems = None, []
     if request.method == "POST":
         f = request.form
-        entry = {"patient": f["patient"], "date": f["date"], "mood": f.get("mood") or None,
+        entry = {"patient": f.get("patient", ""), "date": f.get("date", "").strip(), "mood": f.get("mood") or None,
                  "pain": f.get("pain") or None, "sleep": f.get("sleep") or None,
                  "symptoms": f.get("symptoms", "")}
-        rules.add_checkin(entry)
-        return redirect(url_for("patient", pid=f["patient"]) + "#latest")
+        problems = rules.entry_problems(entry, {p["id"]: p["about"] for p in out["patients"]},
+                                        [c for p in out["patients"] for c in p["checkins"]], out["cfg"])
+        if not problems:
+            rules.add_checkin(entry)
+            return redirect(url_for("patient", pid=entry["patient"]) + "#latest")
     presets = [
         {"label": "Emergency words, missing pain answer", "patient": "P001", "date": "2026-12-08",
          "mood": "4", "pain": "", "sleep": "7", "symptoms": "Chest pain when climbing stairs"},
@@ -186,7 +191,7 @@ def add():
          "mood": "2", "pain": "10", "sleep": "6", "symptoms": "Can\u2019t breathe properly when the pain spikes"},
     ]
     return render_template("add.html", patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
-                           presets=presets)
+                           presets=presets, entry=entry, problems=problems), 400 if problems else 200
 
 
 @app.route("/levels")
