@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 20:44",
+  "at": "2026-12-29 20:58",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 33,
-    "passed": 33,
+    "total": 56,
+    "passed": 56,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -564,6 +564,194 @@
         "ok": true
       },
       {
+        "name": "\"I'm dying\" with no pain answer: shown to a nurse, no alert",
+        "expected": [
+          [
+            [
+              "4",
+              [
+                "dying"
+              ],
+              [
+                "pain"
+              ]
+            ]
+          ],
+          false
+        ],
+        "got": [
+          [
+            [
+              "4",
+              [
+                "dying"
+              ],
+              [
+                "pain"
+              ]
+            ]
+          ],
+          false
+        ],
+        "ok": true
+      },
+      {
+        "name": "\"Heart attack\" stays on the list after a normal check-in",
+        "expected": [
+          [
+            [
+              "4",
+              [
+                "heart attack"
+              ],
+              []
+            ]
+          ],
+          false
+        ],
+        "got": [
+          [
+            [
+              "4",
+              [
+                "heart attack"
+              ],
+              []
+            ]
+          ],
+          false
+        ],
+        "ok": true
+      },
+      {
+        "name": "\"Studying\" is not \"dying\"",
+        "expected": [
+          [],
+          false
+        ],
+        "got": [
+          [],
+          false
+        ],
+        "ok": true
+      },
+      {
+        "name": "\"Cannot breath\", spelled wrong, is shown",
+        "expected": [
+          [
+            [
+              "4",
+              [
+                "can't breath"
+              ],
+              []
+            ]
+          ],
+          false
+        ],
+        "got": [
+          [
+            [
+              "4",
+              [
+                "can't breath"
+              ],
+              []
+            ]
+          ],
+          false
+        ],
+        "ok": true
+      },
+      {
+        "name": "Skipped question: only the newest check-in counts",
+        "expected": [
+          [],
+          false
+        ],
+        "got": [
+          [],
+          false
+        ],
+        "ok": true
+      },
+      {
+        "name": "\"Chest pain\" with no pain answer is a real alert, not a note",
+        "expected": [
+          [],
+          true
+        ],
+        "got": [
+          [],
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "\"Im dying\" with very low mood: the mood alert fires and the words are shown too",
+        "expected": [
+          [
+            [
+              "4",
+              [
+                "dying"
+              ],
+              []
+            ]
+          ],
+          true
+        ],
+        "got": [
+          [
+            [
+              "4",
+              [
+                "dying"
+              ],
+              []
+            ]
+          ],
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Skipped everything but wrote \"hes dead\": marked as a possible emergency",
+        "expected": [
+          true
+        ],
+        "got": [
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Skipped everything but wrote words nobody listed: still a possible emergency",
+        "expected": [
+          true
+        ],
+        "got": [
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Only skipped pain, normal message: ask them, not an emergency",
+        "expected": [
+          false
+        ],
+        "got": [
+          false
+        ],
+        "ok": true
+      },
+      {
+        "name": "Nobody in the sample data needs this",
+        "expected": [],
+        "got": [],
+        "ok": true
+      },
+      {
         "name": "Adding a key later: the AI writes the summary, not the old template",
         "expected": [
           "template",
@@ -654,6 +842,72 @@
         "ok": true
       },
       {
+        "name": "Accept works before any email is sent",
+        "expected": [
+          true,
+          {
+            "status": "with",
+            "nurse": "N1"
+          }
+        ],
+        "got": [
+          true,
+          {
+            "status": "with",
+            "nurse": "N1"
+          }
+        ],
+        "ok": true
+      },
+      {
+        "name": "The email then goes to the nurse who accepted",
+        "expected": "N1",
+        "got": "N1",
+        "ok": true
+      },
+      {
+        "name": "A busy nurse can't accept a second patient",
+        "expected": false,
+        "got": false,
+        "ok": true
+      },
+      {
+        "name": "Two nurses can't accept the same patient",
+        "expected": false,
+        "got": false,
+        "ok": true
+      },
+      {
+        "name": "A nurse can pick a \"please read\" patient instead",
+        "expected": [
+          true,
+          {
+            "status": "with",
+            "nurse": "N2"
+          }
+        ],
+        "got": [
+          true,
+          {
+            "status": "with",
+            "nurse": "N2"
+          }
+        ],
+        "ok": true
+      },
+      {
+        "name": "The patient that nurse was asked to see goes to the next free nurse",
+        "expected": {
+          "status": "offered",
+          "nurse": "N3"
+        },
+        "got": {
+          "status": "offered",
+          "nurse": "N3"
+        },
+        "ok": true
+      },
+      {
         "name": "Each alert goes to one free nurse, then to the lead nurse",
         "expected": [
           "N1",
@@ -682,9 +936,9 @@
         "ok": true
       },
       {
-        "name": "Taking a patient turns the nurse Occupied",
-        "expected": false,
-        "got": false,
+        "name": "Taking a patient makes the nurse busy",
+        "expected": true,
+        "got": true,
         "ok": true
       },
       {
@@ -694,21 +948,47 @@
         "ok": true
       },
       {
-        "name": "Done brings the most urgent waiting patient",
-        "expected": "E",
-        "got": "E",
+        "name": "Done makes the nurse free and brings the most urgent waiting patient",
+        "expected": [
+          false,
+          "E"
+        ],
+        "got": [
+          false,
+          "E"
+        ],
         "ok": true
       },
       {
-        "name": "\"I can't take this\" puts the patient back in line",
+        "name": "\"Give to someone else\": the patient waits, never goes back to the same nurse",
         "expected": [
-          "C",
-          "D"
+          [
+            "C"
+          ],
+          [
+            "N3"
+          ]
         ],
         "got": [
-          "C",
-          "D"
+          [
+            "C"
+          ],
+          [
+            "N3"
+          ]
         ],
+        "ok": true
+      },
+      {
+        "name": "\"Give to someone else\": that nurse stays free and gets the next patient",
+        "expected": "D",
+        "got": "D",
+        "ok": true
+      },
+      {
+        "name": "The passed patient goes to the next free nurse",
+        "expected": "C",
+        "got": "C",
         "ok": true
       },
       {
@@ -727,6 +1007,40 @@
           "D",
           "E"
         ],
+        "ok": true
+      },
+      {
+        "name": "Assign: the lead nurse gives a waiting patient to a free nurse",
+        "expected": [
+          true,
+          "D"
+        ],
+        "got": [
+          true,
+          "D"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Assign: the patient that nurse was asked to see goes back in line",
+        "expected": [
+          "B"
+        ],
+        "got": [
+          "B"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Assign: a busy nurse can't be given a second patient",
+        "expected": false,
+        "got": false,
+        "ok": true
+      },
+      {
+        "name": "No switch: a nurse saved as Occupied with no patient is free again",
+        "expected": false,
+        "got": false,
         "ok": true
       }
     ]

@@ -200,17 +200,32 @@ def nurse_tests() -> list[dict]:
             check("A second alert goes to the nurse who has the patient", waiting.assign_alert(out, "B", "2026-12-05"), "N2")
             check("Another nurse can't take the patient", waiting.take(out, "N1", "B"), False)
             waiting.take(out, "N1", "A")
-            check("Taking a patient turns the nurse Occupied", st()["nurses"]["N1"]["free"], False)
+            check("Taking a patient makes the nurse busy", waiting.busy(st(), "N1"), True)
             check("An emergency with nobody free goes to the lead nurse", waiting.assign_alert(out, "E", "2026-12-04"), "lead")
-            waiting.set_free(out, "N1", True)
-            check("Done brings the most urgent waiting patient", who("N1"), "E")
-            waiting.set_free(out, "N3", False)
-            check("\"I can't take this\" puts the patient back in line", [d["id"] for d in waiting.in_line(st(), out)], ["C", "D"])
+            waiting.done(out, "N1")
+            check("Done makes the nurse free and brings the most urgent waiting patient", [waiting.busy(st(), "N1"), who("N1")], [False, "E"])
+            waiting.pass_on(out, "N3")
+            check("\"Give to someone else\": the patient waits, never goes back to the same nurse",
+                  [[d["id"] for d in waiting.in_line(st(), out)], st()["cases"]["C"]["passed"]], [["C"], ["N3"]])
+            check("\"Give to someone else\": that nurse stays free and gets the next patient", who("N3"), "D")
             waiting.take(out, "N2", "B")
-            waiting.set_free(out, "N2", True)
+            waiting.done(out, "N2")
+            check("The passed patient goes to the next free nurse", who("N2"), "C")
             check("Nobody is lost: every patient is done, with a nurse or in line",
-                  sorted([p for p, c in st()["cases"].items() if c["status"] == "done"] + [who(n) for n in ("N1", "N2")]
+                  sorted([p for p, c in st()["cases"].items() if c["status"] == "done"] + [who(n) for n in ("N1", "N2", "N3")]
                          + [d["id"] for d in waiting.in_line(st(), out)]), ["A", "B", "C", "D", "E"])
+            waiting.clear()
+            out = make(A=pain(7), B=pain(7), C=pain(7), D=pain(7))
+            for p in "ABCD":
+                waiting.assign_alert(out, p, "2026-12-04")   # N1-N3 asked to see A-C, D waits
+            waiting.take(out, "N1", "A")
+            check("Assign: the lead nurse gives a waiting patient to a free nurse", [waiting.accept(out, "N2", "D"), who("N2")], [True, "D"])
+            check("Assign: the patient that nurse was asked to see goes back in line", [d["id"] for d in waiting.in_line(st(), out)], ["B"])
+            check("Assign: a busy nurse can't be given a second patient", waiting.accept(out, "N1", "B"), False)
+            st_old = st()
+            st_old["nurses"]["N3"]["free"] = False   # saved by the old Available/Occupied switch
+            waiting.save(st_old)
+            check("No switch: a nurse saved as Occupied with no patient is free again", waiting.busy(st(), "N3"), False)
         finally:
             waiting.STATE, monitor.STATE = real, real_monitor
     return cases

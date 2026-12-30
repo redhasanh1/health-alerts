@@ -104,3 +104,10 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 .rw{background:#fde8e6;border:2px solid #c9302c;border-left-width:8px;font-size:19px}.rw b:not(.num){color:#a8231f}
 .go2{margin-left:auto;background:#0b7a75;color:#fff;border-radius:10px;padding:8px 18px;font-size:16px;font-weight:700}
 .acc{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;border:2px solid #0b7a75;margin:14px 0}.acc strong{font-size:19px;color:#073b3a;margin-right:6px}.acc .btn{font-size:17px;padding:12px 20px;min-height:48px}.acc .btn:disabled{background:#dfe7e6;color:#4a5d5c;cursor:not-allowed}
+
+/* Nurse board: status in words and an "Assign" picker on every waiting patient (no switch) */
+.ns{margin:0 0 8px;font-size:16px}.nt .btn{min-height:44px;font-size:15px}
+.wq2{grid-template-columns:auto 70px 1fr auto auto}.wq2 a strong{font-size:20px;color:#073b3a}
+.asg{display:flex;gap:8px;align-items:center}.asg select{min-height:44px;font:inherit;font-size:15px;border:1.5px solid #5d6b6a;border-radius:8px;padding:0 10px;background:#fff;color:#12302f}.asg .btn{min-height:44px;font-size:15px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:760px){.wq2{grid-template-columns:auto 1fr}.wq2 span,.wq2 .asg{grid-column:1/-1}}

@@ -2,7 +2,7 @@
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
 <a href="{{ url_for('index') }}" class="small">&larr; Who needs help</a>
 <h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
-<!--tool-->{% if case.status == 'with' %}<div class="panel acc"><b class="nc busy">{{ case.nurse }}</b><strong>{{ case.nurse }} is helping</strong><form method="post" action="{{ url_for('nurse_status', nurse=case.nurse) }}"><input type="hidden" name="free" value="1"><button class="btn">Done</button></form></div>
+<!--tool-->{% if case.status == 'with' %}<div class="panel acc"><b class="nc busy">{{ case.nurse }}</b><strong>{{ case.nurse }} is helping</strong><form method="post" action="{{ url_for('nurse_done', nurse=case.nurse) }}"><input type="hidden" name="next" value="{{ url_for('patient', pid=p.id) }}"><button class="btn">Done</button></form></div>
 {% elif can_accept %}<form class="panel acc" id="accept" method="post" action="{{ url_for('patient_accept', pid=p.id) }}"><strong>Accept this patient</strong>{% for n, v in nurses.items() %}<button class="btn" name="nurse" value="{{ n }}" {{ 'disabled' if not v.free }}>{{ "I'm " ~ n if v.free else n ~ ' is busy' }}</button>{% endfor %}</form>
 {% elif case.status == 'done' %}<div class="panel acc"><b class="nc busy" aria-hidden="true">&#10003;</b><strong>Helped</strong></div>{% endif %}<!--/tool-->
 {% for x in read if x.urgent %}<div class="panel wq rd rw" style="margin-top:14px"><b class="num" aria-hidden="true">!</b><strong>{{ x.id }}</strong><span><b>Could be an emergency. Check now.</b><br>{{ x.text }}</span><span>{{ x.day }}</span></div>{% endfor %}

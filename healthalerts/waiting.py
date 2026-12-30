@@ -37,6 +37,10 @@ def load(cfg) -> dict:
     s = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else _blank(cfg)
     for n in cfg["nurses"]:
         s["nurses"].setdefault(n, {"free": True, "helped": 0})
+    # Free is never set by hand: a nurse is free unless they are with a patient.
+    helping = {c["nurse"] for c in s["cases"].values() if c.get("status") == "with"}
+    for n, v in s["nurses"].items():
+        v["free"] = n not in helping
     return s
 
 
@@ -150,9 +154,16 @@ def nurse_case(s, nurse):
     return None, None
 
 
+def busy(s, nurse) -> bool:
+    """A nurse is busy only while helping a patient. There is no switch: Done makes them free again."""
+    return not s["nurses"][nurse]["free"]
+
+
 def _pick(s, pid):
-    """A free nurse with no patient: one who knows the patient first, then the one who helped fewest."""
-    free = [n for n, v in s["nurses"].items() if v["free"] and nurse_case(s, n)[0] is None]
+    """A free nurse with no patient: one who knows the patient first, then the one who helped fewest.
+    Never a nurse who already gave this patient to someone else."""
+    passed = (s["cases"].get(pid) or {}).get("passed", [])
+    free = [n for n, v in s["nurses"].items() if v["free"] and nurse_case(s, n)[0] is None and n not in passed]
     knows = (s["cases"].get(pid) or {}).get("known_by")
     return min(free, key=lambda n: (n != knows, s["nurses"][n]["helped"]), default=None)
 
@@ -169,7 +180,7 @@ def _fill(s, out):
     for d in in_line(s, out):
         n = _pick(s, d["id"])
         if n is None:
-            return
+            continue   # nobody can take this one (everyone free already passed it): try the next patient
         s["cases"][d["id"]].update(status="offered", nurse=n)
 
 
@@ -213,8 +224,9 @@ def take(out, nurse: str, pid: str) -> bool:
 
 
 def accept(out, nurse: str, pid: str) -> bool:
-    """A nurse picks a patient, from the patient's page. Works before the email is sent, and for
-    "Please read these" patients. Not if the nurse is busy or another nurse is already helping."""
+    """A nurse picks a patient (patient page), or the lead nurse assigns one ("Assign to" on the
+    nurse board). Works before the email is sent, and for "Please read these" patients.
+    Not if the nurse is busy or another nurse is already helping."""
     p = next((x for x in out["patients"] if x["id"] == pid), None)
     with LOCK:
         s = load(out["cfg"])
@@ -236,18 +248,31 @@ def accept(out, nurse: str, pid: str) -> bool:
         return True
 
 
-def set_free(out, nurse: str, free: bool):
-    """The toggle. Available finishes the current patient. Occupied passes on an offered one."""
+def done(out, nurse: str):
+    """The nurse pressed Done: the patient is finished and the nurse is free for the next one."""
     with LOCK:
         s = load(out["cfg"])
         if nurse not in s["nurses"]:
             return
-        pid, c = nurse_case(s, nurse)
-        if free and c and c["status"] == "with":
+        _, c = nurse_case(s, nurse)
+        if c and c["status"] == "with":
             c.update(status="done", nurse=None)
             s["nurses"][nurse]["helped"] += 1
-        elif not free and c and c["status"] == "offered":
-            c.update(status="waiting", nurse=None)
-        s["nurses"][nurse]["free"] = free
+        s["nurses"][nurse]["free"] = True
+        _fill(s, out)
+        save(s)
+
+
+def pass_on(out, nurse: str):
+    """The nurse pressed "Give to someone else" on a patient they were asked to see. The patient goes
+    to the next free nurse (never back to this one), or waits at the top of the line. This nurse stays
+    free for the next patient."""
+    with LOCK:
+        s = load(out["cfg"])
+        if nurse not in s["nurses"]:
+            return
+        _, c = nurse_case(s, nurse)
+        if c and c["status"] == "offered":
+            c.update(status="waiting", nurse=None, passed=sorted({*c.get("passed", []), nurse}))
         _fill(s, out)
         save(s)

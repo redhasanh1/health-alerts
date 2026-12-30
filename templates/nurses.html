@@ -1,13 +1,18 @@
 {% extends "base.html" %}{% block body %}<div id="live">
+{% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
 <h1>Nurse board</h1>
 <p class="sub">For the lead nurse: who is free, who is busy, and which patient is next.</p>
-<h2 class="part">Who is free <span>Each alert goes to one free nurse. Flip the switch if a nurse is busy.</span></h2>
-<div class="nt">{% for n in team %}<div class="panel"><a href="{{ url_for('nurse_screen', nurse=n.id) }}" aria-label="Open {{ n.id }}'s screen"><b class="nc {{ 'busy' if not n.free or (n.card and n.card.status == 'with') }}">{{ n.id }}</b></a>
-<div><form method="post" action="{{ url_for('nurse_status', nurse=n.id) }}"><input type="hidden" name="back" value="nurses"><input type="hidden" name="free" value="{{ 0 if n.free else 1 }}">
-<button class="tg" role="switch" aria-checked="{{ 'true' if n.free else 'false' }}" aria-label="{{ n.id }} available"><span>{{ 'Available' if n.free else 'Occupied' }}</span><i></i></button></form>
-<p>{% if n.card %}{{ 'With' if n.card.status == 'with' else 'Asked to see' }} <b>{{ n.card.id }}</b>{% if n.card.status != 'with' and n.card.overdue %} <span class="late">{{ n.card.wait }} min</span>{% endif %}{% elif not n.free %}Other work{% else %}No patient{% endif %}</p></div></div>{% endfor %}</div>
-<h2 class="part">Waiting for a nurse: {{ line|length }} patient{{ 's' if line|length != 1 }} <span>Number 1 is seen first.</span></h2>
-{% for c in line %}<a class="panel wq t{{ c.level }}" href="{{ url_for('patient', pid=c.id) }}" title="{{ c.why|join('. ') }}"><b class="num">{{ loop.index }}</b><strong>{{ c.id }}</strong><span>{{ c.lines|join('. ') }}</span><span class="{{ 'late' if c.overdue }}">waiting {{ c.wait }} min{{ ', too long' if c.overdue }}</span></a>
+<h2 class="part">Nurses <span>Free nurses get the next patient automatically. A nurse is busy while helping someone, and free again after Done.</span></h2>
+<div class="nt">{% for n in team %}<div class="panel"><a href="{{ url_for('nurse_screen', nurse=n.id) }}" aria-label="Open {{ n.id }}'s screen"><b class="nc {{ 'busy' if n.card and n.card.status == 'with' }}">{{ n.id }}</b></a>
+<div>{% if n.card and n.card.status == 'with' %}<p class="ns">Busy, with <b>{{ n.card.id }}</b></p>
+<form method="post" action="{{ url_for('nurse_done', nurse=n.id) }}"><input type="hidden" name="next" value="/nurses"><button class="btn">Done with {{ n.card.id }}</button></form>
+{% elif n.card %}<p class="ns">Free, asked to see <b>{{ n.card.id }}</b>{% if n.card.overdue %} <span class="late">{{ n.card.wait }} min</span>{% endif %}</p>
+{% else %}<p class="ns">Free, no patient</p>{% endif %}</div></div>{% endfor %}</div>
+<h2 class="part">Waiting for a nurse: {{ line|length }} patient{{ 's' if line|length != 1 }} <span>Number 1 is seen first. Use "Assign" to give a patient to a nurse yourself.</span></h2>
+{% for c in line %}<div class="panel wq wq2 t{{ c.level }}" title="{{ c.why|join('. ') }}"><b class="num">{{ loop.index }}</b><a href="{{ url_for('patient', pid=c.id) }}"><strong>{{ c.id }}</strong></a><span>{{ c.lines|join('. ') }}</span><span class="{{ 'late' if c.overdue }}">waiting {{ c.wait }} min{{ ', too long' if c.overdue }}</span>
+<form class="asg" method="post" action="{{ url_for('patient_accept', pid=c.id) }}"><input type="hidden" name="next" value="/nurses">
+<label class="vh" for="asg-{{ c.id }}">Assign {{ c.id }} to</label><select id="asg-{{ c.id }}" name="nurse">{% for n in team %}{% set busy = n.card and n.card.status == 'with' %}<option value="{{ n.id }}" {{ 'disabled' if busy }}>{{ n.id }}: {{ 'busy with ' ~ n.card.id if busy else ('free, asked to see ' ~ n.card.id if n.card else 'free') }}</option>{% endfor %}</select>
+<button class="btn">Assign</button></form></div>
 {% else %}<div class="panel">Nobody is waiting.</div>{% endfor %}
 {% if done %}<h2 class="part">Helped today</h2><div class="nn">{% for pid in done %}<b class="pcirc seen">{{ pid }}</b>{% endfor %}</div>{% endif %}
 <details class="hide"><summary>How the order works</summary><ol><li>Emergency words always go first.</li><li>Then patients with two alerts at once, or alerts on more than one check-in.</li><li>Then patients with one alert. After {{ cfg.raise_after_min }} minutes they move up a step, but never above an emergency.</li><li>In each step: waiting too long first, then getting worse or gone quiet before getting better, then the longest wait.</li></ol>

@@ -323,14 +323,18 @@ def nurses():
     team = [{"id": n, "free": v["free"], "helped": v["helped"], "card": _card(out, s, waiting.nurse_case(s, n)[0])}
             for n, v in s["nurses"].items()]
     line = [_card(out, s, d["id"]) for d in waiting.in_line(s, out)]
-    return render_template("nurses.html", team=team, line=line, cfg=out["cfg"],
+    return render_template("nurses.html", team=team, line=line, cfg=out["cfg"], flash=request.args.get("msg"),
                            done=[pid for pid, c in s["cases"].items() if c["status"] == "done"])
 
 
 @app.route("/patient/<pid>/accept", methods=["POST"])
 def patient_accept(pid):
     nurse = request.form.get("nurse", "")
-    if waiting.accept(rules.run_all(), nurse, pid):
+    ok = waiting.accept(rules.run_all(), nurse, pid)
+    if request.form.get("next") == "/nurses":   # "Assign to" on the nurse board
+        msg = f"{pid} assigned to {nurse}." if ok else f"Not assigned. {nurse or 'That nurse'} is busy, or someone is already helping {pid}."
+        return redirect(url_for("nurses", msg=msg))
+    if ok:
         return redirect(url_for("nurse_screen", nurse=nurse))
     return redirect(url_for("patient", pid=pid, msg="Not accepted. That nurse is busy, or someone is already helping."))
 
@@ -341,10 +345,22 @@ def nurse_take(nurse):
     return redirect(url_for("nurse_screen", nurse=nurse))
 
 
-@app.route("/nurse/<nurse>/status", methods=["POST"])
-def nurse_status(nurse):
-    waiting.set_free(rules.run_all(), nurse, request.form.get("free") == "1")
-    return redirect(url_for("nurses") if request.form.get("back") == "nurses" else url_for("nurse_screen", nurse=nurse))
+def _back(default):
+    """Where to go after a button: the page it was pressed on (a local path only), or `default`."""
+    nxt = request.form.get("next", "")
+    return nxt if nxt.startswith("/") and not nxt.startswith("//") else default
+
+
+@app.route("/nurse/<nurse>/done", methods=["POST"])
+def nurse_done(nurse):
+    waiting.done(rules.run_all(), nurse)
+    return redirect(_back(url_for("nurse_screen", nurse=nurse)))
+
+
+@app.route("/nurse/<nurse>/pass", methods=["POST"])
+def nurse_pass(nurse):
+    waiting.pass_on(rules.run_all(), nurse)
+    return redirect(_back(url_for("nurse_screen", nurse=nurse)))
 
 
 @app.route("/reset", methods=["POST"])
