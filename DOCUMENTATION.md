@@ -448,6 +448,12 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · The "More" menu is gone from the nurse site
+- **What:** the top bar now shows only **Who needs help**, **Who is free** (lead nurse), **Emails** and **Patient side**. The "More" menu (Show the working, Try other rules, Can we trust the AI?) is removed. Those pages still open by their address (`/working`, `/levels`, `/quality`), but nothing in the bar links to them.
+- **Why:** the user asked for a simpler top bar.
+- **Files:** `templates/base.html`
+- **Tests:** 116/116.
+
 ### 2026-12-30 · "Who are you?" comes first on the nurse site
 - **What:** if nobody has picked a nurse in this browser yet, every nurse page (dashboard, Who is free, a patient's page, the nurse board) opens the **Who are you?** page first: Nurse 1, Nurse 2, Nurse 3 or Lead nurse. After picking, they go to the page they asked for. The Project guide stays open to everyone. The patient side (5051) is unchanged.
 - **Also:** the 3 teammate commits after `b7b5000` were reverted (commit `f0e16a0`), at the user's request.
