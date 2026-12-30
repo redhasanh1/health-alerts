@@ -90,6 +90,33 @@ def build(patient: dict, result, summary: dict, nurse: str | None = None) -> Ema
     return msg
 
 
+def build_taken(patient: dict, nurse: str, nurses: list[str]) -> EmailMessage:
+    """A red patient now has a nurse: one email to every nurse (and the lead nurse), so nobody else goes."""
+    pid = patient["id"]
+    who = "the lead nurse" if nurse == LEAD else nurse
+    newest = patient["alerts"][-1] if patient.get("alerts") else None
+    urgent = bool(newest) and any(a.kind == "emergency" for a in newest.alerts)
+    msg = EmailMessage()
+    msg["Subject"] = friendly(f"{pid} is being treated by {who}" + (" (was URGENT)" if urgent else " (red alert)"))
+    msg["From"] = FROM
+    msg["To"] = ", ".join(f"{n.lower()}@test.local" for n in [*nurses, LEAD])
+    alert = "".join(f"<li>{escape(a.text)}</li>" for a in newest.alerts) if newest else ""
+    html = f"""<div style="font-family:Arial,sans-serif;max-width:560px;color:#12302f">
+<div style="font-size:12px;color:#444;padding:0 0 8px">{escape(DISCLAIMER)}</div>
+<div style="background:#2e7d32;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:19px;font-weight:bold">{escape(pid)} is being treated by {escape(who)}</div>
+<div style="border:1px solid #c5d5d3;border-top:0;border-radius:0 0 8px 8px;padding:20px">
+<p style="font-size:16px;margin:0 0 10px">{escape(who[0].upper() + who[1:])} took this red patient. <b>No one else needs to go.</b></p>
+{f'<div style="font-size:13px;color:#333"><b>The alert</b> (check-in {escape(newest.checkin.date)})<ul style="margin:6px 0;padding-left:20px">{alert}</ul></div>' if newest else ''}
+<p style="margin:16px 0 0"><a href="{APP_URL}/" style="color:#0b7a75">Open the nurse dashboard</a></p>
+<div style="font-size:12px;color:#555;margin-top:12px">Sent to every nurse on the team.</div></div></div>"""
+    text = (f"{DISCLAIMER}\n\n{pid} is being treated by {who}. No one else needs to go.\n"
+            + (f"\nThe alert (check-in {newest.checkin.date}):\n" + "\n".join(f"- {a.text}" for a in newest.alerts) + "\n" if newest else "")
+            + f"\nNurse dashboard: {APP_URL}/\nSent to every nurse on the team.\n")
+    msg.set_content(friendly(text))
+    msg.add_alternative(friendly_page(html), subtype="html")
+    return msg
+
+
 def send(msg: EmailMessage):
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=5) as s:
         s.send_message(msg)

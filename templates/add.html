@@ -19,9 +19,9 @@
 <p><b class="k k-ok">Green</b> <b>clean</b>: nothing near a line. Not emailed. A nurse just acknowledges it.</p></div>
 <p class="small muted">A blank answer is left out, never counted as 0.</p></section>{% endif %}
 
-<section class="panel grid-wrap" id="grid"><div class="gw-head"><div><h2>The 10 patients: one card each</h2>
+<section class="panel grid-wrap" id="grid"><div class="gw-head"><div><h2>The {{ plan.rows|length }} patients: one card each</h2>
 <p class="small muted">{% if cfg.compare_to == 'previous' %}Each card is one patient's week from the sample file. The <b>one colour</b> comes from their <b>last 2 days</b>: big jump red, small jump yellow, no jump green.{% else %}Each card is one patient's week from the sample file: their <b>week average</b> and the <b>one colour</b> the rules give them. The colour comes from their check-ins one by one (any alert makes the patient red); an average alone would hide alerts.{% endif %} <b>Send week</b> sends that patient's check-ins: red is emailed to a nurse in <a href="{{ MAILPIT_UI }}" target="_blank">Mailpit</a>; yellow and green are not emailed. All of them show on the <a href="{{ NURSE_URL }}/" target="_blank">nurse dashboard</a>.</p></div>
-<div class="gw-btns">{% if plan.on and plan.left %}<form method="post" action="{{ url_for('arrive') }}"><input type="hidden" name="patient" value="all"><button class="btn">Send all 10 weeks</button></form>{% endif %}
+<div class="gw-btns">{% if plan.on and plan.left %}<form method="post" action="{{ url_for('arrive') }}"><input type="hidden" name="patient" value="all"><button class="btn">Send all {{ plan.rows|length }} weeks</button></form>{% endif %}
 <form method="post" action="{{ url_for('reset') }}"><input type="hidden" name="next" value="{{ url_for('add') }}#grid"><button class="btn ghost">Reset: empty dashboard</button></form></div></div>
 <div class="pgrid">{% for r in plan.rows %}<div class="pcard c-{{ r.colour }}{{ ' done' if plan.on and not r.left }}">
 <div class="pc-h"><h3>{{ r.id }}</h3><span class="k {{ 'k-emergency' if r.colour == 'red' else 'k-small' if r.colour == 'yellow' else 'k-ok' }}">{{ 'Red: emergency' if r.emergency else 'Red: alert' if r.colour == 'red' else 'Yellow: small change' if r.colour == 'yellow' else 'Green: clean' }}</span></div>
@@ -37,8 +37,8 @@
 {% else %}<span class="small"><b>&#10003; Week sent</b></span>{% endif %}</div></div>{% endfor %}</div>
 <p class="small muted">{% if cfg.compare_to == 'previous' %}The colour is the last 2 days. Big jumps earlier in the week were emailed when they arrived.{% else %}Week averages are shown for reading only. Alerts follow the brief: each check-in against the patient's usual level (the average of their first {{ cfg.baseline_checkins }}).{% endif %}</p></section>
 <form class="panel moredata" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
-<p class="small muted">{{ '30 patients: the 10 from the brief plus 20 more we made up (Patient 11 to 30).' if more_on else "Only the brief's 10 sample patients. Turn on for a busier ward: 20 more made-up patients with emergencies, missed days, and a patient who went quiet." }}</p></div>
-<input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 20 more patients' }}</button></form>
+<p class="small muted">{{ '20 patients: the 10 from the brief plus 10 we made up (Patient 11 to 20): 4 red, 3 yellow, 3 green by the last 2 days.' if more_on else "Only the brief's 10 sample patients. Turn on for 10 more made-up patients (4 red, 3 yellow, 3 green by the last 2 days)." }}</p></div>
+<input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 10 made-up patients' }}</button></form>
 <h2 class="part">Or add one check-in yourself</h2>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
 <h3>1. Pick an example</h3>

@@ -24,10 +24,10 @@
 {% if not me_nurse and unsent %}<a class="act wait-play" href="{{ PATIENT_URL }}/#grid" target="_blank"><b>{{ unsent }}</b>alert{{ 's' if unsent != 1 }} not emailed yet<span>Patient side &rarr;</span></a>{% endif %}</section>
 
 <section class="row2">
-<div class="panel inbox"><h2>{{ 'Your alert emails' if inbox and inbox.mine else 'Alert emails' }} <span>red only, from the test inbox (Mailpit)</span></h2>
+<div class="panel inbox"><h2>{{ 'Your alert emails' if inbox and inbox.mine else 'Alert emails' }} <span>red alerts and who took them, from the test inbox (Mailpit)</span></h2>
 {% if inbox is none %}<p class="muted">The test inbox isn't running, so emails can't be shown. Start Mailpit, then this updates by itself.</p>
-{% elif not inbox.list %}<p class="muted">No alert emails{{ ' for you' if inbox.mine }} yet. Only red (alert) check-ins are emailed.</p>
-{% else %}<ul>{% for m in inbox.list %}<li class="{{ 'urgent' if m.urgent }} {{ 'unread' if not m.read }}"><a href="{{ m.url }}" target="_blank"><span class="m-s">{{ m.subject }}</span><span class="m-t">{{ m.at }}</span></a></li>{% endfor %}</ul>
+{% elif not inbox.list %}<p class="muted">No alert emails{{ ' for you' if inbox.mine }} yet. Only red (alert) check-ins are emailed, and every nurse hears when a red patient is taken.</p>
+{% else %}<ul>{% for m in inbox.list %}<li class="{{ 'urgent' if m.urgent }} {{ 'unread' if not m.read }} {{ 'treated' if m.treated }}"><a href="{{ m.url }}" target="_blank"><span class="m-s">{% if m.treated %}<b class="pill ok">Taken</b> {% endif %}{{ m.subject }}</span><span class="m-t">{{ m.at }}</span></a></li>{% endfor %}</ul>
 <a class="small" href="{{ MAILPIT_UI }}" target="_blank">Open the test inbox &#8599;{% if inbox.total > inbox.list|length %} ({{ inbox.total }} emails){% endif %}</a>{% endif %}</div>
 <div class="panel newci"><h2>New check-ins <span>from the patient side</span></h2>
 {% if new %}<ul>{% for x in new[:8] %}<li><span><b>{{ x.id }}</b> <span class="muted">{{ x.date }}</span></span>

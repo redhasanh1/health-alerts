@@ -448,6 +448,16 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · Every nurse hears who took a red patient; 10 made-up patients, balanced
+- **What:**
+  - **"Being treated" email:** when a nurse takes a red patient (Take on the dashboard, Take from their own list, or the lead nurse's Assign), one email goes to **every nurse and the lead nurse**: "Patient 10 is being treated by Nurse 1". It includes the alert and the disclaimer. The dashboard's email panel shows it with a green **Taken** pill. Yellow patients don't trigger it. The red card's email link still opens the alert email.
+  - **Made-up data:** `make_more_data.py` now makes **10** patients (Patient 11 to 20) instead of 20, built for the last-2-days rule: **4 red** (Patient 11 pain 2→6, Patient 12 "chest pain", Patient 13 mood 4→2, Patient 14 sleep 7→4), **3 yellow** (small jumps), **3 green** (Patient 20 was red on Dec 4, then back to normal). It's on by default, so the demo has 20 patients.
+- **Live run (Send all 20 weeks):** 10 red emails as the week arrives. At the end of the week: 5 red, 3 yellow, 12 green. When Nurse 1 took Patient 10, one email went to n1, n2, n3 and lead.
+- **Why:** so no two nurses go to the same red patient, and the demo has an even spread of colours.
+- **Files:** `healthalerts/mailer.py`, `healthalerts/app.py`, `templates/index.html`, `templates/add.html`, `make_more_data.py`, `data/more_data.xlsx`, `healthalerts/rules.py`, `README.md`, `evaluate.py`
+- **Tests:** Nurses 112/112. New tests: one email to all four addresses when a red patient is taken, none for yellow; the made-up patients end 4 red / 3 yellow / 3 green. In tests, emails go to a list, never to the real inbox.
+- **Learn:** an exact three-way split of 10 isn't possible, so it's 4/3/3, with the extra one red to show the new email.
+
 ### 2026-12-30 · Red, yellow, green from the last 2 days
 - **What:** a new setting in `config.json`, `"compare_to": "previous"` (now on). Each check-in is compared with the patient's **check-in before it**, not with their usual level:
   - **Red** = a **big jump**: pain up 3+, mood down 2+, sleep down 2.5 h+ since the day before, or emergency words. Emailed to one nurse when it arrives.

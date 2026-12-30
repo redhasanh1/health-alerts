@@ -8,7 +8,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
-from . import monitor, rules, waiting
+from . import mailer, monitor, rules, waiting
 from .ai import DISCLAIMER, MODEL, broken_copies, check_summary, facts_for, have_ai, summarize_all, template_summary
 from .mailer import SOURCE_LABEL, build, send
 from .names import friendly, friendly_page
@@ -297,7 +297,8 @@ def _inbox(me, nurses):
     return {"total": d.get("messages_count", d.get("total", 0)), "mine": bool(addr),
             "list": [{"subject": m["Subject"], "to": ", ".join(t["Address"] for t in m.get("To") or []),
                       "at": _local_time(m.get("Created") or ""), "url": f"{MAILPIT_UI}/view/{m['ID']}",
-                      "urgent": m["Subject"].startswith("URGENT"), "read": m.get("Read", False)}
+                      "urgent": m["Subject"].startswith("URGENT"), "read": m.get("Read", False),
+                      "treated": "being treated" in m["Subject"]}
                      for m in d.get("messages", [])]}
 
 
@@ -338,7 +339,7 @@ def _emails_by_patient():
     out = {}
     for m in d.get("messages", []):
         x = re.search(r"Patient (\d+)", m.get("Subject", ""))
-        if x:
+        if x and "being treated" not in m.get("Subject", ""):
             out.setdefault(f"P{int(x.group(1)):03d}", {"url": f"{MAILPIT_UI}/view/{m['ID']}", "urgent": m["Subject"].startswith("URGENT"),
                                                         "to": ", ".join(t["Address"] for t in m.get("To") or [])})
     return out
@@ -631,15 +632,17 @@ def patient_accept(pid):
                f"Yellow patients like {pid} can be taken when every red patient has a nurse.")
         return redirect(url_for("nurses" if request.form.get("next") == "/nurses" else "index", msg=msg))
     ok = waiting.accept(out, nurse, pid)
+    told = ok and _announce(out, pid, nurse)
+    everyone = " Every nurse was emailed that you are treating them." if told else ""
     if request.form.get("next") == "/nurses":   # "Assign to" on the nurse board
-        msg = f"{pid} assigned to {nurse}." if ok else f"Not assigned. {nurse or 'That nurse'} is busy, or someone is already helping {pid}."
+        msg = f"{pid} assigned to {nurse}.{everyone}" if ok else f"Not assigned. {nurse or 'That nurse'} is busy, or someone is already helping {pid}."
         return redirect(url_for("nurses", msg=msg))
     if request.form.get("next") == "/":   # "Take" on the dashboard
         c = waiting.load(rules.load_config())["cases"].get(pid) or {}
-        return redirect(url_for("index", msg=f"You took {pid}." if ok else f"Too late: {c['nurse']} already took {pid}."
+        return redirect(url_for("index", msg=f"You took {pid}.{everyone}" if ok else f"Too late: {c['nurse']} already took {pid}."
                                 if c.get("status") == "with" and c.get("nurse") != nurse else "Finish your patient first: press Done, then take the next one."))
     if ok:
-        return redirect(url_for("index", msg=f"You took {pid}."))
+        return redirect(url_for("index", msg=f"You took {pid}.{everyone}"))
     if request.form.get("next", "").startswith("/nurse/"):   # "Take" on a nurse's own list
         c = waiting.load(rules.load_config())["cases"].get(pid) or {}
         msg = (f"Too late: {c['nurse']} already took {pid}." if c.get("status") == "with" and c.get("nurse") != nurse
@@ -648,11 +651,26 @@ def patient_accept(pid):
     return redirect(url_for("patient", pid=pid, msg="Not accepted. That nurse is busy, or someone is already helping."))
 
 
+def _announce(out, pid, nurse):
+    """A red patient was just taken: email every nurse who is treating them. Best effort: the take stands
+    even if the test inbox is down."""
+    p = next((x for x in out["patients"] if x["id"] == pid), None)
+    if not p or not p["alerts"]:
+        return False
+    try:
+        mailer.send(mailer.build_taken(p, nurse, out["cfg"]["nurses"]))
+        return True
+    except OSError:
+        return False
+
+
 @app.route("/nurse/<nurse>/take", methods=["POST"])
 def nurse_take(nurse):
     if (away := _not_you(nurse)):
         return away
-    waiting.take(rules.run_all(), nurse, request.form.get("patient", ""))
+    out, pid = rules.run_all(), request.form.get("patient", "")
+    if waiting.take(out, nurse, pid):
+        _announce(out, pid, nurse)
     return redirect(url_for("index"))
 
 
@@ -694,10 +712,10 @@ def reset():
 
 @app.route("/more", methods=["POST"])
 def more():
-    """Turns the 20 extra made-up patients (P011 to P030) on or off. The brief's sample file is never changed."""
+    """Turns the 10 extra made-up patients (P011 to P020) on or off. The brief's sample file is never changed."""
     on = request.form.get("on") == "1"
     rules.set_more(on)
-    return redirect(url_for("index", msg="20 more made-up patients added (Patient 11 to 30)." if on
+    return redirect(url_for("index", msg="10 made-up patients added (Patient 11 to 20)." if on
                             else "Back to the brief's 10 sample patients."))
 
 

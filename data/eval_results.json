@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30 00:38",
+  "at": "2026-12-30 00:50",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 111,
-    "passed": 111,
+    "total": 112,
+    "passed": 112,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -788,55 +788,15 @@
         "ok": true
       },
       {
-        "name": "More patients on: 30 patients, 20 emails for 16 patients",
-        "expected": [
-          30,
-          20,
-          16
-        ],
-        "got": [
-          30,
-          20,
-          16
-        ],
+        "name": "More patients on: 20 patients",
+        "expected": 20,
+        "got": 20,
         "ok": true
       },
       {
         "name": "More patients on: the 10 sample patients get exactly the same alerts",
         "expected": true,
         "got": true,
-        "ok": true
-      },
-      {
-        "name": "More patients: emergency + pain in one email (P027), sleep 2 in a row (P016), short sleep not in a row is no alert (P028)",
-        "expected": [
-          {
-            "2026-12-04": [
-              "emergency",
-              "pain"
-            ]
-          },
-          {
-            "2026-12-06": [
-              "sleep"
-            ]
-          },
-          {}
-        ],
-        "got": [
-          {
-            "2026-12-04": [
-              "emergency",
-              "pain"
-            ]
-          },
-          {
-            "2026-12-06": [
-              "sleep"
-            ]
-          },
-          {}
-        ],
         "ok": true
       },
       {
@@ -1254,6 +1214,24 @@
         "ok": true
       },
       {
+        "name": "Red patient taken: one email to every nurse and the lead nurse saying who is treating them; a yellow take sends none",
+        "expected": [
+          1,
+          "Patient 3 is being treated by Nurse 1 (red alert)",
+          "n1@test.local, n2@test.local, n3@test.local, lead@test.local",
+          true,
+          true
+        ],
+        "got": [
+          1,
+          "Patient 3 is being treated by Nurse 1 (red alert)",
+          "n1@test.local, n2@test.local, n3@test.local, lead@test.local",
+          true,
+          true
+        ],
+        "ok": true
+      },
+      {
         "name": "Red first: once every red patient has a nurse, another nurse takes the yellow one",
         "expected": [
           {
@@ -1628,6 +1606,46 @@
         "got": [
           true,
           []
+        ],
+        "ok": true
+      },
+      {
+        "name": "2-day rule: the 10 made-up patients end the week 4 red, 3 yellow, 3 green",
+        "expected": [
+          [
+            "P011",
+            "P012",
+            "P013",
+            "P014"
+          ],
+          [
+            "P015",
+            "P016",
+            "P017"
+          ],
+          [
+            "P018",
+            "P019",
+            "P020"
+          ]
+        ],
+        "got": [
+          [
+            "P011",
+            "P012",
+            "P013",
+            "P014"
+          ],
+          [
+            "P015",
+            "P016",
+            "P017"
+          ],
+          [
+            "P018",
+            "P019",
+            "P020"
+          ]
         ],
         "ok": true
       }

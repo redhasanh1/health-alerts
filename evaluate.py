@@ -27,6 +27,9 @@ rules.ARRIVED = Path(_MORE_TMP.name) / "arrived.json"  # every sample check-in c
 # The brief's rule ("usual") for every test below; the last-2-days rule has its own tests (two_day_tests).
 _real_load_config = rules.load_config
 rules.load_config = lambda: {**_real_load_config(), "compare_to": "usual"}
+# "Being treated" emails to every nurse are kept here, never sent to the real test inbox.
+OUTBOX = []
+web.mailer.send = OUTBOX.append
 
 # Worked out by hand from the Alerts tab, before the code was run.
 EXPECTED = {
@@ -105,6 +108,16 @@ def two_day_tests() -> list[dict]:
     t = template_summary(f)
     check("the summary says 'previous', not 'usual', and passes the checker",
           ["from the previous 7.5" in t, check_summary(t, f)], [True, []])
+    keep = rules.more_on
+    rules.more_on = lambda: True
+    try:
+        ps = rules.run_all(cfg)["patients"]
+    finally:
+        rules.more_on = keep
+    col = {p["id"]: "red" if p["alerts"] else "yellow" if p["small"] else "green" for p in ps if p["id"] >= "P011"}
+    check("the 10 made-up patients end the week 4 red, 3 yellow, 3 green",
+          [sorted(k for k, v in col.items() if v == c) for c in ("red", "yellow", "green")],
+          [["P011", "P012", "P013", "P014"], ["P015", "P016", "P017"], ["P018", "P019", "P020"]])
     return cases
 
 
@@ -198,17 +211,13 @@ def nurse_tests() -> list[dict]:
     check("Card picture: P003 pain is 1 past the line", bars["P003", "pain"]["past"], "1 past the line")
     check("Card picture: every alert reaches the line", all(b["width"] >= 50 for b in bars.values()), True)
 
-    # More made-up patients: on adds 20, off is the brief's sample again, unchanged
+    # More made-up patients: on adds 10, off is the brief's sample again, unchanged
     rules.set_more(True)
     more = rules.run_all(cfg)["patients"]
     alerts_by = {p["id"]: {r.checkin.date: sorted(a.kind for a in r.alerts) for r in p["alerts"]} for p in more}
-    check("More patients on: 30 patients, 20 emails for 16 patients",
-          [len(more), sum(len(p["alerts"]) for p in more), sum(bool(p["alerts"]) for p in more)], [30, 20, 16])
+    check("More patients on: 20 patients", len(more), 20)
     check("More patients on: the 10 sample patients get exactly the same alerts",
           all(alerts_by[k] == {d: sorted(v) for d, v in e.items()} for k, e in EXPECTED.items()), True)
-    check("More patients: emergency + pain in one email (P027), sleep 2 in a row (P016), short sleep not in a row is no alert (P028)",
-          [alerts_by["P027"], alerts_by["P016"], alerts_by["P028"]],
-          [{"2026-12-04": ["emergency", "pain"]}, {"2026-12-06": ["sleep"]}, {}])
     rules.set_more(False)
     check("More patients off: back to 10 patients and 8 emails", [len(rules.run_all(cfg)["patients"]),
           sum(len(p["alerts"]) for p in rules.run_all(cfg)["patients"])], [10, 8])
@@ -344,8 +353,13 @@ def nurse_tests() -> list[dict]:
                 r = n1.post("/patient/P004/accept", data={"nurse": "N1", "next": "/"})
                 check("Red first: a nurse can't take a yellow patient while a red patient has no nurse",
                       ["Red+first" in r.headers["Location"], st("P004")], [True, {"status": None, "nurse": None}])
-                n1.post("/patient/P003/accept", data={"nurse": "N1", "next": "/"})
+                OUTBOX.clear()
+                r = n1.post("/patient/P003/accept", data={"nurse": "N1", "next": "/"})
                 n3.post("/patient/P004/accept", data={"nurse": "N3", "next": "/"})
+                check("Red patient taken: one email to every nurse and the lead nurse saying who is treating them; a yellow take sends none",
+                      [len(OUTBOX), OUTBOX[0]["Subject"] if OUTBOX else None, OUTBOX[0]["To"] if OUTBOX else None,
+                       "Every+nurse+was+emailed" in r.headers["Location"], web.DISCLAIMER in OUTBOX[0].get_body(("plain",)).get_content() if OUTBOX else None],
+                      [1, "Patient 3 is being treated by Nurse 1 (red alert)", "n1@test.local, n2@test.local, n3@test.local, lead@test.local", True, True])
                 check("Red first: once every red patient has a nurse, another nurse takes the yellow one",
                       [st("P003"), st("P004")], [{"status": "with", "nurse": "N1"}, {"status": "with", "nurse": "N3"}])
                 n3.post("/patient/P003/accept", data={"nurse": "N3", "next": "/"})

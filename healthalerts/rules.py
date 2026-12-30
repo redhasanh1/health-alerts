@@ -22,7 +22,7 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 DATA_XLSX = ROOT / "data" / "sample_data.xlsx"
 EXTRA_JSON = ROOT / "data" / "extra_checkins.json"
-MORE_XLSX = ROOT / "data" / "more_data.xlsx"   # 20 more made-up patients (make_more_data.py)
+MORE_XLSX = ROOT / "data" / "more_data.xlsx"   # 10 more made-up patients, P011 to P020 (make_more_data.py)
 MORE_ON = ROOT / "data" / "more_on"            # this file exists = "More made-up patients" is turned on
 
 
