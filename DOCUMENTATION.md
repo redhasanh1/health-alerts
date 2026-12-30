@@ -447,6 +447,13 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Nurse toggle and one-nurse emails added to the design plan
+- **What:** the nurse checkbox became a toggle on the webpage: Available, or Occupied with a patient ID. Both tabs have a working mock-up beside the email it leads to. Each alert email goes to one available nurse only, or to the lead nurse if nobody is available. **Nothing is built in the tool yet.**
+- **Why:** an email can't change after it is sent, so availability has to live on the webpage. One recipient makes one person responsible.
+- **Rule kept:** still one email per check-in. An alert that was already sent stays with its nurse.
+- **Files:** `design-plan.html`, `DOCUMENTATION.md`
+- **Learn:** put things that change (status) in the app, and use email only to tell someone what happened.
+
 ### 2026-12-29 · Design plan cut to six jobs, nurse assignment added
 - **What:** the 21 "To add" items became six jobs: new dashboard look, better emails, assign a nurse, try to fool the checker, show the working, blind spot finder. Two more are "only if there is time". Seven moved to "What comes next": workload preview, flag patients who go quiet, engagement panel, inbox threading, alerts as JSON, apply levels with one click, mark as seen.
 - **New:** a "One nurse for every alert" section with a working mock-up. A checkbox marks each nurse as available, or busy handling a patient.
