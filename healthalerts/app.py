@@ -362,9 +362,11 @@ def index():
             else:
                 red.append(c)
                 tier = "red"
-        if tier is None and p["small"] and not _finished(case, p, p["small"]):
-            yellow.append(_small_card(p, case, p["small"]))
-            tier = "yellow"
+        if p["small"] and not _finished(case, p, p["small"]):
+            y = _small_card(p, case, p["small"])
+            y["also_red"] = tier == "red"   # the same patient is red too: one visit covers both
+            yellow.append(y)
+            tier = tier or "yellow"
         for d, (col, _) in p["colours"].items():
             if col == "green":
                 k = _key(p["id"], d)
@@ -380,10 +382,10 @@ def index():
     green_new = sorted([g for g in green if not g["ack"]], key=lambda g: (g["date"], g["id"]), reverse=True)
     red_todo = [c for c in red if c["status"] != "with"]
     yellow_todo = [c for c in yellow if c["status"] != "with"]
-    with_now = [c for c in red + yellow if c["status"] == "with"]
+    with_now = [c for c in red + yellow if c["status"] == "with" and not c.get("also_red")]
     total = len(out["patients"])
     ring, at = [], 0
-    for key, name, n in (("em", "Red: alert", len(red_todo)), ("many", "Yellow: small change", len(yellow_todo)),
+    for key, name, n in (("em", "Red: alert", len(red_todo)), ("many", "Yellow: small change", sum(not c.get("also_red") for c in yellow_todo)),
                          ("seen", "With a nurse or helped", len(with_now) + len(helped)),
                          ("okay", "Green: clean", sum(r["how"] == "clear" for r in rest)),
                          ("none", "No check-in yet", sum(r["how"] == "none" for r in rest))):
@@ -392,12 +394,12 @@ def index():
     me = _me()
     me_nurse = me in state["nurses"]
     me_busy = waiting.nurse_case(state, me)[0] if me_nurse and not state["nurses"][me]["free"] else None
-    me_next = _next_for(me, red_todo) or (sorted(yellow_todo, key=lambda c: c["sort"]) or [None])[0]
+    me_next = _next_for(me, red_todo) or (sorted([c for c in yellow_todo if not c.get("also_red")], key=lambda c: c["sort"]) or [None])[0]
     team = [{"id": n, "busy": not v["free"] or cases.get(waiting.nurse_case(state, n)[0], {}).get("status") == "with"}
             for n, v in state["nurses"].items()]
     return render_template("index.html", red=red_todo, yellow=yellow_todo, with_now=with_now, green=green_new,
                            green_seen=[g for g in green if g["ack"]], helped=helped, rest=rest, ring=ring, total=total, team=team,
-                           need_n=len(red_todo) + len(yellow_todo), unsent=sum(c.get("unsent", 0) for c in red + helped),
+                           need_n=len(red_todo) + sum(not c.get("also_red") for c in yellow_todo), unsent=sum(c.get("unsent", 0) for c in red + helped),
                            flash=request.args.get("msg"), me_next=me_next, red_first=bool(red_todo),
                            new=_new_checkins(out, sent), inbox=_inbox(me, state["nurses"]),
                            me_helped=state["nurses"].get(me, {}).get("helped", 0), me_nurse=me_nurse, me_busy=me_busy)

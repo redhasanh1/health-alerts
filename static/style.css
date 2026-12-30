@@ -252,3 +252,8 @@ button.cell.next:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(11,
 .yc .btn.go2:disabled{background:#efe6c4;color:#7a5a00;cursor:not-allowed}
 .gtab td:nth-child(6){max-width:320px}
 .ackall{float:none;margin:-4px 0 8px;text-align:right}
+.yc.alsored{border-left-color:#c9302c;opacity:.85}
+.others p{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.olab{min-width:190px;font-weight:700;font-size:14px;color:var(--muted)}.olab small{font-weight:400}
+.olab.ok{color:var(--green)}.olab.hp{color:var(--brand)}
+.chip0{border:1px dashed #b9c8c6;border-radius:999px;padding:3px 12px;font-size:13.5px;color:var(--muted);background:#fff}.chip0:hover{text-decoration:none;border-color:var(--brand)}
+.chip0.okc{border:1px solid #9fd3b1;background:#eaf6ee;color:var(--green)}.chip0.hpc{border:1px solid #9cc9c6;background:#e6f3f2;color:var(--brand)}

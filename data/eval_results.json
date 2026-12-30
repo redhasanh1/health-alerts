@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30 00:11",
+  "at": "2026-12-30 00:17",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 105,
-    "passed": 105,
+    "total": 106,
+    "passed": 106,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1216,6 +1216,20 @@
         ],
         "got": [
           "P003|2026-12-05"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Red and yellow, same patient: the red alert is under Red, and the yellow check-in also shows under Yellow (\"Also red\")",
+        "expected": [
+          true,
+          true,
+          true
+        ],
+        "got": [
+          true,
+          true,
+          true
         ],
         "ok": true
       },

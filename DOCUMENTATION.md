@@ -448,6 +448,15 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · A patient can be red and yellow at once; "Everyone else" replaced
+- **What:**
+  - A patient whose check-ins went red, yellow, red, yellow showed only under Red: their yellow check-ins were hidden. Now they also show under Yellow, marked **"Also red ↑ one visit covers both"** with a link up to the red card. The nurse who takes the red patient covers the yellow check-ins too (no second Take), and these cards don't count twice in the totals.
+  - **"Everyone else"** (a grid of dashed circles) is gone. In its place, **Other patients**, in labelled rows of small chips: *No check-in yet*, *All clean (only green check-ins)*, *Helped today*.
+- **Why:** the user sent a red → yellow → red → yellow patient and saw no yellow; and "Everyone else" didn't say who those people were.
+- **Files:** `healthalerts/app.py`, `templates/index.html`, `static/style.css`, `evaluate.py`
+- **Tests:** nurses 106/106. New: Patient 3 with Dec 4 (yellow) and Dec 5 (red) is under Red and under Yellow with "Also red".
+- **Learn:** don't make a patient choose one box when their check-ins tell two stories; show both, and make the action happen once.
+
 ### 2026-12-30 · Red, yellow and green: alerts first, small changes next, clean check-ins just acknowledged
 - **What:** every check-in now gets a colour (`rules.colour()`):
   - **Red = alert**, by the brief's rules (unchanged): pain 3+ above usual, mood 2+ below, sleep 2.5+ h below twice in a row, or emergency words. **Only red is emailed** (Mailpit). On the dashboard each red card shows its email ("URGENT email to Nurse 1 ↗" opens it in Mailpit).
