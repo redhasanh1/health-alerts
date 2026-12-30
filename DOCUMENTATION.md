@@ -448,6 +448,22 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · "Add one check-in yourself" works from an empty dashboard
+- **What:**
+  - **Earlier days arrive first.** If you add a check-in for a patient whose week wasn't sent yet, their earlier check-ins are sent first (any red ones are emailed as they arrive). That way the new check-in has a day before it to be compared with. Before this, after Reset, Patient 1 with pain 9 came out green because there was nothing to compare with.
+  - **No double days.** The "already has a check-in on that day" check now looks at the whole file, sent or not. You can't add Dec 3 for a patient whose Dec 3 is still unsent.
+  - **The date fills itself.** The form suggests the day after the chosen patient's newest check-in, and updates when you pick another patient. The examples do the same. Example 4 ("I'm dying") now uses Patient 4, so it no longer clashes with example 2 on Patient 2's Dec 8.
+- **Live check:**
+  - Patient 1 pain 9 (was 1): red, emailed to Nurse 1.
+  - Example 2 ("no chest pain"): red, URGENT, the patient's text quoted in full.
+  - Example 3: red, URGENT ("can't breathe" plus pain 7 → 10).
+  - Example 4: yellow (worrying words).
+  - Patient 18 pain 1 → 2: yellow.
+  - Patient 19 same as the day before: green.
+  - Adding the same day twice, or a day already in the file: refused.
+- **Files:** `healthalerts/app.py`, `templates/add.html`, `evaluate.py`
+- **Tests:** Nurses 115/115 (3 new tests for the form).
+
 ### 2026-12-30 · Every nurse hears who took a red patient; 10 made-up patients, balanced
 - **What:**
   - **"Being treated" email:** when a nurse takes a red patient (Take on the dashboard, Take from their own list, or the lead nurse's Assign), one email goes to **every nurse and the lead nurse**: "Patient 10 is being treated by Nurse 1". It includes the alert and the disclaimer. The dashboard's email panel shows it with a green **Taken** pill. Yellow patients don't trigger it. The red card's email link still opens the alert email.

@@ -27,6 +27,7 @@ rules.ARRIVED = Path(_MORE_TMP.name) / "arrived.json"  # every sample check-in c
 # The brief's rule ("usual") for every test below; the last-2-days rule has its own tests (two_day_tests).
 _real_load_config = rules.load_config
 rules.load_config = lambda: {**_real_load_config(), "compare_to": "usual"}
+_REAL_LOAD = rules.load_data   # main() points the default at no added check-ins
 # "Being treated" emails to every nurse are kept here, never sent to the real test inbox.
 OUTBOX = []
 web.mailer.send = OUTBOX.append
@@ -371,8 +372,30 @@ def nurse_tests() -> list[dict]:
                       [web._acks().get("P001|2026-12-01", {}).get("by"), st("P001"), "Acknowledged by Nurse 2" in home],
                       ["N2", {"status": None, "nurse": None}, True])
                 waiting.clear()
+                # Add one check-in yourself, for a patient whose week was not sent yet (kept in a temp file).
+                extra = Path(_MORE_TMP.name) / "extra.json"
+                keep_add, keep_load = rules.add_checkin, rules.load_data
+                rules.add_checkin = lambda e, *a: keep_add(e, extra)
+                rules.load_data = lambda *a, **k: _REAL_LOAD(*a, **{**k, "extra": extra})
+                try:
+                    emailed.clear()
+                    r = ps.post("/add", data={"patient": "P005", "date": "2026-12-08", "mood": "3", "pain": "9", "sleep": "7", "symptoms": ""},
+                                base_url="http://localhost:5051")
+                    msg = unquote_plus(r.headers.get("Location", ""))
+                    check("Add one yourself: the patient's earlier days arrive first, so the new one is compared and its alert emailed",
+                          ["earlier check-ins (7) were sent first" in msg, "+P005|2026-12-08" in rules.arrived(), "P005|2026-12-08" in emailed],
+                          [True, True, True])
+                    dup = ps.post("/add", data={"patient": "P006", "date": "2026-12-03", "mood": "3", "pain": "7", "sleep": "6"},
+                                  base_url="http://localhost:5051")
+                    check("Add one yourself: a day already in the file is refused even before that week was sent",
+                          [dup.status_code, "already has a check-in on 2026-12-03" in dup.get_data(as_text=True)], [400, True])
+                    form = ps.get("/", base_url="http://localhost:5051").get_data(as_text=True)
+                    check("Add one yourself: the form suggests the day after each patient's newest check-in",
+                          ['"P005": "2026-12-09"' in form, '"P006": "2026-12-08"' in form], [True, True])
+                finally:
+                    rules.add_checkin, rules.load_data = keep_add, keep_load
                 ps.post("/arrive", data={"patient": "all"}, base_url="http://localhost:5051")
-                check("Send all 10 weeks: every sample check-in arrives", len(rules.arrived()), 69)
+                check("Send all 10 weeks: every sample check-in arrives", len([k for k in rules.arrived() if not k.startswith("+")]), 69)
             finally:
                 web._email = real_email
                 rules.set_arrived(None)

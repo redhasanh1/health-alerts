@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
@@ -840,14 +840,33 @@ def add():
         entry = {"patient": f.get("patient", ""), "date": f.get("date", "").strip(), "mood": f.get("mood") or None,
                  "pain": f.get("pain") or None, "sleep": f.get("sleep") or None,
                  "symptoms": f.get("symptoms", "")}
-        problems = rules.entry_problems(entry, {p["id"]: p["about"] for p in out["patients"]},
-                                        [c for p in out["patients"] for c in p["checkins"]], out["cfg"])
+        # Checked against the whole week (sent or not), so a day can't be added twice.
+        people, every, _ = rules.load_data(gate=False)
+        problems = rules.entry_problems(entry, people, every, out["cfg"])
         if not problems:
-            rules.add_checkin(entry)
-            rules.mark_arrived("+" + _key(entry["patient"], entry["date"]))
-            text, _ = _after_checkin(rules.run_all(), entry["patient"], entry["date"])
-            msg = "Saved. " + text
-            return redirect(url_for("add", msg=msg))
+            pid = entry["patient"]
+            with waiting.LOCK:
+                # The patient's earlier days arrive first (red ones are emailed as they arrive), so the new
+                # check-in has a day before it to be compared with.
+                sent = set(rules.arrived() or [])
+                first = [_key(pid, c.date) for c in every if c.patient == pid and c.source != "added"
+                         and c.date < entry["date"] and _key(pid, c.date) not in sent]
+                if rules.arrived() is not None:
+                    for k in first:
+                        rules.mark_arrived(k)
+                        _after_checkin(rules.run_all(), *k.split("|"))
+                rules.add_checkin(entry)
+                rules.mark_arrived("+" + _key(pid, entry["date"]))
+                text, _ = _after_checkin(rules.run_all(), pid, entry["date"])
+            sent_first = (f"{pid}'s earlier check-ins ({len(first)}) were sent first, so this one has a day before it. "
+                          if first and rules.arrived() is not None else "")
+            return redirect(url_for("add", msg="Saved. " + sent_first + text))
+    # The day after each patient's newest check-in (sent or not): the date the form suggests.
+    _, every, _ = rules.load_data(gate=False)
+    newest = {}
+    for c in every:
+        newest[c.patient] = max(newest.get(c.patient, c.date), c.date)
+    nextday = {pid: (datetime.strptime(d, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d") for pid, d in newest.items()}
     presets = [
         {"label": "Emergency, and skipped the pain question", "patient": "P001", "date": "2026-12-08",
          "mood": "4", "pain": "", "sleep": "7", "symptoms": "Chest pain when climbing stairs"},
@@ -855,10 +874,12 @@ def add():
          "date": "2026-12-08", "mood": "5", "pain": "2", "sleep": "7.5", "symptoms": "No chest pain today, feeling good"},
         {"label": "Can\u2019t breathe", "patient": "P006", "date": "2026-12-08",
          "mood": "2", "pain": "10", "sleep": "6", "symptoms": "Can\u2019t breathe properly when the pain spikes"},
-        {"label": "Says \u201cI\u2019m dying\u201d", "patient": "P002", "date": "2026-12-08",
+        {"label": "Says \u201cI\u2019m dying\u201d", "patient": "P004", "date": "2026-12-08",
          "mood": "3", "pain": "", "sleep": "6.5", "symptoms": "I think I\u2019m dying"},
     ]
-    return render_template("add.html", more_on=rules.more_on(), plan=_sample_plan(out["cfg"]), cfg=out["cfg"], flash=request.args.get("msg"), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
+    for x in presets:
+        x["date"] = nextday.get(x["patient"], x["date"])
+    return render_template("add.html", nextday=nextday, more_on=rules.more_on(), plan=_sample_plan(out["cfg"]), cfg=out["cfg"], flash=request.args.get("msg"), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
                            presets=presets, entry=entry, problems=problems), 400 if problems else 200
 
 

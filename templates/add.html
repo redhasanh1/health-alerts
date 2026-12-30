@@ -52,6 +52,9 @@
 <label class="none"><input type="radio" name="{{ m }}" value="" checked><span>No answer</span></label>{% for v in range(lo, hi + 1) %}<label><input type="radio" name="{{ m }}" value="{{ v }}"><span>{{ v }}</span></label>{% endfor %}</div></fieldset>{% endfor %}
 <label for="symptoms">How do you feel? (patient's own words)</label><textarea name="symptoms" id="symptoms" rows="2"></textarea>
 <button class="btn go">Send check-in</button></form>
-<script>function fill(x){for(const k of ['patient','date','sleep','symptoms'])document.getElementById(k).value=x[k]||'';
+<script>const nextday={{ nextday|tojson }};
+document.getElementById('patient').addEventListener('change',e=>{if(nextday[e.target.value])document.getElementById('date').value=nextday[e.target.value]});
+{% if not entry %}document.getElementById('date').value=nextday[document.getElementById('patient').value]||'2026-12-08';{% endif %}
+function fill(x){for(const k of ['patient','date','sleep','symptoms'])document.getElementById(k).value=x[k]||'';
 for(const k of ['mood','pain']){const v=x[k]==null?'':String(x[k]);for(const r of document.getElementsByName(k))r.checked=r.value===v}}{% if entry %}fill({{ entry|tojson }}){% endif %}</script>
 {% endblock %}

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30 00:50",
+  "at": "2026-12-30 00:55",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 112,
-    "passed": 112,
+    "total": 115,
+    "passed": 115,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1283,6 +1283,44 @@
             "status": null,
             "nurse": null
           },
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Add one yourself: the patient's earlier days arrive first, so the new one is compared and its alert emailed",
+        "expected": [
+          true,
+          true,
+          true
+        ],
+        "got": [
+          true,
+          true,
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Add one yourself: a day already in the file is refused even before that week was sent",
+        "expected": [
+          400,
+          true
+        ],
+        "got": [
+          400,
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Add one yourself: the form suggests the day after each patient's newest check-in",
+        "expected": [
+          true,
+          true
+        ],
+        "got": [
+          true,
           true
         ],
         "ok": true
