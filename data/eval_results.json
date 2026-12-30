@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 21:14",
+  "at": "2026-12-29 21:22",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 72,
-    "passed": 72,
+    "total": 76,
+    "passed": 76,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -788,6 +788,26 @@
         "ok": true
       },
       {
+        "name": "Friendly names: words change, links and form values keep the real code",
+        "expected": "<a href=\"/patient/P010\" title=\"Patient 10\">Patient 10</a><option value=\"N1\">Nurse 1</option><code>P010</code>",
+        "got": "<a href=\"/patient/P010\" title=\"Patient 10\">Patient 10</a><option value=\"N1\">Nurse 1</option><code>P010</code>",
+        "ok": true
+      },
+      {
+        "name": "Friendly names: the email says Patient 3 and Nurse 1, and its link still works",
+        "expected": [
+          true,
+          true,
+          true
+        ],
+        "got": [
+          true,
+          true,
+          true
+        ],
+        "ok": true
+      },
+      {
         "name": "Pretend monitor: a steady patient is never called worse in 2,000 readings",
         "expected": 0,
         "got": 0,
@@ -992,7 +1012,13 @@
         "ok": true
       },
       {
-        "name": "Nurse screen: lists every patient who needs a nurse, each with Take",
+        "name": "Who are you: picking a nurse goes straight to the dashboard",
+        "expected": "/",
+        "got": "/",
+        "ok": true
+      },
+      {
+        "name": "Dashboard for a nurse: every patient who needs a nurse has a Take button",
         "expected": true,
         "got": true,
         "ok": true
@@ -1016,7 +1042,13 @@
         "ok": true
       },
       {
-        "name": "The other nurse's screen now shows who has the patient",
+        "name": "The other nurse's dashboard now shows who has the patient",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "The nurse who took the patient sees \"You're with\" and a Done button on the dashboard",
         "expected": true,
         "got": true,
         "ok": true

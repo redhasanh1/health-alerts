@@ -134,3 +134,15 @@ header .me a{color:#fff;text-decoration:underline}
 .nc,.pcirc{text-align:center;line-height:1.12;white-space:normal}.pcirc{font-size:15px}.team .nc{font-size:16px}.nt .nc{font-size:18px}.acc .nc{width:56px;height:56px;font-size:14px}
 h1 code{font-size:14px}
 .team .nc,.nt .nc,.acc .nc{padding:0 6px;box-sizing:border-box}.team .nc{padding:0 9px}.nt .nc{padding:0 10px}
+
+/* "Write summary and send": the summary types itself out on the same page */
+.typed{margin-top:6px}.typed-text{font-size:16px;line-height:1.5;margin:0 0 4px}.typed-wait{color:var(--muted)}.typed-err{color:#a12a2a}
+.caret{display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-3px;background:#0b7a75;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.caret{animation:none}}
+
+/* Dashboard for a nurse: Take on every patient card, the reasons, and "You're with ..." on top */
+.pc-link{color:var(--ink);display:flex;flex-direction:column;flex:1}.pc-link:hover{text-decoration:none}
+.pc-why{font-size:14px;color:var(--muted);margin:8px 0 0}.pc-why b{color:#12302f}
+.pc .st{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pc .st form{margin-left:auto}.pc .st .btn.go2{border:0;cursor:pointer;min-height:44px;font-family:inherit}.pc .st .btn.go2:disabled{background:#dfe7e6;color:#4a5d5c;cursor:not-allowed}
+.mine{display:flex;align-items:center;gap:16px;border:2px solid #0b7a75;margin:0 0 18px;font-size:17px}.mine form{margin-left:auto}.mine .nc{flex:none}

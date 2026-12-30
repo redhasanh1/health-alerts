@@ -448,6 +448,18 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Summary types itself on the same page; nurses take patients from the dashboard
+- **What:**
+  - **"Write summary and send"** no longer jumps to the home page. The button turns into "Writing the summary" with a blinking cursor, then the summary types out letter by letter, followed by "Written by AI, passed all checks · Emailed to Nurse 1". `static/typing.js` sends the form with `fetch`, and `/send` answers with JSON when it sees the `X-Typing` header. Without JavaScript, the form still works and now comes back to the same page.
+  - **After "Who are you?", a nurse lands on the main dashboard** ("Who needs help"), not a bare list. Patients are grouped by emergency, then 2 or more alerts, then 1 alert, each card with the circles and the reasons ("Alerts on 2 check-ins · Getting worse"), and a **Take Patient 7** button.
+  - At the top: "You're free. Take the patient at the top first", or "You're with Patient 3" with a **Done** button. While busy, Take is greyed out.
+  - Two nurses still can't take the same patient: the second gets "Too late: Nurse 1 already took Patient 7." The dashboard refreshes every 5 seconds.
+  - "My screen" shows only the nurse's own patient, with a button back to the dashboard. The bare list there was removed.
+- **Why:** the jump to the home page made it look like nothing happened. The bare list didn't show enough to choose a patient; the dashboard already does.
+- **Files:** `healthalerts/app.py`, `static/typing.js` (new), `templates/base.html`, `index.html`, `nurse.html`, `patient.html`, `working.html`, `static/style.css`, `evaluate.py`
+- **Tests:** nurses 76/76 (new: picking a nurse lands on the dashboard, Take on every card, the other nurse sees "Helping", and the taker sees "You're with" and Done).
+- **Learn:** **progressive enhancement**: the form works on its own, and JavaScript makes it nicer. The typing is an animation of the finished, checked summary. The summary is never shown before the checker has passed it.
+
 ### 2026-12-29 · "Patient 5" and "Nurse 1" instead of P005 and N1
 - **What:** every page and email shows friendly names. The data, rules, AI checker, links and forms still use the real codes. The patient page and the email also show the code once, to match the Excel file. "Try to fool the checker" keeps codes, because it shows the AI's real text.
 - **How:** one function in `healthalerts/names.py` changes the words just before a page or email goes out. Write `{{ p.id }}` in templates as before. To show the real code on purpose, put it in `<code>`.

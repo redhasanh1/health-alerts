@@ -15,12 +15,5 @@
 {% endif %}
 <details><summary>Why this patient?</summary><ul>{% for w in card.why %}<li>{{ w }}</li>{% endfor %}<li>Check-in {{ card.date }}</li></ul><a href="{{ url_for('patient', pid=card.id) }}">See {{ card.id }}'s week</a></details></div>
 {% else %}<div class="one-card"><p class="one-line">Nobody needs you right now.</p></div>{% endif %}
-{% set mine = card and card.status == 'with' %}
-<h2 class="part">Every patient who needs a nurse: {{ everyone|length }} <span>Take the one you'll see. This list updates by itself.</span></h2>
-{% for c in everyone %}<div class="panel wq wq2 t{{ c.level }} {{ 'taken' if c.status == 'with' }}"><b class="num">{{ loop.index }}</b><a href="{{ url_for('patient', pid=c.id) }}"><strong>{{ c.id }}</strong></a>
-<span>{% if c.emergency %}<b class="em-tag">Emergency</b> {% endif %}{{ c.lines|join('. ') }}</span><span class="{{ 'late' if c.overdue }}">waiting {{ c.wait }} min</span>
-{% if c.status == 'with' %}<span class="who-has">{{ 'You are with them' if c.nurse == nurse else c.nurse ~ ' is with them' }}</span>
-{% elif mine %}<button class="btn" disabled title="Press Done with {{ card.id }} first">Take</button>
-{% else %}<form method="post" action="{{ url_for('patient_accept', pid=c.id) }}"><input type="hidden" name="nurse" value="{{ nurse }}"><input type="hidden" name="next" value="{{ url_for('nurse_screen', nurse=nurse) }}"><button class="btn go">Take {{ c.id }}</button></form>{% endif %}</div>
-{% else %}<div class="panel">Nobody needs a nurse right now.</div>{% endfor %}
+<p class="one-foot"><a class="btn" href="{{ url_for('index') }}">See every patient and take one</a></p>
 </div>{% include "_live.html" %}{% endblock %}

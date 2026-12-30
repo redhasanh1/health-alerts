@@ -14,4 +14,4 @@
 <a href="{{ url_for('quality') }}">Can we trust the AI?</a></div></details></nav>{% endif %}
 {% if ep != 'who' %}<span class="me">{% if ME %}You are <b>{{ 'Lead nurse' if ME == LEAD_ID else ME }}</b><a href="{{ url_for('who') }}">Change</a>{% else %}<a href="{{ url_for('who') }}">Who are you?</a>{% endif %}</span>{% endif %}</header>
 <main>{% block body %}{% endblock %}</main>
-{% if ep != 'nurse_screen' %}<footer>{% if have_ai %}AI summaries: {{ MODEL }}{% else %}AI off (no API key): template summaries{% endif %}</footer>{% endif %}</body></html>
+{% if ep != 'nurse_screen' %}<footer>{% if have_ai %}AI summaries: {{ MODEL }}{% else %}AI off (no API key): template summaries{% endif %}</footer>{% endif %}<script src="{{ url_for('static', filename='typing.js') }}"></script></body></html>

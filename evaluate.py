@@ -230,23 +230,27 @@ def nurse_tests() -> list[dict]:
             waiting.clear()
             # Two nurses on two computers: each has their own browser (own cookie).
             n1, n3 = web.app.test_client(), web.app.test_client()
-            n1.post("/who", data={"who": "N1"}); n3.post("/who", data={"who": "N3"})
-            screen = n1.get("/nurse/N1").get_data(as_text=True)
-            check("Nurse screen: lists every patient who needs a nurse, each with Take",
+            check("Who are you: picking a nurse goes straight to the dashboard",
+                  n1.post("/who", data={"who": "N1"}).headers["Location"].split("?")[0], "/")
+            n3.post("/who", data={"who": "N3"})
+            screen = n1.get("/").get_data(as_text=True)
+            check("Dashboard for a nurse: every patient who needs a nurse has a Take button",
                   all(f"Take Patient {x}" in screen for x in (3, 5, 7, 8, 9, 10)), True)
-            n1.post("/patient/P007/accept", data={"nurse": "N1", "next": "/nurse/N1"})
-            r = n3.post("/patient/P007/accept", data={"nurse": "N3", "next": "/nurse/N3"})
+            n1.post("/patient/P007/accept", data={"nurse": "N1", "next": "/"})
+            r = n3.post("/patient/P007/accept", data={"nurse": "N3", "next": "/"})
             check("Two nurses, same patient: the second one is told it's too late", "Too+late" in r.headers["Location"] and "N1" in r.headers["Location"], True)
             check("Two nurses, same patient: the first nurse keeps the patient", st("P007"), {"status": "with", "nurse": "N1"})
-            check("The other nurse's screen now shows who has the patient",
-                  "Nurse 1 is with them" in n3.get("/nurse/N3").get_data(as_text=True), True)
+            check("The other nurse's dashboard now shows who has the patient",
+                  'Nurse 1</b>Helping' in n3.get("/").get_data(as_text=True), True)
+            check("The nurse who took the patient sees \"You're with\" and a Done button on the dashboard",
+                  all(x in n1.get("/").get_data(as_text=True) for x in ("You're with", "Done with Patient 7")), True)
             waiting.clear()
             import threading
             n2 = web.app.test_client(); n2.post("/who", data={"who": "N2"})
             go = threading.Barrier(3)
             def race(cl, n):
                 go.wait()
-                cl.post("/patient/P008/accept", data={"nurse": n, "next": f"/nurse/{n}"})
+                cl.post("/patient/P008/accept", data={"nurse": n, "next": "/"})
             ts = [threading.Thread(target=race, args=a) for a in ((n1, "N1"), (n2, "N2"), (n3, "N3"))]
             [t.start() for t in ts]; [t.join() for t in ts]
             s_ = waiting.load(cfg)

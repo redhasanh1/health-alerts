@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
 <div id="live">
+{% if me_busy %}<div class="panel mine"><b class="nc busy">{{ ME }}</b><span>You're with <a href="{{ url_for('patient', pid=me_busy) }}"><b>{{ me_busy }}</b></a>. Press Done when you've finished, then take the next patient.</span>
+<form method="post" action="{{ url_for('nurse_done', nurse=ME) }}"><input type="hidden" name="next" value="/"><button class="btn">Done with {{ me_busy }}</button></form></div>
+{% elif me_nurse %}<div class="panel mine"><b class="nc">{{ ME }}</b><span>You're free. Take the patient at the top first: they are sorted by emergency, then number of alerts, then who is getting worse.</span></div>{% endif %}
 <h2 class="part">Today</h2>
 <section class="top"><div class="panel ov">
 <svg class="donut" viewBox="0 0 180 180" role="img" aria-label="{{ todo|length }} of {{ total }} patients need a nurse"><g transform="rotate(-90 90 90)" fill="none" stroke-width="20">
@@ -16,10 +19,14 @@
 
 {% endif %}{% if need %}<h2 class="part">Needs a nurse</h2>
 <div class="groups">{% for g in groups if g.cards %}{% set w = [g.cards|length, 3]|min %}<section class="grp" style="--c:var(--{{ g.key }});--w:{{ w }}"><h3><i></i>{{ g.name }} <span>{{ g.about }}</span></h3>
-<div class="pcards">{% for c in g.cards %}<a class="pc t{{ c.level }}" href="{{ url_for('patient', pid=c.id) }}">
-<div class="pc-top"><h2>{{ c.id }}</h2>{% if g.key == 'seen' %}<span class="lv">{{ 'Emergency' if c.level == 1 else '2 or more alerts' if c.level == 2 else '1 alert' }}</span>{% endif %}</div>
+<div class="pcards">{% for c in g.cards %}<div class="pc t{{ c.level }}">
+<a class="pc-link" href="{{ url_for('patient', pid=c.id) }}"><div class="pc-top"><h2>{{ c.id }}</h2>{% if g.key == 'seen' %}<span class="lv">{{ 'Emergency' if c.level == 1 else '2 or more alerts' if c.level == 2 else '1 alert' }}</span>{% endif %}</div>
 {{ pic.gauges(c) }}
-<p class="st">{% if c.status == 'with' %}<b class="nc busy">{{ c.nurse }}</b>Helping{% elif c.status == 'offered' %}<b class="nc">{{ c.nurse }}</b>Emailed{% elif c.status == 'waiting' %}<b class="nc wait" aria-hidden="true">{{ '!' if c.overdue else '…' }}</b>{{ 'Waiting too long' if c.overdue else 'Waiting' }}{% else %}<b class="nc wait" aria-hidden="true">&ndash;</b>No email yet{% endif %}{% if c.status != 'with' %}<span class="go2">Accept</span>{% endif %}</p></a>{% endfor %}</div></section>{% endfor %}</div>{% endif %}
+<p class="pc-why">{{ c.why|join(' · ') }}</p></a>
+<div class="st">{% if c.status == 'with' %}<b class="nc busy">{{ c.nurse }}</b>{{ 'You are helping' if c.nurse == ME else 'Helping' }}{% elif c.status == 'offered' %}<b class="nc">{{ c.nurse }}</b>Emailed{% elif c.status == 'waiting' %}<b class="nc wait" aria-hidden="true">{{ '!' if c.overdue else '…' }}</b>{{ 'Waiting too long' if c.overdue else 'Waiting' }}{% else %}<b class="nc wait" aria-hidden="true">&ndash;</b>No email yet{% endif %}
+{% if c.status != 'with' %}{% if me_nurse and not me_busy %}<form method="post" action="{{ url_for('patient_accept', pid=c.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go2">Take {{ c.id }}</button></form>
+{% elif me_nurse %}<button class="btn go2" disabled title="Press Done with {{ me_busy }} first">Take</button>
+{% else %}<a class="go2" href="{{ url_for('patient', pid=c.id) }}">Open</a>{% endif %}{% endif %}</div></div>{% endfor %}</div></section>{% endfor %}</div>{% endif %}
 
 <h2 class="part">Everyone else <span>Orange = worth a look.</span></h2>
 <section class="panel rest"><div class="nn">{% for c in calm %}<a href="{{ url_for('patient', pid=c.id) }}" title="{{ c.notes|join(' ') or 'Nothing past the alert line' }}"><b class="pcirc {{ 'look' if c.notes }}">{{ c.id }}</b><span>{{ 'Take a look' if c.notes else 'Fine' }}</span></a>{% endfor %}</div></section>

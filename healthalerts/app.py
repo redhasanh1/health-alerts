@@ -11,7 +11,7 @@ from flask import Flask, jsonify, redirect, render_template, request, url_for
 from . import monitor, rules, waiting
 from .ai import DISCLAIMER, MODEL, broken_copies, check_summary, facts_for, have_ai, summarize_all, template_summary
 from .mailer import SOURCE_LABEL, build, send
-from .names import friendly_page
+from .names import friendly, friendly_page
 
 ROOT = Path(__file__).resolve().parent.parent
 SENT = ROOT / "data" / "sent.json"
@@ -73,7 +73,7 @@ def who():
         me = request.form.get("who", "")
         if me != LEAD_ID and me not in rules.load_config()["nurses"]:
             return redirect(url_for("who"))
-        r = redirect(url_for("nurses") if me == LEAD_ID else url_for("nurse_screen", nurse=me))
+        r = redirect(url_for("nurses") if me == LEAD_ID else url_for("index"))
         r.set_cookie("me", me, max_age=12 * 3600, samesite="Lax")   # one shift
         return r
     return render_template("who.html", nurses=rules.load_config()["nurses"])
@@ -248,7 +248,9 @@ def index():
     return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, groups=groups, total=total, team=team,
                            read=sorted(({**x, **{k: cases.get(x["id"], {}).get(k) for k in ("status", "nurse")}} for p in out["patients"]
                                         for x in _to_read(p) if not _helped(cases, x)), key=lambda x: (not x["urgent"], x["id"])),
-                           unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"))
+                           unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"),
+                           me_nurse=_me() in state["nurses"], me_busy=waiting.nurse_case(state, _me())[0] if _me() in state["nurses"]
+                           and not state["nurses"][_me()]["free"] else None)
 
 
 @app.route("/working")
@@ -325,7 +327,16 @@ def _mail_message(n, errors):
 
 @app.route("/send", methods=["POST"])
 def send_all():
-    n, errors = _email(rules.run_all(), request.form.get("only"))
+    only = request.form.get("only")
+    n, errors = _email(rules.run_all(), only)
+    if request.headers.get("X-Typing") and only:
+        # "Write summary and send" on a patient page: stay on the page, the browser types the summary out.
+        x = _sent().get(only)
+        return jsonify(ok=bool(x) and not errors, msg=friendly(_mail_message(n, errors)),
+                       summary=friendly(x["summary"]) if x else "", source=SOURCE_LABEL.get(x["source"], "") if x else "",
+                       to=("the lead nurse" if x["to"] == waiting.LEAD else friendly(x["to"])) if x else "")
+    if only and _back(""):
+        return redirect(_back("") + "?msg=" + _mail_message(n, errors).replace(" ", "+"))
     return redirect(url_for("index", msg=_mail_message(n, errors)) + "#alerts")
 
 
@@ -361,22 +372,8 @@ def nurse_screen(nurse):
         return redirect(url_for("nurses"))
     pid, _ = waiting.nurse_case(s, nurse)
     return render_template("nurse.html", nurse=nurse, me=s["nurses"][nurse], card=_card(out, s, pid) if pid else None,
-                           line=len(waiting.in_line(s, out)), everyone=_everyone(out, s), flash=request.args.get("msg"))
+                           line=len(waiting.in_line(s, out)), flash=request.args.get("msg"))
 
-
-def _everyone(out, s):
-    """Every patient who needs a nurse, for the list on each nurse's screen: most urgent first,
-    patients someone is already with at the bottom. Same patients as "Who needs help"."""
-    sent, rows = _sent(), []
-    for p in out["patients"]:
-        if not p["alerts"]:
-            continue
-        c = _alert_card(p, out["cfg"], sent, s["cases"].get(p["id"], {}))
-        if c["status"] == "done" and not c["unsent"]:
-            continue
-        c["lines"] = waiting.plain_words(p, max(r.checkin.date for r in p["alerts"]))
-        rows.append(c)
-    return sorted(rows, key=lambda c: (c["status"] == "with", c["sort"]))
 
 
 @app.route("/nurses")
@@ -401,6 +398,10 @@ def patient_accept(pid):
     if request.form.get("next") == "/nurses":   # "Assign to" on the nurse board
         msg = f"{pid} assigned to {nurse}." if ok else f"Not assigned. {nurse or 'That nurse'} is busy, or someone is already helping {pid}."
         return redirect(url_for("nurses", msg=msg))
+    if request.form.get("next") == "/":   # "Take" on the dashboard
+        c = waiting.load(rules.load_config())["cases"].get(pid) or {}
+        return redirect(url_for("index", msg=f"You took {pid}." if ok else f"Too late: {c['nurse']} already took {pid}."
+                                if c.get("status") == "with" and c.get("nurse") != nurse else "Finish your patient first: press Done, then take the next one."))
     if ok:
         return redirect(url_for("nurse_screen", nurse=nurse, msg=f"You took {pid}." if request.form.get("next") else None))
     if request.form.get("next", "").startswith("/nurse/"):   # "Take" on a nurse's own list
