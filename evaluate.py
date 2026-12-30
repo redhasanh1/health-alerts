@@ -306,6 +306,12 @@ def nurse_tests() -> list[dict]:
             waiting.clear()
             # Two nurses on two computers: each has their own browser (own cookie).
             n1, n3 = web.app.test_client(), web.app.test_client()
+            fresh = web.app.test_client()
+            check("Nobody picked yet: the nurse site shows 'Who are you?' first, then the page they asked for; the guide stays open",
+                  [fresh.get("/").headers.get("Location"), fresh.get("/patient/P003").headers.get("Location"),
+                   fresh.post("/who", data={"who": "N2", "next": "/patient/P003"}).headers.get("Location"),
+                   web.app.test_client().get("/guide").status_code],
+                  ["/who", "/who?next=/patient/P003", "/patient/P003", 200])
             check("Who are you: picking a nurse goes straight to the dashboard",
                   n1.post("/who", data={"who": "N1"}).headers["Location"].split("?")[0], "/")
             n3.post("/who", data={"who": "N3"})

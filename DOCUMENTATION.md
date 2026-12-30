@@ -448,6 +448,13 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · "Who are you?" comes first on the nurse site
+- **What:** if nobody has picked a nurse in this browser yet, every nurse page (dashboard, Who is free, a patient's page, the nurse board) opens the **Who are you?** page first: Nurse 1, Nurse 2, Nurse 3 or Lead nurse. After picking, they go to the page they asked for. The Project guide stays open to everyone. The patient side (5051) is unchanged.
+- **Also:** the 3 teammate commits after `b7b5000` were reverted (commit `f0e16a0`), at the user's request.
+- **Why:** the user wanted the picker to be the first page, not a view-only dashboard.
+- **Files:** `healthalerts/app.py`, `evaluate.py`
+- **Tests:** Nurses 116/116 (new: a fresh browser gets "Who are you?" first, then the page it asked for; the guide stays open).
+
 ### 2026-12-30 · "Add one check-in yourself" works from an empty dashboard
 - **What:**
   - **Earlier days arrive first.** If you add a check-in for a patient whose week wasn't sent yet, their earlier check-ins are sent first (any red ones are emailed as they arrive). That way the new check-in has a day before it to be compared with. Before this, after Reset, Patient 1 with pain 9 came out green because there was nothing to compare with.

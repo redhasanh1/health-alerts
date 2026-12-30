@@ -67,6 +67,9 @@ def _patient_site() -> bool:
     return str(request.environ.get("SERVER_PORT")) == str(PATIENT_PORT)
 
 
+OPEN_PAGES = {"who", "static", "guide", "monitor_json", None}   # the nurse site pages anyone can open before picking
+
+
 @app.before_request
 def _split_sites():
     if _patient_site():
@@ -76,6 +79,11 @@ def _split_sites():
             return redirect("/")
     elif request.endpoint in ("add", "more"):
         return redirect(PATIENT_URL + "/")   # the nurse site links to the patient side, it doesn't host it
+    elif (request.method == "GET" and _me() is None and request.endpoint not in OPEN_PAGES
+          and not app.config.get("TESTING_OPEN")):
+        # Nobody picked yet: "Who are you?" comes first, then the page they asked for.
+        nxt = request.full_path.rstrip("?")
+        return redirect(url_for("who", next=nxt) if nxt != "/" else url_for("who"))
 
 
 @app.context_processor
