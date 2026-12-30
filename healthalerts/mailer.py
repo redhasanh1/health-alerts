@@ -32,7 +32,7 @@ def subject(patient: dict, result, nurse: str | None = None) -> str:
             parts.append(f'"{a.phrase}"')
         else:
             u = " h" if a.kind == "sleep" else ""
-            ref = "before" if "previous check-in" in a.text else "usual"   # the last-2-days rule compares with the day before
+            ref = "before" if "previous check-in" in a.text and not a.previous else "usual"   # the last-2-days rule compares with the day before
             parts.append(f"{a.kind} {fmt(a.value)}{u}, {ref} {fmt(a.usual)}{u}")
     nth = [r.checkin.date for r in patient["alerts"]].index(result.checkin.date) + 1
     urgent = "URGENT " if any(a.kind == "emergency" for a in result.alerts) else ""

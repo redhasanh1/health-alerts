@@ -448,6 +448,12 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · New video script, and a wording fix in sleep alerts
+- **What:** `VIDEO_AND_NOTE.md` has a new script for three speakers, 2:52 long. It uses the brief's own rules (`"compare_to": "usual"`).
+- **Fixed:** with the brief's rules, emails for sleep alerts (Patients 5 and 8) said "previous" where they meant "usual". A new test covers it.
+- **Filming link:** `/guide?film=1` never shows the private Team page.
+- **Files:** `VIDEO_AND_NOTE.md`, `healthalerts/ai.py`, `healthalerts/mailer.py`, `healthalerts/app.py`, `evaluate.py`
+
 ### 2026-12-30 · "Add one check-in yourself" works from an empty dashboard
 - **What:**
   - **Earlier days arrive first.** If you add a check-in for a patient whose week wasn't sent yet, their earlier check-ins are sent first (any red ones are emailed as they arrive). That way the new check-in has a day before it to be compared with. Before this, after Reset, Patient 1 with pain 9 came out green because there was nothing to compare with.

@@ -83,7 +83,7 @@ def facts_for(patient: dict, result) -> dict:
             continue
         if not any(a["type"] == m for a in alerts):
             other[m] = fmt(c.value(m)) + (" hours" if m == "sleep" else "")
-    prev = any("previous check-in" in a.text for a in result.alerts)   # the last-2-days rule
+    prev = any("previous check-in" in a.text and not a.previous for a in result.alerts)   # the last-2-days rule
     return {
         **({"compared_with": "the check-in before"} if prev else {}),
         "patient_id": patient["id"],
