@@ -224,3 +224,4 @@ button.cell.next:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(11,
 .pcirc.none{border-style:dashed;border-color:#c5d3d1;color:var(--muted)}
 /* full mode: every check-in is clickable, but calmer than the one-at-a-time 'next' highlight */
 .grid-wrap button.cell:not(:disabled){cursor:pointer}
+.grp.empty{opacity:.8}.grp.empty .pcards{display:none}.grp-none{margin:2px 0 4px;color:var(--muted);font-size:14px}

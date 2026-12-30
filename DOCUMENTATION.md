@@ -448,6 +448,17 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Nurse dashboard fully built but starts empty; the patient side sends the check-ins
+- **What:**
+  - **Reset empties the nurse dashboard again**, but now every part is still there. "Needs a nurse" always shows its three boxes (Emergency, 2 or more alerts, 1 alert), each with a line saying what lands there, e.g. "No emergency right now. A check-in with emergency words … lands here first and is emailed as URGENT." Patients with nothing sent yet show "No check-in yet" in dashed circles.
+  - **Patient side, "Send the sample check-ins":** click a patient's next check-in (or "Send all" for a day). The rules check it straight away:
+    - **Normal:** not emailed; shows on the nurse dashboard under New check-ins (marked Normal), and the patient stays under Everyone else.
+    - **Alert or emergency:** emailed to one nurse in Mailpit (emergencies first, URGENT), shown under Needs a nurse and in the Alert emails panel.
+  - Checked live: sent all ten Dec 1 check-ins (all "sets usual level", no email), then Patient 10's Dec 2 "Fainted in the kitchen" (emailed to Nurse 1 as URGENT, in the red Emergency box) and Patient 1's Dec 2 (Normal, under New check-ins only).
+- **Why:** the user wants a complete nurse dashboard that starts empty and fills up from the patient side, the way the brief describes: the rules decide who gets an alert, and alerts are emailed.
+- **Files:** `healthalerts/app.py`, `templates/index.html`, `templates/add.html`, `static/style.css`
+- **Learn:** an empty screen should still show its structure and say what will appear there. Then "empty" reads as "waiting", not "broken".
+
 ### 2026-12-29 · Nurse dashboard keeps all the sample data; patient side tests any sample check-in
 - **What:** the previous change emptied the nurse dashboard after Reset, which made it look like it was gone. Now:
   - The **nurse dashboard (5050)** always shows every sample patient, as before (6 of 10 need a nurse).

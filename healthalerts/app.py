@@ -548,8 +548,8 @@ def reset():
     monitor.clear()
     if SENT.exists():
         SENT.unlink()
-    rules.set_arrived(None)
-    msg = "Reset: every sample check-in is back on the nurse dashboard, and no alert has been emailed yet."
+    rules.set_arrived([])
+    msg = "Reset: the nurse dashboard is empty. Send check-ins on the patient side and watch them arrive."
     return redirect(_back(url_for("index")) + "?msg=" + msg.replace(" ", "+"))
 
 
@@ -655,10 +655,10 @@ def arrive():
     if len(said) == 1:
         k, text, _ = said[0]
         pid, date = k.split("|")
-        msg = f"Tested {pid}'s {date} check-in. {text}"
+        msg = (f"{pid} sent the {date} check-in. " if plan["on"] else f"Tested {pid}'s {date} check-in. ") + text
     else:
         alerts = [k.split("|")[0] for k, _, hit in said if hit]
-        msg = (f"Tested {len(said)} check-ins from {keys[0].split('|')[1]}. "
+        msg = ((f"{len(said)} patients sent their {keys[0].split('|')[1]} check-in. " if plan["on"] else f"Tested {len(said)} check-ins from {keys[0].split('|')[1]}. ")
                + (f"{len(alerts)} set off an alert and were emailed ({', '.join(alerts)}); the rest are normal."
                   if alerts else "All normal: no alerts, no emails.") + (" They show on the nurse dashboard under New check-ins." if plan["on"] else ""))
     return redirect(url_for("add", msg=msg) + "#grid")
