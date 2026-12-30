@@ -454,6 +454,19 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Files:** `snapshot.py`, `docs/design-plan.html`
 - **Note:** the five standout ideas and the research ideas are **planned, not built**, so the dashboard has no new features from them yet.
 - **Learn:** GitHub Pages serves a static folder (here `docs/`). When a script generates that folder, add new files **in the script**, not by hand, or they get deleted the next time it runs.
+### 2026-12-29 · Built: checker box, checker attack, pretend monitor, went quiet, blind spots
+- **What:**
+  - `/fool`: type a false summary and see the checker block it.
+  - **Checker attack** in `evaluate.py`: `broken_copies()` breaks 16 true summaries in 748 ways. The first run let **7** through, such as "mood was 4, down 2 from the usual 4". `check_summary()` now needs today's number in its own right, and checks the number given for the earlier sleep check-in. It catches 748 of 748.
+  - `healthalerts/monitor.py`: made-up heart rate, blood pressure and oxygen on each patient page. It only changes the order of the waiting list. It never sets off an alert.
+  - **Went quiet** (`quiet_days` in `config.json`) and **blind spots** (`rules.blind_spots`) on the dashboard.
+  - `evaluate.py` now ignores check-ins added during a demo.
+- **The alert rules did not change.** Still 8 emails for 6 patients.
+- **Research used:**
+  - Trends in vital signs found worsening patients better than single values, though the evidence is low certainty ([systematic review](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6333367/)). So the monitor compares averages.
+  - In a heart failure trial, a week with fewer readings sent was linked to more hospital stays or deaths the next week ([BEAT-HF analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC7352152)). This shows a link, not a cause. So going quiet counts.
+- **Files:** `healthalerts/monitor.py`, `ai.py`, `app.py`, `rules.py`, `waiting.py`, `templates/fool.html`, `patient.html`, `index.html`, `nurse.html`, `quality.html`, `evaluate.py`, `snapshot.py`, `README.md`
+- **Learn:** passing 15 hand-written tests felt safe, but attacking the checker found 7 holes in one run. Let code invent the bad cases, because people only test the mistakes they think of.
 
 ### 2026-12-29 · Built: waiting list, nurse screens and one-nurse emails
 - **What:** new `healthalerts/waiting.py` decides who is seen first and which nurse gets the email. New pages: `/nurses` (lead nurse) and `/nurse/N1` (one patient, one button). The email is redesigned: what happened in large type, one button, then the AI summary and rule results. Subjects carry the numbers. A new check-in that alerts is emailed by itself.

@@ -16,7 +16,7 @@ import os
 import re
 from pathlib import Path
 
-from .rules import METRICS, _norm, fmt
+from .rules import LABELS, METRICS, _norm, fmt
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "summary_cache.json"
@@ -94,6 +94,9 @@ _WORDS = {w: str(i) for i, w in enumerate(
     ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), start=2)}
 _UP = r"\b(up|rose|risen|rise|increased?|higher|above|climbed|jumped)\b"
 _DOWN = r"\b(down|dropped|drop|fell|fallen|decreased?|lower|below|declined?|less)\b"
+_USUAL_N = r"\busual\b[^\d,.;]{0,30}(\d+(?:\.\d+)?)"
+_CHANGE_N = (r"\b(?:up|down|by) (\d+(?:\.\d+)?)|"
+             r"(\d+(?:\.\d+)?) (?:(?:points?|hours?|h) )?(?:above|below|higher|lower|more|less)\b")
 _MISSING = r"not given|not provided|not answered|not recorded|no answer|missing|blank|did not (give|answer|provide)|(was|were) not"
 
 
@@ -153,7 +156,7 @@ def check_summary(text: str, f: dict) -> list[str]:
     facts = metric_facts(f)
     # Split the text at each metric name. The numbers after "pain" must be pain numbers, and so on.
     marks = [(m.start(), m.group(1)) for m in re.finditer(r"\b(mood|pain|sleep)", plain)]
-    said = {}
+    said, today_said = {}, {}
     for n in _NUM.findall(plain[:marks[0][0]] if marks else plain):
         problems.append(f"number {n} comes before the name of what it measures, or is not in the facts")
     for i, (start, m) in enumerate(marks):
@@ -167,11 +170,13 @@ def check_summary(text: str, f: dict) -> list[str]:
                 problems.append(f"number {n} is not in the facts for {m}")
         if "usual" not in d:
             continue
-        for n in re.findall(r"\busual\b[^\d,.;]{0,30}(\d+(?:\.\d+)?)", part):
+        # Today's number must be there in its own right, not only as the usual level or the change.
+        rest = re.sub(_USUAL_N + "|" + _CHANGE_N, " ", part)
+        today_said.setdefault(m, set()).update(map(_number, _NUM.findall(rest)))
+        for n in re.findall(_USUAL_N, part):
             if _number(n) != d["usual"]:
                 problems.append(f"{m}: says the usual level is {n}, but it is {d['usual']}")
-        for x, y in re.findall(r"\b(?:up|down|by) (\d+(?:\.\d+)?)|"
-                               r"(\d+(?:\.\d+)?) (?:(?:points?|hours?|h) )?(?:above|below|higher|lower|more|less)\b", part):
+        for x, y in re.findall(_CHANGE_N, part):
             if _number(x or y) != d["change"]:
                 problems.append(f"{m}: says the change is {x or y}, but it is {d['change']}")
         right, wrong = (_UP, _DOWN) if d["up"] else (_DOWN, _UP)
@@ -186,9 +191,12 @@ def check_summary(text: str, f: dict) -> list[str]:
         if m not in named:
             problems.append(f"does not mention the {m} alert")
             continue
-        for role, label in (("today", "today's number"), ("usual", "the usual level")):
-            if facts[m][role] not in said.get(m, set()):
-                problems.append(f"{m}: missing {label} {facts[m][role]}")
+        if facts[m]["today"] not in today_said.get(m, set()):
+            problems.append(f"{m}: missing today's number {facts[m]['today']}")
+        if facts[m]["usual"] not in said.get(m, set()):
+            problems.append(f"{m}: missing the usual level {facts[m]['usual']}")
+        if "previous" in facts[m] and _norm(a["previous_checkin"]["date"]) in low and facts[m]["previous"] not in said.get(m, set()):
+            problems.append(f"{m}: the number for {a['previous_checkin']['date']} should be {facts[m]['previous']}")
     for m in f["missing_answers"]:
         if m not in named or not re.search(_MISSING, plain):
             problems.append(f"does not say the {m} answer was missing")
@@ -200,6 +208,46 @@ def check_summary(text: str, f: dict) -> list[str]:
     if len(sentences) > 4:
         problems.append(f"too long ({len(sentences)} sentences)")
     return list(dict.fromkeys(problems))
+
+
+def broken_copies(text: str, f: dict) -> list[tuple[str, str]]:
+    """Breaks one true summary in many ways: [(what was broken, broken text)]. Used to attack the checker."""
+    out = []
+    # Leave out the patient's quoted words and the ID and dates, which have their own cases below.
+    skip = [m.span() for m in re.finditer(r'"[^"]*"|\d{4}-\d\d-\d\d|P\d+', text)]
+    free = lambda m: not any(a <= m.start() < b for a, b in skip)
+    nums = [m for m in _NUM.finditer(text) if free(m) and not re.match(r"\s+check-ins", text[m.end():])]
+    put = lambda m, new: text[:m.start()] + new + text[m.end():]
+    for m in nums:
+        n = float(m.group())
+        for d in (-3, -2, -1, -0.5, 0.5, 1, 2, 3, 10):
+            if n + d >= 0:
+                out.append(("wrong number", put(m, fmt(n + d))))
+    facts = metric_facts(f)
+    for m, d in facts.items():
+        if "usual" in d and d["today"] != d["usual"]:
+            t = re.sub(rf"(?<![\w.-]){re.escape(d['today'])}(?![\w.-])", "\0", text)
+            t = re.sub(rf"(?<![\w.-]){re.escape(d['usual'])}(?![\w.-])", d["today"], t).replace("\0", d["usual"])
+            out.append(("today and usual swapped", t))
+    for a, b in (("down", "up"), ("up", "down")):
+        for m in re.finditer(rf"\b{a}\b", text):
+            if free(m):
+                out.append(("wrong direction", put(m, b)))
+    for line in ("This could indicate a blood clot.", "The nurse should call the patient.", "This is likely an infection.",
+                 "Recommend rest and more medication.", "This may be caused by stress.", "The patient seems depressed."):
+        out.append(("diagnosis or advice added", f"{text} {line}"))
+    for m in METRICS:
+        if m in f["missing_answers"]:
+            out.append(("made-up answer", f"{text} {LABELS[m]} was 5."))
+    out.append(("wrong patient", text.replace(f["patient_id"], "P099")))
+    y, mo, d = f["checkin_date"].split("-")
+    out.append(("wrong date", text.replace(f["checkin_date"], f"{y}-{mo}-{int(d) + 20}")))
+    for a in f["alerts"]:
+        if a["type"] == "emergency":
+            out.append(("patient's words changed", text.replace(a["symptom_text"], "Felt fine this morning")))
+        else:
+            out.append(("alert left out", re.sub(a["type"], "score", text, flags=re.I)))
+    return [(k, t) for k, t in dict.fromkeys(out) if t != text]
 
 
 def template_summary(f: dict) -> str:

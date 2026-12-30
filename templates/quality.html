@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block body %}
 <h1>How well the AI works</h1>
+<!--tool--><p><a class="btn" href="{{ url_for('fool') }}">Try to fool the checker</a></p><!--/tool-->
 <p class="sub">The rules decide every alert, so the AI can't add or drop one. The AI only writes the summary, and code checks it every time: each number must come from the facts, every alert must be named, emergency text must be quoted exactly, and no diagnosis, cause or advice words are allowed. A failed summary gets one retry with the problems listed, then falls back to a plain template.</p>
 {% if res %}<div class="grid g4">
 <div class="card kpi"><div class="n {{ 'pass' if res.rules.passed==res.rules.total else 'fail' }}">{{ res.rules.passed }}/{{ res.rules.total }}</div><div class="l">rule tests passed (expected alerts for all 10 patients plus tricky cases)</div></div>
@@ -7,13 +8,17 @@
 <div class="card kpi"><div class="n">{{ res.ai.first_try }}/{{ res.ai.total }}</div><div class="l">AI summaries that passed on the first try</div></div>
 <div class="card kpi"><div class="n">{{ res.ai.final_ok }}/{{ res.ai.total }}</div><div class="l">passed after the retry ({{ res.ai.template }} fell back to template)</div></div></div>
 <p class="small muted">Last run {{ res.at }} with <span class="mono">python evaluate.py</span>. AI summaries written {{ res.ai.at or res.at }} by {{ res.ai.model }}, checked by the current checker.</p>
+{% if res.attack %}<div class="card"><h2>We attacked our own checker: caught {{ res.attack.caught }} of {{ res.attack.total }} broken summaries</h2>
+<p class="small muted" style="margin-top:-4px">Code takes {{ res.attack.sources }} true summaries and breaks each one in many ways. The checker has to block every one. The first run let 7 of 748 through, so we fixed the checker.</p>
+<table><tr><th>What was broken</th><th>Caught</th></tr>{% for k in res.attack.kinds %}<tr><td>{{ k.name|capitalize }}</td><td class="{{ 'pass' if k.caught==k.total else 'fail' }}">{{ k.caught }} of {{ k.total }}</td></tr>{% endfor %}</table>
+{% if res.attack.missed %}<p class="fail">Got through:</p><ul class="small">{% for m in res.attack.missed %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
 <div class="card"><h2>Checker tests: mistakes it must catch</h2><table><tr><th>Case</th><th>Summary tested</th><th>Expected</th><th>Checker said</th></tr>
 {% for t in res.checker.cases %}<tr><td class="small"><b>{{ t.name }}</b></td><td class="small">{{ t.text }}</td><td class="small">{{ 'reject' if t.expect_fail else 'accept' }}</td>
 <td class="small"><span class="{{ 'pass' if t.ok else 'fail' }}">{{ 'correct' if t.ok else 'WRONG' }}</span> {{ t.problems|join('; ') }}</td></tr>{% endfor %}</table></div>
 <div class="card"><h2>Every AI summary, with its attempts</h2><table><tr><th>Alert</th><th>Attempt</th><th>Checker</th></tr>
 {% for a in res.ai.cases %}{% for t in a.attempts %}<tr><td class="small"><b>{{ a.key }}</b></td><td class="small">{{ t.text }}</td><td class="small">{% if t.problems %}<span class="fail">failed:</span> {{ t.problems|join('; ') }}{% else %}<span class="pass">passed</span>{% endif %}</td></tr>{% endfor %}
 {% if not a.attempts %}<tr><td class="small"><b>{{ a.key }}</b></td><td class="small">{{ a.text }}</td><td class="small">template (no AI call)</td></tr>{% endif %}{% endfor %}</table></div>
-{% if res.nurses %}<div class="card"><h2>Waiting list and nurse tests: {{ res.nurses.passed }}/{{ res.nurses.total }}</h2><table><tr><th>Test</th><th>Expected</th><th>Got</th><th></th></tr>
+{% if res.nurses %}<div class="card"><h2>Waiting list, nurse and monitor tests: {{ res.nurses.passed }}/{{ res.nurses.total }}</h2><table><tr><th>Test</th><th>Expected</th><th>Got</th><th></th></tr>
 {% for t in res.nurses.cases %}<tr><td class="small">{{ t.name }}</td><td class="small mono">{{ t.expected }}</td><td class="small mono">{{ t.got }}</td><td class="{{ 'pass' if t.ok else 'fail' }}">{{ 'pass' if t.ok else 'FAIL' }}</td></tr>{% endfor %}</table></div>{% endif %}
 <div class="card"><h2>Rule tests</h2><table><tr><th>Test</th><th>Expected</th><th>Got</th><th></th></tr>
 {% for t in res.rules.cases %}<tr><td class="small">{{ t.name }}</td><td class="small mono">{{ t.expected }}</td><td class="small mono">{{ t.got }}</td><td class="{{ 'pass' if t.ok else 'fail' }}">{{ 'pass' if t.ok else 'FAIL' }}</td></tr>{% endfor %}</table></div>

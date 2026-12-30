@@ -44,3 +44,8 @@ td.small:nth-child(2),td:nth-child(2).small{white-space:nowrap}
 .nrow{display:grid;grid-template-columns:44px 150px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .wrow{display:grid;grid-template-columns:34px 1.4fr 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.wrow .pos{font-size:22px;font-weight:800;color:#0b7a75}.wrow.urgent-card .pos{color:var(--red)}
 @media(max-width:640px){header{flex-wrap:wrap}.nrow{grid-template-columns:44px 150px 1fr}.wrow{grid-template-columns:34px 1fr}.wrow>:last-child{grid-column:2}}
+/* Checker box, monitor, notes */
+.fool{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}.fool li{margin-bottom:6px;font-size:15px}.verdict{font-size:34px;font-weight:800;margin:0 0 6px}.verdict.no{color:var(--red)}.verdict.yes{color:var(--green)}
+.note{border-left:1px solid #a15c00;border-color:#d9a24a;background:#fffaf0;font-size:15px}.note p{margin:0 0 8px}
+.sim{font-size:12.5px;font-weight:600;background:var(--amberbg);color:var(--amber);border-radius:4px;padding:3px 8px;margin-left:6px}.way{font-size:22px;font-weight:700;margin:0 0 12px;color:#073b3a}.vnum{font-size:26px}.one .one-mon{margin-top:10px;font-size:16px;color:#4a5d5c}
+@media(max-width:760px){.fool,.g4{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}

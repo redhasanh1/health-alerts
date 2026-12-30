@@ -4,8 +4,9 @@ rules.py decides WHO gets an alert. This file only decides the ORDER and the NUR
   Level 1  emergency words
   Level 2  two alerts in one check-in, or alerts on more than one check-in
   Level 3  one alert; moves up to level 2 after waiting `raise_after_min`
-Inside a level: overdue first, then getting worse before getting better, then the longest wait,
-then the furthest past the alert level. Nobody moves up into level 1.
+Inside a level: overdue first, then getting worse or gone quiet before getting better, then the
+longest wait, then the furthest past the alert level. Direction comes from the check-ins and the
+pretend monitor. Nobody moves up into level 1.
 
 Each nurse has one patient at a time. The levels and minutes are our own choices (config.json),
 not medical rules.
@@ -17,13 +18,13 @@ import threading
 import time
 from pathlib import Path
 
-from . import rules
+from . import monitor, rules
 
 STATE = Path(__file__).resolve().parent.parent / "data" / "nurses.json"
 LOCK = threading.RLock()
 LEAD = "lead"
 WORSE = {"pain": 1, "mood": -1, "sleep": -1}
-TREND_ORDER = {"getting worse": 0, "about the same": 1, "getting better": 2, "back to usual": 3}
+TREND_ORDER = {"went quiet": 0, "getting worse": 0, "about the same": 1, "getting better": 2, "back to usual": 3}
 
 
 # ------------------------------------------------------------ saved state
@@ -103,6 +104,13 @@ def describe(p: dict, dates: list[str], cfg: dict, since: float | None = None, n
     way = trend(p, kinds, cfg)
     if kinds - {"emergency"}:
         why.append(way.capitalize())
+    device = monitor.way(p["id"])
+    if device != monitor.STEADY:
+        why.append(f"Pretend monitor: {device}")
+        way = "getting worse" if device in (monitor.AWAY, monitor.FAR) or way == "getting worse" else "getting better"
+    if p.get("quiet", 0) >= cfg["quiet_days"]:
+        why.append(f"Went quiet: no check-in for {p['quiet']} days")
+        way = "went quiet"
     lim = {"pain": cfg["pain_up"], "mood": cfg["mood_down"], "sleep": cfg["sleep_down"]}
     past = max((abs(r.changes[a.kind]) / lim[a.kind] for r in hits for a in r.alerts if a.kind in lim), default=0)
     return {"id": p["id"], "level": level, "emergency": emergency, "overdue": overdue, "trend": way, "wait": wait,

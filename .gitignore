@@ -8,6 +8,7 @@ venv/
 .DS_Store
 data/sent.json
 data/nurses.json
+data/monitor.json
 data/extra_checkins.json
 data/summary_cache.json
 !.env.example

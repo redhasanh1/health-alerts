@@ -79,6 +79,12 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - A new check-in that sets off an alert is emailed straight away.
 - The nurse IDs are made up. The steps and minutes are our own choices for this prototype, not medical rules. They are in `config.json`.
 
+### What else moves a patient in the line
+
+- **Went quiet:** no check-in for 2 days or more, counted to the newest check-in from anyone. Shown on the dashboard, never emailed.
+- **Pretend monitor** (on each patient page): made-up heart rate, blood pressure and oxygen, with a new reading every 2 seconds. It says only if the patient is moving away from their **own** usual or back to it, by comparing averages of 5 readings. **There is no real device, and it never sets off an alert.** The demo buttons move the readings.
+- **Blind spots:** the dashboard warns when a rule can never work for a patient. P006's usual pain is 7.3, so an alert needs 10.3, but the scale ends at 10. The given rules are not changed.
+
 ## How the AI is used and checked
 
 - Code builds the facts for each alert: today's numbers, usual level, change, blank answers and the patient's words. Claude (`claude-opus-5-6`, Anthropic API) turns them into a 2 to 3 sentence summary for a nurse.
@@ -93,7 +99,8 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - `evaluate.py` is the test set:
   - the expected alerts for all 10 patients, worked out by hand from the Alerts tab
   - 11 tricky cases: curly apostrophe, backtick, hyphen, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
-  - 16 waiting list and nurse tests: the order, one nurse per alert, and nobody lost
+  - 29 waiting list, nurse and monitor tests: the order, one nurse per alert, and nobody lost
+  - an attack on our own checker: code breaks 16 true summaries in 748 ways (wrong numbers, swapped numbers, wrong direction, added advice and more), and the checker must block every one. The first run let 7 through, so we fixed the checker. It now catches 748 of 748
   - 15 planted bad or good summaries that the checker must catch or let through
   - every real AI summary, with its retries
 
@@ -103,6 +110,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - **One page per patient:** the week as a table and charts against the usual level and the alert level.
 - **Slow changes the rules miss:** 2+ check-ins in a row at two thirds of an alert level, for example P004's pain +2 for three days. Shown on the dashboard, never emailed.
 - **Test different alert levels:** see who would get an alert at other levels, with no emails sent.
+- **Try to fool the checker** (`/fool`): write a false summary and see it blocked, with the reasons.
 - **New check-in:** add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away. A second check-in on the same day, a bad date or an impossible number is refused with the reason.
 
 ## What doesn't work yet, or is mocked
@@ -112,6 +120,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - All nurse addresses (`n1@test.local` and so on) arrive in the same Mailpit inbox. The To line shows who each email is for.
 - Data comes only from the given Excel file plus check-ins you add in the tool, which are stored in `data/extra_checkins.json`.
 - Emergency word matching is plain text. Spelling mistakes (for example "fanted") are not caught.
+- The monitor is pretend. Connecting a real device is not built.
 - The checker catches wrong numbers and banned words, but it can't prove a sentence is a fair summary. That's why the rule results are always shown in the email next to the AI summary.
 
 ## Tools used

@@ -28,6 +28,7 @@ BANNER = ('<div style="background:#0f1b2d;color:#fff;padding:8px 24px;font-size:
 
 
 def fix(html: str) -> str:
+    html = re.sub(r"<!--tool-->.*?<!--/tool-->", "", html, flags=re.S)  # needs the running tool
     html = re.sub(r"<form[^>]*>.*?</form>", "", html, flags=re.S)
     html = html.replace('href="/static/style.css"', 'href="style.css"')
     for route, file in PAGES.items():

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 20:02",
+  "at": "2026-12-29 20:14",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -329,7 +329,8 @@
         "text": "P003, check-in 2026-12-05: pain was 2, up from the usual 6.",
         "expect_fail": true,
         "problems": [
-          "pain: says the usual level is 6, but it is 2"
+          "pain: says the usual level is 6, but it is 2",
+          "pain: missing today's number 6"
         ],
         "ok": true
       },
@@ -405,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 16,
-    "passed": 16,
+    "total": 29,
+    "passed": 29,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -505,6 +506,118 @@
         "ok": true
       },
       {
+        "name": "Usual pain 7.3: the pain rule can never work",
+        "expected": [
+          "pain"
+        ],
+        "got": [
+          "pain"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Usual pain exactly 7: the rule still works at 10",
+        "expected": [],
+        "got": [],
+        "ok": true
+      },
+      {
+        "name": "Usual mood 2: the mood rule can never work",
+        "expected": [
+          "mood"
+        ],
+        "got": [
+          "mood"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Days since the last check-in, over a month end",
+        "expected": [
+          0,
+          2,
+          25
+        ],
+        "got": [
+          0,
+          2,
+          25
+        ],
+        "ok": true
+      },
+      {
+        "name": "An alert patient who went quiet goes first inside a step",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Going quiet is shown as a reason",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor: a steady patient is never called worse in 2,000 readings",
+        "expected": 0,
+        "got": 0,
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor: notices the change within 30 seconds",
+        "expected": "moving away from usual",
+        "got": "moving away from usual",
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor: still says so once the readings level off",
+        "expected": "still away from usual",
+        "got": "still away from usual",
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor: notices moving back",
+        "expected": "moving back to usual",
+        "got": "moving back to usual",
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor moves a patient up inside a step",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor never beats emergency words",
+        "expected": [
+          "A",
+          "B"
+        ],
+        "got": [
+          "A",
+          "B"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Pretend monitor never creates an alert",
+        "expected": 0,
+        "got": 0,
+        "ok": true
+      },
+      {
         "name": "Each alert goes to one free nurse, then to the lead nurse",
         "expected": [
           "N1",
@@ -579,6 +692,54 @@
           "E"
         ],
         "ok": true
+      }
+    ]
+  },
+  "attack": {
+    "total": 748,
+    "caught": 748,
+    "sources": 16,
+    "missed": [],
+    "kinds": [
+      {
+        "name": "wrong number",
+        "total": 570,
+        "caught": 570
+      },
+      {
+        "name": "diagnosis or advice added",
+        "total": 96,
+        "caught": 96
+      },
+      {
+        "name": "wrong patient",
+        "total": 16,
+        "caught": 16
+      },
+      {
+        "name": "wrong date",
+        "total": 16,
+        "caught": 16
+      },
+      {
+        "name": "today and usual swapped",
+        "total": 16,
+        "caught": 16
+      },
+      {
+        "name": "wrong direction",
+        "total": 16,
+        "caught": 16
+      },
+      {
+        "name": "alert left out",
+        "total": 16,
+        "caught": 16
+      },
+      {
+        "name": "patient's words changed",
+        "total": 2,
+        "caught": 2
       }
     ]
   },

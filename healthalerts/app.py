@@ -6,10 +6,10 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 
-from . import rules, waiting
-from .ai import DISCLAIMER, MODEL, facts_for, have_ai, summarize
+from . import monitor, rules, waiting
+from .ai import DISCLAIMER, MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, template_summary
 from .mailer import SOURCE_LABEL, build, send
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,7 +127,8 @@ def patient(pid):
     if not p:
         return redirect(url_for("index"))
     sent = _sent()
-    return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"))
+    return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
+                           monitor=monitor.look(pid))
 
 
 def _email(out, only=None):
@@ -192,6 +193,7 @@ def _card(out, s, pid, now=None):
     d["date"] = d["emergency_date"] or max(c["dates"])   # an emergency always stays on top
     d["lines"] = waiting.plain_words(p, d["date"])
     d["status"], d["nurse"] = c["status"], c["nurse"]
+    d["monitor"] = monitor.way(pid)
     return d
 
 
@@ -233,9 +235,10 @@ def nurse_status(nurse):
 def reset():
     rules.clear_added()
     waiting.clear()
+    monitor.clear()
     if SENT.exists():
         SENT.unlink()
-    return redirect(url_for("index", msg="Reset: added check-ins, the sent log and the nurses were cleared."))
+    return redirect(url_for("index", msg="Reset: added check-ins, the sent log, the nurses and the pretend monitor were cleared."))
 
 
 @app.route("/add", methods=["GET", "POST"])
@@ -283,6 +286,49 @@ def levels():
                      "gained": sorted(set(new) - set(old)), "lost": sorted(set(old) - set(new))})
     return render_template("levels.html", cfg=cfg, default=default["cfg"], rows=rows,
                            n_old=default["n_alerts"], n_new=test["n_alerts"])
+
+
+@app.route("/monitor/<pid>.json")
+def monitor_json(pid):
+    if pid not in {p["id"] for p in rules.run_all()["patients"]}:
+        return jsonify(error="no such patient"), 404
+    return jsonify(disclaimer=DISCLAIMER, **monitor.look(pid))
+
+
+@app.route("/monitor/<pid>", methods=["POST"])
+def monitor_mode(pid):
+    if pid in {p["id"] for p in rules.run_all()["patients"]}:
+        monitor.set_mode(pid, request.form.get("mode", ""))
+    return redirect(url_for("patient", pid=pid) + "#monitor")
+
+
+@app.route("/fool", methods=["GET", "POST"])
+def fool():
+    """Anyone can try to get a false summary past the checker. Nothing here is saved or emailed."""
+    out = rules.run_all()
+    alerts = {f"{p['id']} {r.checkin.date}": (p, r) for p in out["patients"] for r in p["alerts"]}
+    key = request.values.get("alert")
+    if key not in alerts:
+        key = "P005 2026-12-05" if "P005 2026-12-05" in alerts else next(iter(alerts), None)
+    if key is None:
+        return redirect(url_for("quality"))
+    p, r = alerts[key]
+    f = facts_for(p, r)
+    true = template_summary(f)
+    path = ROOT / "data" / "eval_results.json"
+    if path.exists():
+        for c in json.loads(path.read_text(encoding="utf-8"))["ai"]["cases"]:
+            if c["key"] == key and not check_summary(c["text"], f):
+                true = c["text"]
+    tricks, seen = [{"name": "The true summary", "text": true}], set()
+    for name, text in broken_copies(true, f):
+        if name not in seen and name not in ("wrong patient", "wrong date"):
+            seen.add(name)
+            tricks.append({"name": name.capitalize(), "text": text})
+    text = request.form.get("text", "")[:2000] if request.method == "POST" else true
+    problems = check_summary(text, f) if request.method == "POST" else None
+    return render_template("fool.html", alerts=sorted(alerts), key=key, text=text, problems=problems, tricks=tricks,
+                           facts=[a.text for a in r.alerts], missing=r.missing)
 
 
 @app.route("/quality")

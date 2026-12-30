@@ -44,6 +44,10 @@
 <td>{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date[5:] }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}
 {% else %}<span class="chip c-ok">No alert</span>{% endif %}{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }}</span>{% endfor %}</td></tr>{% endfor %}</table></div>
 
+{% for p in out.patients if p.blind %}{% if loop.first %}<div class="card note" id="blind"><h2>Blind spots: rules that can't work for a patient</h2>{% endif %}
+{% for b in p.blind %}<p><a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a> can never get a {{ b.metric }} alert, however bad it gets. Usual {{ b.metric }} is {{ fmt(b.usual) }}, so an alert needs {{ fmt(b.needs) }}, but the scale ends at {{ b.end }}.</p>{% endfor %}
+{% if loop.last %}<p class="small muted" style="margin-bottom:0">Shown here only. The given rules are not changed.</p></div>{% endif %}{% endfor %}
+{% for p in out.patients if p.quiet >= out.cfg.quiet_days %}{% if loop.first %}<div class="card note" id="quiet"><h2>Went quiet: no check-in for {{ out.cfg.quiet_days }} days or more</h2><p>{% endif %}<a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a> ({{ p.quiet }} days){{ ', ' if not loop.last }}{% if loop.last %}</p><p class="small muted" style="margin-bottom:0">Counted to the newest check-in from anyone. Shown here only, never emailed. If the patient already has an alert, they move up the waiting list.</p></div>{% endif %}{% endfor %}
 <div class="card" id="watch"><h2>Slow changes the rules miss</h2>
 <p class="small muted" style="margin-top:-4px">Two or more check-ins in a row at two thirds of an alert level, with no alert. Shown here only, never emailed.</p>
 <table><tr><th>Patient</th><th>Metric</th><th>Check-ins</th><th>Biggest change</th></tr>

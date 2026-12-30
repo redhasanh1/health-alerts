@@ -39,6 +39,7 @@ DEFAULT_CONFIG = {
     "raise_after_min": 60,
     "overdue_min": 120,
     "overdue_emergency_min": 10,
+    "quiet_days": 2,
 }
 
 
@@ -289,6 +290,29 @@ def watchlist(base, results, cfg) -> list[dict]:
     return out
 
 
+SCALE = {"pain": (0, 10), "mood": (1, 5), "sleep": (0, 24)}
+
+
+def blind_spots(base: dict, cfg: dict) -> list[dict]:
+    """Rules that can never fire for this patient, because the alert level is off the scale."""
+    need = {"pain": (1, cfg["pain_up"]), "mood": (-1, cfg["mood_down"]), "sleep": (-1, cfg["sleep_down"])}
+    out = []
+    for m, (sign, step) in need.items():
+        if base[m] is None:
+            continue
+        level, (lo, hi) = base[m] + sign * step, SCALE[m]
+        if level > hi + 1e-9 or level < lo - 1e-9:
+            out.append({"metric": m, "usual": base[m], "needs": level, "end": hi if sign > 0 else lo})
+    return out
+
+
+def quiet_days(cs: list[CheckIn], newest: str) -> int:
+    """Days since this patient's last check-in, counted to the newest check-in from anyone."""
+    if not cs:
+        return 0
+    return (datetime.strptime(newest, "%Y-%m-%d") - datetime.strptime(cs[-1].date, "%Y-%m-%d")).days
+
+
 def urgency(results) -> float:
     """Sort key: emergencies first, then how far past each alert level, most recent counts."""
     score = 0.0
@@ -304,6 +328,7 @@ def run_all(cfg: dict | None = None):
     by: dict[str, list[CheckIn]] = {p: [] for p in patients}
     for c in checkins:
         by.setdefault(c.patient, []).append(c)
+    newest = max((c.date for c in checkins), default="")
     report = []
     for pid, cs in by.items():
         base, results = evaluate_patient(cs, cfg)
@@ -323,6 +348,8 @@ def run_all(cfg: dict | None = None):
             "watch": watchlist(base, results, cfg),
             "peak": peak,
             "urgency": urgency(results),
+            "blind": blind_spots(base, cfg),
+            "quiet": quiet_days(cs, newest),
             "missed_days": [d for d in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
                                         "2026-12-05", "2026-12-06", "2026-12-07") if d not in days],
         })

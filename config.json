@@ -12,5 +12,6 @@
     "nurses": ["N1", "N2", "N3"],
     "raise_after_min": 60,
     "overdue_min": 120,
-    "overdue_emergency_min": 10
+    "overdue_emergency_min": 10,
+    "quiet_days": 2
 }

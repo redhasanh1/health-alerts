@@ -7,6 +7,7 @@ Results go to data/eval_results.json and show on the "AI quality" page.
 import json
 import sys
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -14,8 +15,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from healthalerts import rules, waiting  # noqa: E402
-from healthalerts.ai import MODEL, check_summary, facts_for, have_ai, summarize  # noqa: E402
+from healthalerts import monitor, rules, waiting  # noqa: E402
+from healthalerts.ai import MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, template_summary  # noqa: E402
 from healthalerts.rules import CheckIn  # noqa: E402
 
 # Worked out by hand from the Alerts tab, before the code was run.
@@ -107,10 +108,39 @@ def nurse_tests() -> list[dict]:
     check("Getting worse goes before getting better", order(make(A=pain(9, 5), B=pain(7)), {"A": 20, "B": 0}), ["B", "A"])
     check("Waiting too long goes before getting worse", order(make(A=pain(9, 5), B=pain(7)), {"A": 130, "B": 70}), ["A", "B"])
 
-    real = waiting.STATE
+    # Blind spots and quiet patients
+    spots = lambda **k: [b["metric"] for b in rules.blind_spots({"pain": 3, "mood": 3, "sleep": 7, **k}, cfg)]
+    check("Usual pain 7.3: the pain rule can never work", spots(pain=7.33), ["pain"])
+    check("Usual pain exactly 7: the rule still works at 10", spots(pain=7), [])
+    check("Usual mood 2: the mood rule can never work", spots(mood=2), ["mood"])
+    quiet = lambda d: rules.quiet_days([ci(7)], d)
+    check("Days since the last check-in, over a month end", [quiet("2026-12-07"), quiet("2026-12-09"), quiet("2027-01-01")], [0, 2, 25])
+    out = make(A=pain(7), B=pain(9))
+    out["patients"][0]["quiet"] = 2
+    q = make(A=pain(7, 6), B=pain(9, 7))
+    q["patients"][1]["quiet"] = 2
+    check("An alert patient who went quiet goes first inside a step", order(q, {"A": 5, "B": 0}), ["B", "A"])
+    check("Going quiet is shown as a reason", "Went quiet: no check-in for 2 days" in waiting.describe(out["patients"][0], ["2026-12-04"], cfg)["why"], True)
+
+    real, real_monitor = waiting.STATE, monitor.STATE
     with tempfile.TemporaryDirectory() as tmp:
         waiting.STATE = Path(tmp) / "nurses.json"
+        monitor.STATE = Path(tmp) / "monitor.json"
         try:
+            t = 1e6
+            check("Pretend monitor: a steady patient is never called worse in 2,000 readings",
+                  sum(monitor.look(f"P{i:03}", t + k * 2)["direction"] != "steady" for i in range(1, 11) for k in range(200)), 0)
+            monitor.set_mode("B", "away", t)
+            check("Pretend monitor: notices the change within 30 seconds", monitor.look("B", t + 30)["direction"], "moving away from usual")
+            check("Pretend monitor: still says so once the readings level off", monitor.look("B", t + 300)["direction"], "still away from usual")
+            monitor.set_mode("B", "back", t + 300)
+            check("Pretend monitor: notices moving back", monitor.look("B", t + 340)["direction"], "moving back to usual")
+            monitor.clear()
+            monitor.set_mode("B", "away", time.time() - 40)
+            check("Pretend monitor moves a patient up inside a step", order(make(A=pain(9, 7), B=pain(9, 7)), {"A": 5, "B": 0}), ["B", "A"])
+            check("Pretend monitor never beats emergency words", order(make(A=words("fainted"), B=two()), {"A": 0, "B": 5}), ["A", "B"])
+            check("Pretend monitor never creates an alert", len(make(A=pain(7), B=base())["patients"][1]["alerts"]), 0)
+            monitor.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)
             who = lambda n: waiting.nurse_case(st(), n)[0]
@@ -131,7 +161,7 @@ def nurse_tests() -> list[dict]:
                   sorted([p for p, c in st()["cases"].items() if c["status"] == "done"] + [who(n) for n in ("N1", "N2")]
                          + [d["id"] for d in waiting.in_line(st(), out)]), ["A", "B", "C", "D", "E"])
         finally:
-            waiting.STATE = real
+            waiting.STATE, monitor.STATE = real, real_monitor
     return cases
 
 
@@ -197,16 +227,40 @@ def main():
         ai["final_ok"] = sum(any(not t["problems"] for t in c["attempts"]) for c in ai["cases"])
         ai["template"] = ai["total"] - ai["final_ok"]
 
+    # Attack the checker: break every true summary in many ways. Each one must be blocked.
+    saved = {c["key"]: c["text"] for c in ai["cases"]}
+    kinds_seen, missed, sources = {}, [], 0
+    for p in out["patients"]:
+        for r in p["alerts"]:
+            f = facts_for(p, r)
+            for text in {saved.get(f"{p['id']} {r.checkin.date}"), template_summary(f)} - {None}:
+                if check_summary(text, f):
+                    continue
+                sources += 1
+                for kind, bad in broken_copies(text, f):
+                    k = kinds_seen.setdefault(kind, {"name": kind, "total": 0, "caught": 0})
+                    k["total"] += 1
+                    if check_summary(bad, f):
+                        k["caught"] += 1
+                    else:
+                        missed.append(f"{kind}: {bad}")
+    attack = {"total": sum(k["total"] for k in kinds_seen.values()), "caught": sum(k["caught"] for k in kinds_seen.values()),
+              "sources": sources, "missed": missed, "kinds": sorted(kinds_seen.values(), key=lambda k: -k["total"])}
+
     res = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"),
            "rules": {"total": len(cases), "passed": sum(c["ok"] for c in cases), "cases": cases},
            "checker": {"total": len(ccases), "passed": sum(c["ok"] for c in ccases), "cases": ccases},
            "nurses": {"total": len(ncases), "passed": sum(c["ok"] for c in ncases), "cases": ncases},
+           "attack": attack,
            "ai": ai}
     path.write_text(json.dumps(res, indent=2, default=str))
     print(f"Rules: {res['rules']['passed']}/{res['rules']['total']}  "
           f"Checker: {res['checker']['passed']}/{res['checker']['total']}  "
           f"Nurses: {res['nurses']['passed']}/{res['nurses']['total']}  "
+          f"Attack: caught {attack['caught']}/{attack['total']}  "
           f"AI first try: {ai['first_try']}/{ai['total']}, after retry: {ai['final_ok']}/{ai['total']}")
+    for m in missed:
+        print("GOT PAST THE CHECKER:", m)
     for c in cases + ccases + ncases:
         if not c["ok"]:
             print("FAILED:", c["name"], c.get("got"), c.get("problems"))

@@ -7,6 +7,7 @@
 <p class="one-label">{% if card.status == 'with' %}You're with{% else %}Next{% endif %}{% if card.emergency %} <span class="em-tag">Emergency words</span>{% endif %}</p>
 <p class="one-id">{{ card.id }}</p>
 {% for x in card.lines %}<p class="one-line">{{ x }}</p>{% endfor %}
+{% if card.monitor != 'steady' %}<p class="one-mon">Pretend monitor: {{ card.monitor }}</p>{% endif %}
 {% if card.status == 'with' %}
 <form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="1"><button class="btn go">Done</button></form>
 {% else %}

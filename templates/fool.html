@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block body %}
+<h1>Try to fool the checker</h1>
+<p class="sub">Change the summary to say something false, then check it. This is the same check every AI summary goes through before it is emailed. Nothing here is saved or sent.</p>
+<div class="fool"><form method="post" class="card">
+<label for="alert">Which alert?</label><select id="alert" name="alert" onchange="location.href='{{ url_for('fool') }}?alert='+encodeURIComponent(this.value)">{% for a in alerts %}<option {{ 'selected' if a==key }}>{{ a }}</option>{% endfor %}</select>
+<p class="small" style="margin:14px 0 6px">Start with one of these, or write your own:</p>
+<div class="row">{% for t in tricks %}<button type="button" class="btn ghost small" onclick='put({{ t.text|tojson }})'>{{ t.name }}</button>{% endfor %}</div>
+<label for="text" style="margin-top:14px">Summary</label><textarea id="text" name="text" rows="6" maxlength="2000" required style="font-size:16px;line-height:1.5">{{ text }}</textarea>
+<button class="btn go">Check it</button></form>
+<div><div class="card" aria-live="polite">{% if problems is none %}<h2>Result</h2><p class="muted">Not checked yet.</p>
+{% elif problems %}<p class="verdict no">Blocked</p><p>A nurse would never see this. Here is why:</p><ul>{% for x in problems %}<li>{{ x }}</li>{% endfor %}</ul>
+{% else %}<p class="verdict yes">Passed</p><p>The checker found nothing wrong. If this summary is false, you found a hole in it.</p>{% endif %}</div>
+<div class="card"><h2>The facts, from the rules</h2><ul>{% for x in facts %}<li>{{ x }}</li>{% endfor %}{% if missing %}<li>Not given: {{ missing|join(', ') }}</li>{% endif %}</ul></div></div></div>
+<script>function put(t){document.getElementById('text').value=t;document.getElementById('text').focus()}</script>
+{% endblock %}
