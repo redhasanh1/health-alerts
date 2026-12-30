@@ -2,12 +2,13 @@
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
 <a href="{{ url_for('index') }}" class="small">&larr; Who needs help</a>
 <h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
-<h2 class="part">{{ "Why this patient needs a nurse" if card else "No alert this week" }}</h2>
+{% for x in read if x.urgent %}<div class="panel wq rd rw" style="margin-top:14px"><b class="num" aria-hidden="true">!</b><strong>{{ x.id }}</strong><span><b>Could be an emergency. Check now.</b><br>{{ x.text }}</span><span>{{ x.day }}</span></div>{% endfor %}
+<h2 class="part">{{ "Why this patient needs a nurse" if card else "No official alert this week" }}</h2>
 {% if card %}{% set last = p.alerts[-1] %}{% set ls = sent.get(key(p.id, last.checkin.date)) %}<div class="panel ph t{{ card.level }}">{{ pic.gauges(card) }}
 <div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else 'More than 1 alert' if card.level == 2 else '1 alert' }}</span>
 {% if ls %}<p>{{ ls.summary }}</p><span class="small muted">{{ SOURCE_LABEL[ls.source] }}</span>
 {% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ p.id }}|{{ last.checkin.date }}"><button class="btn">Write summary and send</button></form>{% endif %}</div></div>
-{% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'No alert this week.' }}</p></div>{% endif %}
+{% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'Nothing past the alert line.' }}</p></div>{% endif %}
 <h2 class="part">The week <span>Grey area: first 3 check-ins, which set this patient's usual. Red dot: alert.</span></h2>
 <div class="grid g3">{% for m in METRICS %}<div class="card"><h2>{{ LABELS[m] }} <span class="muted small" style="font-weight:400">usual {{ fmt(p.baseline[m]) }}{{ ' h' if m=='sleep' }}{% if p.baseline[m~'_n'] < cfg.baseline_checkins %} (from {{ p.baseline[m~'_n'] }} answers, 1 blank){% endif %}</span></h2>
 {{ chart(p, m, cfg)|safe }}</div>{% endfor %}</div>

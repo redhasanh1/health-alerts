@@ -133,6 +133,10 @@ def nurse_tests() -> list[dict]:
     check("Skipped question: only the newest check-in counts", reads(ci(4, pain=None), ci(5)), ([], False))
     check("\"Chest pain\" with no pain answer is a real alert, not a note", reads(ci(4, pain=None, sym="chest pain")), ([], True))
     check("\"Im dying\" with very low mood: the mood alert fires and the words are shown too", reads(ci(4, mood=1, pain=0, sleep=24, sym="im dying ")), ([("4", ["dying"], [])], True))
+    urgent = lambda c: [x["urgent"] for x in rules.to_read(rules.evaluate_patient([*base(), c], cfg)[1], cfg)]
+    check("Skipped everything but wrote \"hes dead\": marked as a possible emergency", urgent(ci(4, None, None, None, "hes dead")), [True])
+    check("Skipped everything but wrote words nobody listed: still a possible emergency", urgent(ci(4, None, None, None, "something is very wrong")), [True])
+    check("Only skipped pain, normal message: ask them, not an emergency", urgent(ci(4, pain=None, sym="Slept ok")), [False])
     check("Nobody in the sample data needs this", [p["id"] for p in rules.run_all(cfg)["patients"] if p["read"]], [])
 
     # A template saved while there was no key must not be reused once there is one

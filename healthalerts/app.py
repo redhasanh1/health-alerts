@@ -139,9 +139,10 @@ def _to_read(p):
     """Plain words for check-ins with no alert that a nurse should still read."""
     out = []
     for x in p["read"]:
-        ask = f"{' and '.join(x['skipped']).capitalize()} not answered. Ask them." if x["skipped"] else ""
-        text = " ".join(t for t in (f"Wrote \u201c{x['said']}\u201d" + ("" if x["said"].endswith((".", "!", "?")) else ".") if x["words"] else "", ask) if t)
-        out.append({"id": p["id"], "day": _day(x["date"]), "words": bool(x["words"]), "text": text})
+        ask = ("" if not x["skipped"] else "Skipped every question." if len(x["skipped"]) == len(rules.METRICS)
+               else f"{' and '.join(x['skipped']).capitalize()} not answered.")
+        text = " ".join(t for t in (f"Wrote \u201c{x['said']}\u201d" + ("" if x["said"].endswith((".", "!", "?")) else ".") if x["said"] else "", ask) if t)
+        out.append({"id": p["id"], "day": _day(x["date"]), "urgent": x["urgent"], "text": text})
     return out
 
 
@@ -194,7 +195,7 @@ def index():
     team = [{"id": n, "busy": not v["free"] or cases.get(waiting.nurse_case(state, n)[0], {}).get("status") == "with"}
             for n, v in state["nurses"].items()]
     return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, groups=groups, total=total, team=team,
-                           read=sorted((x for p in out["patients"] for x in _to_read(p)), key=lambda x: (not x["words"], x["id"])),
+                           read=sorted((x for p in out["patients"] for x in _to_read(p)), key=lambda x: (not x["urgent"], x["id"])),
                            unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"))
 
 
@@ -219,7 +220,7 @@ def patient(pid):
         return redirect(url_for("index"))
     sent = _sent()
     return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
-                           monitor=monitor.look(pid), notes=_notes(p, out["cfg"]),
+                           monitor=monitor.look(pid), notes=_notes(p, out["cfg"]), read=_to_read(p),
                            card=_alert_card(p, out["cfg"], sent, waiting.load(out["cfg"])["cases"].get(pid, {})) if p["alerts"] else None)
 
 

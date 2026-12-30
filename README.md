@@ -83,7 +83,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 
 - **Went quiet:** no check-in for 2 days or more, counted to the newest check-in from anyone. Shown on the dashboard, never emailed.
 - **Pretend monitor** (on each patient page): made-up heart rate, blood pressure and oxygen, with a new reading every 2 seconds. It says only if the patient is moving away from their **own** usual or back to it, by comparing averages of 5 readings. **There is no real device, and it never sets off an alert.** The demo buttons move the readings.
-- **Please read these:** the rules have only three emergency phrases. If a patient writes other worrying words ("dying", "heart attack", see `look_words` in `config.json`) or skips a question in their newest check-in, the first page asks a nurse to read it. This is not an alert and sends no email, so the given rules are not changed. The word list is our own and can miss things.
+- **Please read these:** the rules have only three emergency phrases. If a patient writes other worrying words ("dying", "heart attack", see `look_words` in `config.json`) or skips a question in their newest check-in, the first page asks a nurse to read it. If they skip every question but write something, it is marked as a possible emergency whatever the words are. This is not an alert and sends no email, so the given rules are not changed. The word list is our own and can miss things.
 - **Blind spots:** the dashboard warns when a rule can never work for a patient. P006's usual pain is 7.3, so an alert needs 10.3, but the scale ends at 10. The given rules are not changed.
 
 ## How the AI is used and checked
@@ -100,7 +100,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - `evaluate.py` is the test set:
   - the expected alerts for all 10 patients, worked out by hand from the Alerts tab
   - 11 tricky cases: curly apostrophe, backtick, hyphen, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
-  - 41 waiting list, nurse, monitor, dashboard and saved-summary tests: the order, one nurse per alert, and nobody lost
+  - 44 waiting list, nurse, monitor, dashboard and saved-summary tests: the order, one nurse per alert, and nobody lost
   - an attack on our own checker: code breaks 16 true summaries in 748 ways (wrong numbers, swapped numbers, wrong direction, added advice and more), and the checker must block every one. The first run let 7 through, so we fixed the checker. It now catches 748 of 748
   - 15 planted bad or good summaries that the checker must catch or let through
   - every real AI summary, with its retries

@@ -40,7 +40,7 @@ DEFAULT_CONFIG = {
     "overdue_min": 120,
     "overdue_emergency_min": 10,
     "quiet_days": 2,
-    "look_words": ["heart attack", "stroke", "dying", "want to die", "kill myself", "suicidal", "overdose", "passed out", "collapsed", "unconscious", "not breathing", "can't breath", "trouble breathing", "hard to breathe", "short of breath", "chest hurts", "chest tightness", "bleeding a lot"],
+    "look_words": ["heart attack", "stroke", "seizure", "dying", "die", "died", "dead", "death", "kill myself", "killing myself", "suicide", "suicidal", "hurt myself", "end my life", "overdose", "overdosed", "poison", "passed out", "pass out", "blacked out", "collapsed", "unconscious", "faint", "fainting", "not breathing", "can't breath", "trouble breathing", "hard to breathe", "short of breath", "choking", "chest hurts", "chest tightness", "chest pressure", "bleeding", "blood", "can't move", "can't feel", "can't wake", "can't see", "can't speak", "help me", "need help", "emergency", "911", "ambulance", "hospital"],
 }
 
 
@@ -177,7 +177,9 @@ def to_read(results, cfg: dict) -> list[dict]:
         words = find_look_words(c.symptoms, cfg["look_words"])
         skipped = [m for m in METRICS if c.value(m) is None] if i == len(results) - 1 and not r.alerted else []
         if words or skipped:
-            out.append({"date": c.date, "words": words, "said": c.symptoms, "skipped": skipped})
+            # Answered nothing but wrote something: treat it as urgent whatever the words are.
+            urgent = bool(words) or (len(skipped) == len(METRICS) and bool(c.symptoms))
+            out.append({"date": c.date, "words": words, "said": c.symptoms, "skipped": skipped, "urgent": urgent})
     return out
 
 

@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · "Could be an emergency" is now red and hard to miss
+- **What:** more worrying words, and a check-in that skips every question but has a message is always marked red, whatever the words are. It shows near the top of the first page and on the patient's page. Still no official alert and no email.
+- **Why:** "im dead" with every question skipped was shown in orange with no quote, because "dead" was not on the list.
+- **Learn:** a word list always misses something, so add a rule that does not depend on the words.
+
 ### 2026-12-29 · Built: "Please read these" for worrying words and skipped questions
 - **What:** a check-in like "I think I'm dying" with no pain answer sets off no official alert, because the given rules have only three phrases. The first page now shows it near the top for a nurse to read. A skipped question in the newest check-in is shown too.
 - **The alert rules did not change.** Still 8 emails for 6 patients, and these notes send no email.
