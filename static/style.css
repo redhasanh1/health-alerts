@@ -117,3 +117,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 .who-btns{display:grid;gap:14px;margin:24px 0}.who-btns .btn.go{margin:0;font-size:24px}.who-btns .btn.go.lead{background:#fff;color:#073b3a;border:2px solid #0b7a75}
 .who-note{color:var(--muted);font-size:14px}
 .me{margin-left:auto;font-size:14px;color:var(--muted)}.me b{color:#073b3a}.me a{margin-left:6px}
+
+/* Nurse screen: every patient who needs a nurse, with a Take button */
+.one .part{text-align:left;margin-top:28px}.one .wq2{text-align:left}.one .wq2 form .btn.go{margin:0;min-height:44px;font-size:16px;padding:0 16px}
+.wq2.taken{opacity:.6}.who-has{font-weight:600;color:#5d6b6a}
+.one{max-width:760px}

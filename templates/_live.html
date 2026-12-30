@@ -7,5 +7,5 @@ setInterval(async () => {
     const page = new DOMParser().parseFromString(await (await fetch(location.href)).text(), 'text/html').getElementById('live');
     if (page && page.innerHTML !== now.innerHTML) now.innerHTML = page.innerHTML;
   } catch (e) { /* the tool was stopped: keep showing the last page */ }
-}, 5000);
+}, Number(document.getElementById('live').dataset.ms) || 5000);   // nurse screens: every 2 seconds
 </script>

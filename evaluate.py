@@ -218,6 +218,31 @@ def nurse_tests() -> list[dict]:
             check("Assign on the nurse board goes back to the board",
                   page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"}).headers["Location"].split("?")[0].endswith("/nurses"), True)
             waiting.clear()
+            # Two nurses on two computers: each has their own browser (own cookie).
+            n1, n3 = web.app.test_client(), web.app.test_client()
+            n1.post("/who", data={"who": "N1"}); n3.post("/who", data={"who": "N3"})
+            screen = n1.get("/nurse/N1").get_data(as_text=True)
+            check("Nurse screen: lists every patient who needs a nurse, each with Take",
+                  all(f"Take {x}" in screen for x in ("P003", "P005", "P007", "P008", "P009", "P010")), True)
+            n1.post("/patient/P007/accept", data={"nurse": "N1", "next": "/nurse/N1"})
+            r = n3.post("/patient/P007/accept", data={"nurse": "N3", "next": "/nurse/N3"})
+            check("Two nurses, same patient: the second one is told it's too late", "Too+late" in r.headers["Location"] and "N1" in r.headers["Location"], True)
+            check("Two nurses, same patient: the first nurse keeps the patient", st("P007"), {"status": "with", "nurse": "N1"})
+            check("The other nurse's screen now shows who has the patient",
+                  "N1 is with them" in n3.get("/nurse/N3").get_data(as_text=True), True)
+            waiting.clear()
+            import threading
+            n2 = web.app.test_client(); n2.post("/who", data={"who": "N2"})
+            go = threading.Barrier(3)
+            def race(cl, n):
+                go.wait()
+                cl.post("/patient/P008/accept", data={"nurse": n, "next": f"/nurse/{n}"})
+            ts = [threading.Thread(target=race, args=a) for a in ((n1, "N1"), (n2, "N2"), (n3, "N3"))]
+            [t.start() for t in ts]; [t.join() for t in ts]
+            s_ = waiting.load(cfg)
+            check("Three nurses press Take on the same patient at the same moment: exactly one gets them",
+                  [st("P008")["status"], sum(not v["free"] for v in s_["nurses"].values())], ["with", 1])
+            waiting.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)
             who = lambda n: waiting.nurse_case(st(), n)[0]

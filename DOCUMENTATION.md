@@ -448,6 +448,17 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Nurse screen: every patient, Take button, live for several nurses
+- **What:**
+  - After "Who are you?", the nurse's screen lists **every patient who needs a nurse** (the same patients as "Who needs help"), most urgent first, each with **Take P007**. Patients someone is with go to the bottom: "N1 is with them". While a nurse is with a patient, Take is greyed out until they press Done.
+  - **Live:** nurse screens re-check every **2 seconds** (other pages stay at 5). `_live.html` reads the speed from `data-ms` on the page.
+  - **Two nurses can't take the same patient.** `waiting.accept()` runs under one lock (`waiting.LOCK`) and refuses if someone is already with the patient. The second nurse sees "Too late: N1 already took P007." If a screen is up to 2 seconds old, the button may still show, but the server says no.
+  - **Two computers:** `HOST=0.0.0.0 python run.py` lets laptops on the same Wi-Fi open it. The default is still localhost only. `threaded=True` handles several nurses at once.
+- **Why:** nurses wanted to choose the patient themselves and see the whole list, and two nurses on two computers must never both take one patient.
+- **Files:** `healthalerts/app.py` (`_everyone`, too-late message in `patient_accept`), `templates/nurse.html`, `templates/_live.html`, `static/style.css`, `run.py`, `evaluate.py`, `README.md`
+- **Tests:** nurses 71/71. New tests: the list shows all 6 patients with Take; the second nurse gets "Too late" and the first keeps the patient; the other screen shows "N1 is with them"; and **three nurses pressing Take at the same moment (three threads)** gives exactly one nurse the patient.
+- **Learn:** **never trust the screen, check on the server.** A page is always a little out of date, so the real decision happens at the moment of the click, inside a **lock**, which lets only one request change the saved state at a time. This is how a booking site stops two people buying the same seat. Live refresh is only for comfort; the lock is what makes it safe.
+
 ### 2026-12-29 · "Who are you?" page: nurses can't use each other's screens
 - **What:**
   - A new page, `/who`, with four big buttons: **N1, N2, N3, Lead nurse**. The choice is saved in a browser cookie (`me`) for 12 hours, one shift.

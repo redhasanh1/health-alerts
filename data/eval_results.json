@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 21:05",
+  "at": "2026-12-29 21:08",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 66,
-    "passed": 66,
+    "total": 71,
+    "passed": 71,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -989,6 +989,48 @@
         "name": "Assign on the nurse board goes back to the board",
         "expected": true,
         "got": true,
+        "ok": true
+      },
+      {
+        "name": "Nurse screen: lists every patient who needs a nurse, each with Take",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "Two nurses, same patient: the second one is told it's too late",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "Two nurses, same patient: the first nurse keeps the patient",
+        "expected": {
+          "status": "with",
+          "nurse": "N1"
+        },
+        "got": {
+          "status": "with",
+          "nurse": "N1"
+        },
+        "ok": true
+      },
+      {
+        "name": "The other nurse's screen now shows who has the patient",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "Three nurses press Take on the same patient at the same moment: exactly one gets them",
+        "expected": [
+          "with",
+          1
+        ],
+        "got": [
+          "with",
+          1
+        ],
         "ok": true
       },
       {

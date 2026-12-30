@@ -351,7 +351,22 @@ def nurse_screen(nurse):
         return redirect(url_for("nurses"))
     pid, _ = waiting.nurse_case(s, nurse)
     return render_template("nurse.html", nurse=nurse, me=s["nurses"][nurse], card=_card(out, s, pid) if pid else None,
-                           line=len(waiting.in_line(s, out)))
+                           line=len(waiting.in_line(s, out)), everyone=_everyone(out, s), flash=request.args.get("msg"))
+
+
+def _everyone(out, s):
+    """Every patient who needs a nurse, for the list on each nurse's screen: most urgent first,
+    patients someone is already with at the bottom. Same patients as "Who needs help"."""
+    sent, rows = _sent(), []
+    for p in out["patients"]:
+        if not p["alerts"]:
+            continue
+        c = _alert_card(p, out["cfg"], sent, s["cases"].get(p["id"], {}))
+        if c["status"] == "done" and not c["unsent"]:
+            continue
+        c["lines"] = waiting.plain_words(p, max(r.checkin.date for r in p["alerts"]))
+        rows.append(c)
+    return sorted(rows, key=lambda c: (c["status"] == "with", c["sort"]))
 
 
 @app.route("/nurses")
@@ -377,7 +392,12 @@ def patient_accept(pid):
         msg = f"{pid} assigned to {nurse}." if ok else f"Not assigned. {nurse or 'That nurse'} is busy, or someone is already helping {pid}."
         return redirect(url_for("nurses", msg=msg))
     if ok:
-        return redirect(url_for("nurse_screen", nurse=nurse))
+        return redirect(url_for("nurse_screen", nurse=nurse, msg=f"You took {pid}." if request.form.get("next") else None))
+    if request.form.get("next", "").startswith("/nurse/"):   # "Take" on a nurse's own list
+        c = waiting.load(rules.load_config())["cases"].get(pid) or {}
+        msg = (f"Too late: {c['nurse']} already took {pid}." if c.get("status") == "with" and c.get("nurse") != nurse
+               else "Finish your patient first: press Done, then take the next one.")
+        return redirect(url_for("nurse_screen", nurse=nurse, msg=msg))
     return redirect(url_for("patient", pid=pid, msg="Not accepted. That nurse is busy, or someone is already helping."))
 
 
