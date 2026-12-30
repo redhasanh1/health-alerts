@@ -593,6 +593,26 @@ def fool():
                            facts=[a.text for a in r.alerts], missing=r.missing)
 
 
+@app.route("/guide")
+def guide():
+    """The project guide. Its levels, results and test scores come from the tool, so they stay true.
+    Always the brief's ten patients, without check-ins added in a demo."""
+    cfg = rules.load_config()
+    people, checkins, _ = rules.load_data(extra=ROOT / "data" / "none.json")
+    ten = []
+    for pid in sorted(people)[:10]:
+        base, results = rules.evaluate_patient([c for c in checkins if c.patient == pid], cfg)
+        ten.append({"id": pid, "base": base, "hits": [(_day(r.checkin.date), " and ".join("emergency words" if a.kind == "emergency" else a.kind
+                                                      for a in r.alerts)) for r in results if r.alerted]})
+    ids = {p["id"] for p in ten}
+    path = ROOT / "data" / "eval_results.json"
+    res = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    summary = next((c["text"] for c in (res or {}).get("ai", {}).get("cases", []) if c["key"] == "P005 2026-12-05"), "")
+    return render_template("guide.html", cfg=cfg, ten=ten, res=res, summary=summary,
+                           n_checkins=sum(c.patient in ids for c in checkins),
+                           n_alerts=sum(len(p["hits"]) for p in ten), n_people=sum(bool(p["hits"]) for p in ten))
+
+
 @app.route("/quality")
 def quality():
     path = ROOT / "data" / "eval_results.json"

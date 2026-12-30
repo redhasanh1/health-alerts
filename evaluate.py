@@ -190,6 +190,12 @@ def nurse_tests() -> list[dict]:
     check("Friendly names: the email says Patient 3 and Nurse 1, and its link still works",
           [mail["Subject"].startswith("Patient 3: "), "for Nurse 1" in mail["Subject"], "/nurse/N1" in mail.get_body().get_content()], [True, True, True])
 
+    # The project guide
+    page = web.app.test_client().get("/guide").get_data(as_text=True)
+    import re
+    ids = set(re.findall(r'<section id="(\w+)"', page))
+    check("Project guide: every link in the index leads to a section", set(re.findall(r'<a href="#(\w+)"', page)) == ids and len(ids), 16)
+
     real, real_monitor, real_sent = waiting.STATE, monitor.STATE, web.SENT
     with tempfile.TemporaryDirectory() as tmp:
         waiting.STATE = Path(tmp) / "nurses.json"
@@ -367,7 +373,7 @@ def nurse_tests() -> list[dict]:
 
 def main():
     load = rules.load_data
-    rules.load_data = lambda: load(extra=rules.ROOT / "data" / "none.json")  # not check-ins added in a demo
+    rules.load_data = lambda **_: load(extra=rules.ROOT / "data" / "none.json")  # not check-ins added in a demo
     cfg = rules.load_config()
     out = rules.run_all(cfg)
     cases = []

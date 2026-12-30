@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Project guide with an index, at `/guide`
+- **What:** one page with the whole project: workflow, rules, AI, nurses, design, tests, what's done and what's left. Green = done, red = still to do, white = how it works. The index on the left follows you as you scroll.
+- **Stays true:** the alert levels, ten-patient results and test scores come from the tool. The text and the red list are typed by hand in `templates/guide.html`: when you finish a red item, move it to section 14. `design-plan.html` is the older plan, kept for history.
+- **Files:** `templates/guide.html`, `healthalerts/app.py` (`guide()`), `evaluate.py`, `README.md`
+
 ### 2026-12-29 · Clean run of the four video steps, against the brief and its rules
 - **The run:** reset, test inbox emptied, extra patients off, then each video step as a judge would see it.
   1. **Loading:** "Show the working" shows 69 check-ins loaded, the 2 blank answers left out (not counted as 0) and Patient 8's missed day. ✓
