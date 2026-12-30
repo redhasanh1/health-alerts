@@ -448,6 +448,18 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Sending alerts moved to the Patient side; nurses only receive them
+- **What:**
+  - The "Email the nurses" button is gone from the nurse dashboard. A lead nurse who isn't signed in as a nurse sees a small link instead: "8 check-ins not played yet → Patient side".
+  - "Try a check-in" is renamed **Patient side**. At the top: **Play the sample check-ins**. It explains that we have no live patients, so this pretends the data file's check-ins just arrived.
+  - Pressing Play sends the alerts **one at a time, most urgent first**, in the same order as `_email()` (`_to_play()` in `app.py`). Each row shows the patient, the date and what set it off, then the AI summary typing out, then "Emailed to Nurse 1". It uses the same `/send` + `X-Typing` reply as "Write summary and send", and `static/typing.js` runs both.
+  - When everything is sent, the page says so and has **Reset the demo and play again**. Reset now returns to the page it was pressed on.
+  - The tests now use their own empty sent log (`web.SENT` points to a temporary file), so they no longer depend on what was sent in the running app.
+- **Why:** the patient's check-in is what makes the tool send an email; a nurse only receives it. A send button on the nurse's screen told the wrong story. We still need to show sending working (the brief's main output), so it lives with the other "pretend to be a patient" tools.
+- **Files:** `healthalerts/app.py`, `static/typing.js`, `templates/add.html`, `index.html`, `base.html`, `static/style.css`, `evaluate.py`, `README.md`, `VIDEO_AND_NOTE.md`
+- **Tests:** nurses 86/86 (new: a nurse's dashboard has no send button; Play lists all 8 sample alerts, the emergency first, and each patient's first alert before their later ones).
+- **Learn:** put a control **on the side of the story where the action happens**. The event is "a patient checked in", so the demo control belongs to the patient side, and the nurse side only shows the result.
+
 ### 2026-12-29 · The "You" box tells a nurse what to do next
 - **What:** the box at the top of a nurse's dashboard now answers "what should I do now?":
   - **Free:** "Your next patient: Patient 21", with the level (Emergency), the reasons, how long they've waited, and a **Take** button. A patient emailed to this nurse comes first ("Emailed to you"); otherwise it's the most urgent patient waiting (`_next_for()` in `app.py`, using the same order as the cards).

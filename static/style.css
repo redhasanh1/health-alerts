@@ -154,3 +154,14 @@ h1 code{font-size:14px}
 .you{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.you h2{margin:0 0 4px}
 .you-l{margin:0;font-size:15px;color:var(--muted)}.you-p{font-size:30px;font-weight:800;color:#073b3a;line-height:1.1}
 .you-why{margin:0;font-size:15px}.you form{margin-top:6px}.you .btn.go{margin:0}.you-h{margin:auto 0 0}
+
+/* Patient side: "Play the sample check-ins" shows each alert being emailed, one at a time */
+.play{border:2px solid #0b7a75;margin:0 0 18px}.play h2{margin:0 0 6px}.play>p{max-width:760px}
+.plays{list-style:none;padding:0;margin:14px 0 6px;display:grid;gap:8px}
+.plays li{border-left:5px solid #c9d6d5;padding:8px 14px;background:#f6faf9;border-radius:8px}
+.plays li.now{border-color:#0b7a75;background:#e8f4f2}.plays li.sent{border-color:#2e7d4f}.plays li.failed{border-color:#a12a2a}
+.plays li b{font-size:17px;color:#073b3a}.pl-out:empty{display:none}.pl-out{margin-top:4px}
+.pl-done b{color:var(--green);font-size:20px}
+main>h3{font-size:18px;color:#073b3a;margin:18px 0 10px}
+a.act.wait-play{flex-direction:column;align-items:center;justify-content:center;min-width:158px;background:#fff;border:2px dashed #0b7a75;border-radius:16px;padding:18px;color:#073b3a;font-weight:600;text-align:center}
+a.act.wait-play b{font-size:40px;line-height:1}a.act.wait-play span{margin-top:6px;color:#0b7a75}a.act.wait-play:hover{text-decoration:none;background:#f1f8f7}

@@ -190,10 +190,11 @@ def nurse_tests() -> list[dict]:
     check("Friendly names: the email says Patient 3 and Nurse 1, and its link still works",
           [mail["Subject"].startswith("Patient 3: "), "for Nurse 1" in mail["Subject"], "/nurse/N1" in mail.get_body().get_content()], [True, True, True])
 
-    real, real_monitor = waiting.STATE, monitor.STATE
+    real, real_monitor, real_sent = waiting.STATE, monitor.STATE, web.SENT
     with tempfile.TemporaryDirectory() as tmp:
         waiting.STATE = Path(tmp) / "nurses.json"
         monitor.STATE = Path(tmp) / "monitor.json"
+        web.SENT = Path(tmp) / "sent.json"   # the tests never see or change the real sent log
         try:
             t = 1e6
             check("Pretend monitor: a steady patient is never called worse in 2,000 readings",
@@ -256,6 +257,12 @@ def nurse_tests() -> list[dict]:
             team_box = screen.split('class="panel team')[1].split("</div>")[0]
             check("Dashboard for a nurse: the top box shows only that nurse, not the other two",
                   ["Nurse 1" in team_box, "Nurse 2" in team_box, "Nurse 3" in team_box], [True, False, False])
+            check("Dashboard for a nurse: no button to send emails (nurses receive alerts, they don't send them)",
+                  'action="/send"' in screen, False)
+            side = n1.get("/add").get_data(as_text=True)
+            keys = [x.split('"')[0] for x in side.split('data-key="')[1:]]
+            check("Patient side: Play lists all 8 sample alerts, the emergency first, each patient's first alert before later ones",
+                  [len(keys), keys[0], keys.index("P003|2026-12-05") < keys.index("P003|2026-12-06")], [8, "P010|2026-12-02", True])
             check("Dashboard for a nurse: the You box names the next patient (the emergency first) with Take",
                   ["Your next patient" in team_box, "Take Patient 10" in team_box], [True, True])
             check("Dashboard for a nurse: every patient who needs a nurse has a Take button",
@@ -332,7 +339,7 @@ def nurse_tests() -> list[dict]:
             waiting.save(st_old)
             check("No switch: a nurse saved as Occupied with no patient is free again", waiting.busy(st(), "N3"), False)
         finally:
-            waiting.STATE, monitor.STATE = real, real_monitor
+            waiting.STATE, monitor.STATE, web.SENT = real, real_monitor, real_sent
     return cases
 
 

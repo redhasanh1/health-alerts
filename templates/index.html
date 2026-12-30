@@ -18,8 +18,7 @@
 {% else %}<p class="you-l">Nobody is waiting for a nurse.</p>{% endif %}
 <p class="small muted you-h">You've helped {{ me_helped }} patient{{ 's' if me_helped != 1 }} today.</p></div>
 {% else %}<div class="panel team"><h2>Nurses</h2><div class="nn">{% for n in team %}<a href="{{ url_for('nurse_screen', nurse=n.id) }}"><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></a>{% endfor %}</div></div>{% endif %}
-{% if unsent %}<form class="act" method="post" action="{{ url_for('send_all') }}"><button class="btn big"><b>{{ unsent }}</b>alert{{ 's' if unsent != 1 }} ready<span>Email the nurses</span></button></form>
-{% elif need %}<div class="act sent"><b aria-hidden="true">&#10003;</b>Nurses emailed</div>{% endif %}</section>
+{% if not me_nurse and unsent %}<a class="act wait-play" href="{{ url_for('add') }}#play"><b>{{ unsent }}</b>check-in{{ 's' if unsent != 1 }} not played yet<span>Patient side &rarr;</span></a>{% endif %}</section>
 
 {% if read %}<h2 class="part">Check these too <span>They wrote something worrying or skipped a question.</span></h2>
 {% for x in read %}<a class="panel wq rd {{ 'rw' if x.urgent }}" href="{{ url_for('patient', pid=x.id) }}"><b class="num" aria-hidden="true">{{ '!' if x.urgent else '?' }}</b><strong>{{ x.id }}</strong><span><b>{{ 'Could be an emergency. Check now.' if x.urgent else 'Ask them.' }}</b><br>{{ x.text }} {{ x.day }}.</span>{% if x.status == 'with' %}<span>{{ x.nurse }} is helping</span>{% else %}<span class="go2">Accept</span>{% endif %}</a>{% endfor %}

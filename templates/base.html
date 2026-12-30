@@ -6,7 +6,7 @@
 {% else %}<nav>
 <a href="{{ url_for('index') }}" class="{{ 'on' if ep in ('index','patient') }}">Who needs help</a>
 {% if ME and ME != LEAD_ID %}<a href="{{ url_for('nurse_screen', nurse=ME) }}">My screen</a>{% else %}<a href="{{ url_for('nurses') }}" class="{{ 'on' if ep=='nurses' }}">Who is free</a>{% endif %}
-<a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">Try a check-in</a>
+<a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">Patient side</a>
 <a href="{{ MAILPIT_UI }}" target="_blank">Emails</a>
 <details class="more"><summary class="{{ 'on' if ep in ('working','levels','quality','fool') }}">More</summary><div>
 <a href="{{ url_for('working') }}">Show the working</a>

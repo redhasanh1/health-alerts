@@ -332,6 +332,23 @@ def _email(out, only=None):
     return n, errors
 
 
+def _to_play(out):
+    """The sample check-ins whose alert hasn't been emailed yet, in the order the tool emails them:
+    the first alert of each patient, most urgent patient first, then their later alerts."""
+    sent, todo = _sent(), []
+    for p in out["patients"]:
+        rs = [r for r in p["alerts"] if _key(p["id"], r.checkin.date) not in sent]
+        if rs:
+            todo.append((waiting.describe(p, [r.checkin.date for r in rs], out["cfg"])["sort"], p, rs))
+    todo.sort(key=lambda x: x[0])
+    jobs = [(p, rs[0]) for _, p, rs in todo] + [(p, r) for _, p, rs in todo for r in rs[1:]]
+    return [{"key": _key(p["id"], r.checkin.date), "id": p["id"], "date": r.checkin.date,
+             "what": " and ".join(LABEL_ALERT.get(a.kind, a.kind) for a in r.alerts)} for p, r in jobs]
+
+
+LABEL_ALERT = {"emergency": "emergency words", "pain": "pain up", "mood": "mood down", "sleep": "short sleep"}
+
+
 def _mail_message(n, errors):
     msg = f"Sent {n} alert email(s) to the test inbox."
     if errors:
@@ -463,7 +480,8 @@ def reset():
     monitor.clear()
     if SENT.exists():
         SENT.unlink()
-    return redirect(url_for("index", msg="Reset: added check-ins, the sent log, the nurses and the pretend monitor were cleared."))
+    msg = "Reset: added check-ins, the sent log, the nurses and the pretend monitor were cleared."
+    return redirect(_back(url_for("index")) + "?msg=" + msg.replace(" ", "+"))
 
 
 @app.route("/more", methods=["POST"])
@@ -507,7 +525,7 @@ def add():
         {"label": "Says \u201cI\u2019m dying\u201d", "patient": "P002", "date": "2026-12-08",
          "mood": "3", "pain": "", "sleep": "6.5", "symptoms": "I think I\u2019m dying"},
     ]
-    return render_template("add.html", more_on=rules.more_on(), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
+    return render_template("add.html", more_on=rules.more_on(), play=_to_play(out), flash=request.args.get("msg"), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
                            presets=presets, entry=entry, problems=problems), 400 if problems else 200
 
 

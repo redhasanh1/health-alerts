@@ -1,12 +1,24 @@
 {% extends "base.html" %}{% block body %}
-<h1>Try a check-in</h1><p class="sub">Pretend to be a patient and see what the tool does.</p>
+<h1>Patient side</h1><p class="sub">Pretend to be the patients. When a check-in sets off an alert, the tool emails one nurse by itself.</p>
+{% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
+<section class="panel play" id="play"><h2>Play the sample check-ins</h2>
+<p>We have no live patients, only the made-up check-ins in the data file. This pretends they just arrived. Each one that sets off an alert is checked by the rules, summed up by AI, checked again, and <b>emailed to one free nurse</b> (or the lead nurse if everyone is busy). Most urgent first.</p>
+{% if play %}<form class="player" method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="next" value="{{ url_for('add') }}">
+<button class="btn go">Play {{ play|length }} check-in{{ 's' if play|length != 1 }} that set off an alert</button></form>
+<ol class="plays">{% for j in play %}<li data-key="{{ j.key }}"><b>{{ j.id }}</b> <span class="muted">{{ j.date }} &middot; {{ j.what }}</span><div class="pl-out"></div></li>{% endfor %}</ol>
+<p class="small muted">Then open <a href="{{ MAILPIT_UI }}" target="_blank">Emails</a> to see them arrive, or a nurse's dashboard to see who got which patient.</p>
+{% else %}<p class="pl-done"><b aria-hidden="true">&#10003;</b> Every sample alert has been emailed. <a href="{{ MAILPIT_UI }}" target="_blank">See the emails</a>.</p>
+<form method="post" action="{{ url_for('reset') }}"><input type="hidden" name="next" value="{{ url_for('add') }}"><button class="btn ghost">Reset the demo and play again</button>
+<span class="small muted">Clears the sent log, the nurses' patients and added check-ins. The test inbox keeps old emails.</span></form>{% endif %}
+</section>
+<h2 class="part">Or add one check-in yourself</h2>
 <form class="panel more" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
 <p class="small muted">{{ '30 patients: the 10 from the brief plus 20 more we made up (Patient 11 to 30).' if more_on else "Only the brief's 10 sample patients. Turn on for a busier ward: 20 more made-up patients with emergencies, missed days, and a patient who went quiet." }}</p></div>
 <input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 20 more patients' }}</button></form>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
-<h2 class="part">1. Pick an example</h2>
+<h3>1. Pick an example</h3>
 <div class="tiles">{% for x in presets %}<button class="panel" type="button" onclick='fill({{ x|tojson }})'><b class="num">{{ loop.index }}</b>{{ x.label }}</button>{% endfor %}</div>
-<h2 class="part">2. Or fill it in yourself</h2>
+<h3>2. Or fill it in yourself</h3>
 <form method="post" class="panel ask"><div class="two">
 <div><label for="patient">Patient</label><select name="patient" id="patient">{% for p in patients %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select></div>
 <div><label for="date">Date</label><input name="date" id="date" type="date" value="2026-12-08" required></div>
