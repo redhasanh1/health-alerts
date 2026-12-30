@@ -448,6 +448,23 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Nurse board simplified: Assign button, no Available/Occupied switch
+- **What:**
+  - **No switch.** A nurse is **busy only while helping a patient** and free again after **Done**. `waiting.load()` now works out "free" from the cases every time, so a nurse saved as "Occupied" by the old switch can't get stuck.
+  - **Assign.** Every patient on the nurse board's waiting list has an **Assign** picker listing each nurse ("N1: free", "N2: busy with P008" greyed out, "N3: free, asked to see P003"). It reuses `waiting.accept()`. If that nurse had been asked to see someone else, that patient goes back in line.
+  - **Give to someone else.** "I can't take this" became this button (`waiting.pass_on()`). The patient goes to the next free nurse, never back to the one who passed (`passed` list in the case). That nurse stays free for the next patient. `_fill()` now skips a patient nobody can take instead of stopping the whole line.
+  - **Routes:** `/nurse/<n>/status` (the switch) was replaced by `/nurse/<n>/done` and `/nurse/<n>/pass`. The board's Assign uses `/patient/<id>/accept` with `next=/nurses`.
+  - **Merge:** the team's fix that locked the switch while with a patient was merged in. Its intent ("only Done finishes a patient") is kept, and its tests were converted to the new buttons.
+- **Why:** the switch didn't say what it did, three different buttons changed the same hidden state, and there was no way to assign a waiting patient. A nurse should understand every button at a glance.
+- **Files:** `healthalerts/waiting.py`, `healthalerts/app.py`, `templates/nurses.html`, `nurse.html`, `patient.html`, `static/style.css`, `evaluate.py`, `README.md`
+- **Tests:** nurses 60/60 (new: assign, busy refusal, give-to-someone-else never returns to the same nurse, old "Occupied" state cleared, old switch address gone).
+- **Learn:** **derive state, don't store it twice.** "Busy" was a stored flag that could disagree with who the nurse was actually helping. Working it out from the cases means it can never be wrong. Also: a button label should say what happens ("Done with P008", "Assign"), not a state you have to interpret ("Available / Occupied").
+
+### 2026-12-29 · Fixed: the Occupied switch finished the patient by accident
+- **What:** while a nurse is with a patient, the switch is locked on "Occupied". Only **Done** finishes the patient. With no patient, the switch works as before.
+- **Files:** `healthalerts/app.py`, `templates/nurse.html`, `nurses.html`, `patient.html`, `static/style.css`, `evaluate.py`
+- **Learn:** one button should do one thing.
+
 ### 2026-12-29 · Accept button on every patient who needs someone
 - **What:** the patient page has "Accept this patient" with a button for each nurse. It works before the emails are sent, and for "Please read these" patients. A busy nurse, or a patient someone is already helping, can't be picked. If the nurse had been asked to see someone else, that patient goes to the next free nurse.
 - **Why:** the only button was on the nurse's own screen, and possible emergencies had none.

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 20:58",
+  "at": "2026-12-29 20:59",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 56,
-    "passed": 56,
+    "total": 60,
+    "passed": 60,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -905,6 +905,42 @@
           "status": "offered",
           "nurse": "N3"
         },
+        "ok": true
+      },
+      {
+        "name": "\"Give to someone else\" does not finish a patient the nurse is with",
+        "expected": {
+          "status": "with",
+          "nurse": "N1"
+        },
+        "got": {
+          "status": "with",
+          "nurse": "N1"
+        },
+        "ok": true
+      },
+      {
+        "name": "The old switch address is gone",
+        "expected": 404,
+        "got": 404,
+        "ok": true
+      },
+      {
+        "name": "Only the Done button finishes the patient, and the nurse is free again",
+        "expected": [
+          "done",
+          true
+        ],
+        "got": [
+          "done",
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Assign on the nurse board goes back to the board",
+        "expected": true,
+        "got": true,
         "ok": true
       },
       {

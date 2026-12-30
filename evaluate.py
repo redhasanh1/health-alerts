@@ -192,6 +192,17 @@ def nurse_tests() -> list[dict]:
             check("A nurse can pick a \"please read\" patient instead", [waiting.accept(out, "N2", "C"), st("C")], [True, {"status": "with", "nurse": "N2"}])
             check("The patient that nurse was asked to see goes to the next free nurse", st("A"), {"status": "offered", "nurse": "N3"})
             waiting.clear()
+            page = web.app.test_client()
+            page.post("/patient/P010/accept", data={"nurse": "N1"})
+            page.post("/nurse/N1/pass")
+            check("\"Give to someone else\" does not finish a patient the nurse is with", st("P010"), {"status": "with", "nurse": "N1"})
+            check("The old switch address is gone", page.post("/nurse/N1/status", data={"free": "1"}).status_code, 404)
+            page.post("/nurse/N1/done")
+            check("Only the Done button finishes the patient, and the nurse is free again",
+                  [st("P010")["status"], waiting.load(cfg)["nurses"]["N1"]["free"]], ["done", True])
+            check("Assign on the nurse board goes back to the board",
+                  page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"}).headers["Location"].split("?")[0].endswith("/nurses"), True)
+            waiting.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)
             who = lambda n: waiting.nurse_case(st(), n)[0]
