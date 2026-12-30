@@ -458,6 +458,34 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Why:** a number with no label means nothing to someone new.
 - **Files:** all page templates, `static/style.css`, `healthalerts/app.py`
 
+### 2026-12-29 · Pull conflict fixed (GitHub Desktop: "Unable to pull when changes are present")
+- **What:** local, uncommitted edits to `DOCUMENTATION.md` and `data/eval_results.json` clashed with 3 new team commits. Kept the team's `eval_results.json` (their fresh AI run, 8/8 first try), put the local change-log entries aside with `git stash`, pulled, then merged both sets of entries by hand.
+- **Files:** `DOCUMENTATION.md`
+- **Learn:** git won't pull over uncommitted changes to the same files. Fix it by committing or stashing first, then pulling. If both sides edited the same lines, git marks a conflict with marker lines, and you keep the parts you want and delete the markers.
+
+### 2026-12-29 · AI turned on and checked end to end
+- **What:**
+  - Added the Anthropic API key to `.env`. It's git-ignored and the file is readable only by you (`chmod 600`).
+  - Cleared the old template summaries (`data/summary_cache.json`) and the inbox, restarted the app and sent all alerts again.
+  - Reran `python evaluate.py` with AI on.
+- **Result:**
+  - **8 of 8 emails** have real AI summaries ("Written by AI, passed all checks") and the disclaimer.
+  - Test set: rules 21/21, checker 15/15, nurses 32/32, **checker attack caught 748/748**, AI first try 8/8.
+- **Why:** the emails said "AI summary unavailable… plain template used" because there was no key. Quality of AI use is 25% of the score.
+- **Files:** `.env` (local only, never committed). The new test results were replaced by the team's identical fresh run (see the entry above)
+- **Learn:**
+  - The app reads `.env` once at start (`load_dotenv()` in `run.py`), so it must be **restarted** after adding a key.
+  - When the AI was off, template summaries were cached, so the cache had to be cleared to get fresh AI summaries.
+  - Never commit keys. `.gitignore` keeps `.env` out of git.
+
+### 2026-12-29 · Test inbox running (fixed "Could not reach the test inbox")
+- **What:** "Send all alerts" failed with `[Errno 61]` (connection refused) because Mailpit wasn't running. Started it in Docker:
+  `docker run -d --name mailpit --restart unless-stopped -p 8025:8025 -p 1025:1025 axllent/mailpit`.
+  Then sent all alerts: **8 emails arrived** in the inbox at http://localhost:8025.
+- **Why:** step 4 of the video needs the alert emails in a test inbox.
+- **Files:** none (local setup only).
+- **Learn:** `Errno 61` means nothing is listening on that port: the app tried SMTP on `127.0.0.1:1025` and no server answered. Mailpit opens **1025** (SMTP, where the app sends) and **8025** (the web inbox you look at). `--restart unless-stopped` brings it back after a reboot, as long as Docker is running. To start it by hand later: `docker start mailpit`.
+
 ### 2026-12-29 · Clearer tab names
 - **What:** "Patients" is now "Who needs help", "New check-in" is now "Test a check-in", and the header says "For the care team".
 - **Why:** the old names made it look like patients use this tool. They don't. Only the care team does, and it has no login because the brief says sign-in can be skipped.
