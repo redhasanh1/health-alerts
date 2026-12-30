@@ -778,10 +778,11 @@ def guide():
                     + f" = {len(lows)} low in a row, " + ("ALERT" if any(a.kind == "sleep" for a in r.alerts) else "no alert")}
     path = ROOT / "data" / "eval_results.json"
     res = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    summary = next((c["text"] for c in (res or {}).get("ai", {}).get("cases", []) if c["key"] == "P005 2026-12-05"), "")
     # The team page shows only on a computer that has this private file. It is never pushed: no names in the entry.
     private = ROOT / "data" / "team.json"
     team = json.loads(private.read_text(encoding="utf-8")) if private.exists() else []
-    return render_template("guide.html", cfg=cfg, ten=ten, res=res, team=team, eg=eg,
+    return render_template("guide.html", cfg=cfg, ten=ten, res=res, team=team, summary=summary, eg=eg,
                            n_checkins=sum(c.patient in ids for c in checkins),
                            n_alerts=sum(len(p["hits"]) for p in ten), n_people=sum(bool(p["hits"]) for p in ten))
 

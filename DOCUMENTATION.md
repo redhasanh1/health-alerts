@@ -470,8 +470,8 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Tests:** nurses 100/100. New: the rules box is shown; all 69 sample check-ins are in the grid; after Reset nothing needs a nurse; a later check-in can't jump ahead; a normal check-in isn't emailed; Patient 3's Dec 5 check-in (pain 6, usual 2) is emailed; Send all sends a whole day. Checked live too: Patient 10's Dec 1 check-in said "Normal", their Dec 2 check-in ("Fainted…") was emailed to Nurse 1 as URGENT.
 - **Learn:** the alert answer for each check-in can be worked out ahead of time from the whole file, because a check-in's result depends only on the first 3 check-ins and the one before it. So the grid can say "this one will alert" before you click it, and clicking proves it.
 
-### 2026-12-29 · Project guide rebuilt: six short pages
-- **What:** the long page is now Overview, Workflow, Architecture, Logic and maths, Results, and Technology, shown one at a time. Each idea has a plain sentence with the formula or file beside it. Repeats are gone.
+### 2026-12-29 · Project guide rebuilt: seven short pages
+- **What:** the long page is now Overview, Workflow, Architecture, Logic and maths, AI and checker, Results, and Technology, shown one at a time. Each idea has a plain sentence with the formula or file beside it. Repeats are gone.
 - **Private page:** a computer with `data/team.json` (git-ignored) also shows a Team page. Never push that file: the brief says to leave names out of everything.
 - **Files:** `templates/guide.html`, `healthalerts/app.py`, `.gitignore`, `evaluate.py`
 
