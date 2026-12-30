@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Fixed: the Occupied switch finished the patient by accident
+- **What:** while a nurse is with a patient, the switch is locked on "Occupied". Only **Done** finishes the patient. With no patient, the switch works as before.
+- **Files:** `healthalerts/app.py`, `templates/nurse.html`, `nurses.html`, `patient.html`, `static/style.css`, `evaluate.py`
+- **Learn:** one button should do one thing.
+
 ### 2026-12-29 · Accept button on every patient who needs someone
 - **What:** the patient page has "Accept this patient" with a button for each nurse. It works before the emails are sent, and for "Please read these" patients. A busy nurse, or a patient someone is already helping, can't be picked. If the nurse had been asked to see someone else, that patient goes to the next free nurse.
 - **Why:** the only button was on the nurse's own screen, and possible emergencies had none.

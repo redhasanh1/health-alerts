@@ -343,7 +343,11 @@ def nurse_take(nurse):
 
 @app.route("/nurse/<nurse>/status", methods=["POST"])
 def nurse_status(nurse):
-    waiting.set_free(rules.run_all(), nurse, request.form.get("free") == "1")
+    out = rules.run_all()
+    _, case = waiting.nurse_case(waiting.load(out["cfg"]), nurse)
+    # While a nurse is with a patient the switch does nothing. Only the Done button finishes a patient.
+    if not (case and case["status"] == "with") or request.form.get("done") == "1":
+        waiting.set_free(out, nurse, request.form.get("free") == "1")
     return redirect(url_for("nurses") if request.form.get("back") == "nurses" else url_for("nurse_screen", nurse=nurse))
 
 

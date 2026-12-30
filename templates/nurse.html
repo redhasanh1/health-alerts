@@ -2,14 +2,14 @@
 <div class="one" id="live">
 <div class="one-top"><b>{{ nurse }}</b>
 <form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="{{ 0 if me.free else 1 }}">
-<button class="tg" role="switch" aria-checked="{{ 'true' if me.free else 'false' }}" aria-label="{{ nurse }} available"><span>{{ 'Available' if me.free else 'Occupied' }}</span><i></i></button></form></div>
+<button class="tg" role="switch" aria-checked="{{ 'true' if me.free else 'false' }}" aria-label="{{ nurse }} available"{% if card and card.status == 'with' %} disabled title="Press Done when you have finished with {{ card.id }}"{% endif %}><span>{{ 'Available' if me.free else 'Occupied' }}</span><i></i></button></form></div>
 {% if card %}<div class="one-card t{{ card.level }} {{ 'urgent-card' if card.emergency }}">
 <p class="one-label">{% if card.status == 'with' %}You're with{% else %}Next{% endif %}{% if card.emergency %} <span class="em-tag">Emergency words</span>{% endif %}</p>
 <p class="one-id">{{ card.id }}</p>
 {{ pic.gauges(card) }}{% for x in card.ask %}<p class="one-line">{{ x }}</p>{% endfor %}
 {% if card.monitor != 'steady' %}<p class="one-mon">Pretend monitor: {{ card.monitor }}</p>{% endif %}
 {% if card.status == 'with' %}
-<form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="1"><button class="btn go">Done</button></form>
+<form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="1"><input type="hidden" name="done" value="1"><button class="btn go">Done</button></form>
 {% else %}
 <form method="post" action="{{ url_for('nurse_take', nurse=nurse) }}"><input type="hidden" name="patient" value="{{ card.id }}"><button class="btn go">I'm handling this</button></form>
 <form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="0"><button class="quiet">I can't take this</button></form>
