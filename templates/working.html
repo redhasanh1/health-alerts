@@ -1,15 +1,10 @@
 {% extends "base.html" %}{% block body %}
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
 <h1>How it was worked out</h1>
-<p class="sub">Every step, from the check-ins to the emails. <b>Rules decide who gets an alert</b> (from the data file's Alerts tab). <b>AI writes what changed</b>, and code checks every summary before it is emailed.</p>
+<p class="sub">Rules decide who gets an alert. AI writes what changed. Code checks it.</p>
 <div class="steps"><a href="#load"><b>1</b>Load check-ins</a><a href="#patients"><b>2</b>Usual level and what changed</a><a href="#patients"><b>3</b>Who gets an alert</a><a href="#alerts"><b>4</b>Alert emails</a><a href="#watch"><b>+</b>Slow changes the rules miss</a></div>
 {% set alerted = out.patients|selectattr('alerts')|list %}
-<div class="grid g4">
-<div class="card kpi"><div class="n">{{ out.patients|length }}</div><div class="l">patients</div></div>
-<div class="card kpi"><div class="n">{{ out.n_checkins }}</div><div class="l">check-ins loaded</div></div>
-<div class="card kpi"><div class="n" style="color:var(--red)">{{ out.n_alerts }}</div><div class="l">alert emails (one per check-in that sets off an alert)</div></div>
-<div class="card kpi"><div class="n">{{ alerted|length }} / {{ out.patients|length }}</div><div class="l">patients with an alert</div></div>
-</div>
+<div class="panel scores">{% set gaps = out.patients|map(attribute='missed_days')|map('length')|sum %}{% for n, t in ((out.n_checkins, 'check-ins loaded'), (out.problems|length, 'blank answers left out'), (gaps, 'missed check-ins skipped'), (alerted|length, 'patients with an alert'), (out.n_alerts, 'alert emails')) %}<div class="score"><b class="bigc">{{ n }}</b><p>{{ t }}</p></div>{% endfor %}</div>
 
 <div class="card" id="load"><h2>1. Check-ins loaded</h2>
 <div class="row small"><span class="mono">data/sample_data.xlsx</span><span class="muted">tabs: Read first, Patients, Check-ins, Alerts</span>
@@ -19,6 +14,16 @@
 <div><b class="small">Blank answers (left out, not counted as 0)</b><ul class="small">{% for x in out.problems %}<li>{{ x }}</li>{% endfor %}</ul></div>
 <div><b class="small">Missed check-ins (skipped)</b><ul class="small">{% for p in out.patients|sort(attribute='id') if p.missed_days %}<li>{{ p.id }}: no row for {{ p.missed_days|join(', ') }}</li>{% else %}<li>None</li>{% endfor %}</ul></div>
 </div></div>
+
+<div class="card" id="patients"><h2>2 and 3. All patients: usual level, biggest change, alert or not</h2>
+<p class="small muted" style="margin-top:-4px">Usual level = average of the first {{ out.cfg.baseline_checkins }} check-ins. Alert levels: pain +{{ fmt(out.cfg.pain_up) }}, mood -{{ fmt(out.cfg.mood_down) }}, sleep -{{ fmt(out.cfg.sleep_down) }} h for {{ out.cfg.sleep_in_a_row }} check-ins in a row, emergency words: {{ out.cfg.emergency_words|join(', ') }}.</p>
+<table><tr><th>Patient</th><th>Usual mood</th><th>Usual pain</th><th>Usual sleep</th><th>Biggest change after day 3</th><th>Result</th></tr>
+{% for p in out.patients|sort(attribute='id') %}<tr class="{{ 'hl' if p.alerts }}">
+<td><a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a> <span class="small muted">{{ p.about }}</span></td>
+<td>{{ fmt(p.baseline.mood) }}</td><td>{{ fmt(p.baseline.pain) }}</td><td>{{ fmt(p.baseline.sleep) }} h</td>
+<td class="small">pain {{ '%+.1f'|format(p.peak.pain) if p.peak.pain is not none else '-' }}, mood {{ '%+.1f'|format(p.peak.mood) if p.peak.mood is not none else '-' }}, sleep {{ '%+.1f'|format(p.peak.sleep) if p.peak.sleep is not none else '-' }} h</td>
+<td>{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date[5:] }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}
+{% else %}<span class="chip c-ok">No alert</span>{% endif %}{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }}</span>{% endfor %}</td></tr>{% endfor %}</table></div>
 
 <div class="card" id="alerts"><div class="row" style="justify-content:space-between"><h2 style="margin:0">4. Alerts, most urgent first</h2>
 <div class="row"><form method="post" action="{{ url_for('send_all') }}"><button class="btn">Send all alerts to test inbox</button></form>
@@ -33,16 +38,6 @@
 <span class="chip {{ 'c-ai' if x.sent.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[x.sent.source] }}</span> <span class="muted">emailed {{ x.sent.at }}{% if x.sent.to %} to {{ 'the lead nurse' if x.sent.to == 'lead' else x.sent.to }}{% endif %}</span>
 {% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ x.p.id }}|{{ r.checkin.date }}"><button class="btn small ghost">Write summary and send</button></form>{% endif %}</td></tr>
 {% else %}<tr><td colspan="5">No alerts.</td></tr>{% endfor %}</table></div>
-
-<div class="card" id="patients"><h2>2 and 3. All patients: usual level, biggest change, alert or not</h2>
-<p class="small muted" style="margin-top:-4px">Usual level = average of the first {{ out.cfg.baseline_checkins }} check-ins. Alert levels: pain +{{ fmt(out.cfg.pain_up) }}, mood -{{ fmt(out.cfg.mood_down) }}, sleep -{{ fmt(out.cfg.sleep_down) }} h for {{ out.cfg.sleep_in_a_row }} check-ins in a row, emergency words: {{ out.cfg.emergency_words|join(', ') }}.</p>
-<table><tr><th>Patient</th><th>Usual mood</th><th>Usual pain</th><th>Usual sleep</th><th>Biggest change after day 3</th><th>Result</th></tr>
-{% for p in out.patients|sort(attribute='id') %}<tr class="{{ 'hl' if p.alerts }}">
-<td><a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a> <span class="small muted">{{ p.about }}</span></td>
-<td>{{ fmt(p.baseline.mood) }}</td><td>{{ fmt(p.baseline.pain) }}</td><td>{{ fmt(p.baseline.sleep) }} h</td>
-<td class="small">pain {{ '%+.1f'|format(p.peak.pain) if p.peak.pain is not none else '-' }}, mood {{ '%+.1f'|format(p.peak.mood) if p.peak.mood is not none else '-' }}, sleep {{ '%+.1f'|format(p.peak.sleep) if p.peak.sleep is not none else '-' }} h</td>
-<td>{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date[5:] }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}
-{% else %}<span class="chip c-ok">No alert</span>{% endif %}{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }}</span>{% endfor %}</td></tr>{% endfor %}</table></div>
 
 {% for p in out.patients if p.blind %}{% if loop.first %}<div class="card note" id="blind"><h2>Blind spots: rules that can't work for a patient</h2>{% endif %}
 {% for b in p.blind %}<p><a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a> can never get a {{ b.metric }} alert, however bad it gets. Usual {{ b.metric }} is {{ fmt(b.usual) }}, so an alert needs {{ fmt(b.needs) }}, but the scale ends at {{ b.end }}.</p>{% endfor %}

@@ -448,6 +448,12 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Every tab uses circles and fewer words
+- **What:** Nurses, the nurse screen, New check-in, Test alert levels, AI quality, the patient page and "How it was worked out" now match the first page. Mood and pain are picked by tapping a circle, and "No answer" is its own choice. Alert levels are sliders. Long tables are closed until you open them. Nothing was removed.
+- **Not required by the brief:** the patient's side. It is on the brief's "What you can skip" list. New check-in is there to show the tricky cases.
+- **Files:** `templates/_gauge.html` (shared pictures), the other templates, `static/style.css`, `healthalerts/app.py`
+- **Learn:** draw a picture once and share it, so every page explains itself the same way.
+
 ### 2026-12-29 · Built: calm dashboard with less to read
 - **What:** the first page is now one ring (how many patients need a nurse), the nurses as circles, one button and one card per patient, most urgent first. Every card uses the same picture: a round gauge that starts at the patient's usual, with a black mark at the top for the alert line. Reasons and summaries are on the patient's page. This also builds the "on the line" idea. Colour only means how urgent: red for emergency words, amber for more than one alert, blue for one. Each colour also has a label.
 - **The old tables moved** to `/working` ("How it was worked out", under More). Nothing was removed. Reset demo is at the bottom of that page.

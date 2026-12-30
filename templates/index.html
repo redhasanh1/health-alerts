@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
 <div id="live">
 <section class="top"><div class="panel ov">
@@ -12,12 +12,7 @@
 
 <div class="pcards">{% for c in need %}<a class="pc t{{ c.level }}" href="{{ url_for('patient', pid=c.id) }}">
 <div class="pc-top"><h2>{{ c.id }}</h2><span class="lv">{{ 'Emergency' if c.level == 1 else 'More than 1 alert' if c.level == 2 else '1 alert' }}</span></div>
-<div class="gs">{% if c.quotes %}<div class="g"><span class="bang" aria-hidden="true">!</span><p class="say">&ldquo;{{ c.quotes[0] }}&rdquo;</p></div>{% endif %}
-{% for b in c.bars %}<div class="g"><svg viewBox="0 0 128 118" role="img" aria-label="{{ LABELS[b.metric] }} {{ b.value }}, usually {{ b.usual }}, {{ b.past }}"><title>{{ LABELS[b.metric] }} {{ b.value }}, usually {{ b.usual }}, {{ b.past }}</title>
-<g fill="none" stroke-width="13"><path d="M27.2 100.8A52 52 0 1 1 100.8 100.8" stroke="var(--tint)"/><path d="M27.2 100.8A52 52 0 1 1 100.8 100.8" pathLength="100" stroke="var(--tone)" stroke-dasharray="{{ b.width }} 200"/></g>
-<path d="M64 2V25" stroke="#fff" stroke-width="8"/><path d="M64 2V25" stroke="#12302f" stroke-width="4"/>
-<text x="64" y="77" text-anchor="middle" class="gn">{{ b.value|replace(' h', '') }}</text>{% if b.metric == 'sleep' %}<text x="64" y="95" text-anchor="middle" class="gu">hours</text>{% endif %}</svg>
-<p><b>{{ LABELS[b.metric] }}</b><br>usual {{ b.usual }}, {{ b.day }}</p></div>{% endfor %}</div>
+{{ pic.gauges(c) }}
 <p class="st">{% if c.status == 'with' %}<b class="nc busy">{{ c.nurse }}</b>Helping{% elif c.status == 'offered' %}<b class="nc">{{ c.nurse }}</b>Asked{% elif c.status == 'waiting' %}<b class="nc wait" aria-hidden="true">{{ '!' if c.overdue else '…' }}</b>{{ 'Waiting too long' if c.overdue else 'Waiting' }}{% else %}<b class="nc wait" aria-hidden="true">&ndash;</b>Not sent{% endif %}</p></a>{% endfor %}</div>
 {% if need %}<p class="keyline"><i></i>alert line</p>{% endif %}
 

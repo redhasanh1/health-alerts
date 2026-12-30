@@ -1,19 +1,21 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
 <a href="{{ url_for('index') }}" class="small">&larr; Back to patients</a>
 <h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
-<p class="sub">{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}{% else %}<span class="chip c-ok">No alert this week</span>{% endif %}
-{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }} {{ w.from[5:] }} to {{ w.to[5:] }}</span>{% endfor %}</p>
+{% if card %}{% set last = p.alerts[-1] %}{% set ls = sent.get(key(p.id, last.checkin.date)) %}<div class="panel ph t{{ card.level }}">{{ pic.gauges(card) }}
+<div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else 'More than 1 alert' if card.level == 2 else '1 alert' }}</span>
+{% if ls %}<p>{{ ls.summary }}</p><span class="small muted">{{ SOURCE_LABEL[ls.source] }}</span>
+{% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ p.id }}|{{ last.checkin.date }}"><button class="btn">Write summary and send</button></form>{% endif %}</div></div>
+{% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'No alert this week.' }}</p></div>{% endif %}
 <div class="grid g3">{% for m in METRICS %}<div class="card"><h2>{{ LABELS[m] }} <span class="muted small" style="font-weight:400">usual {{ fmt(p.baseline[m]) }}{{ ' h' if m=='sleep' }}{% if p.baseline[m~'_n'] < cfg.baseline_checkins %} (from {{ p.baseline[m~'_n'] }} answers, 1 blank){% endif %}</span></h2>
 {{ chart(p, m, cfg)|safe }}</div>{% endfor %}</div>
-<div class="legend small" style="margin:-6px 0 14px"><span><i style="background:#f2f5fa;height:10px"></i>first 3 check-ins = usual level</span><span><i style="border-top:2px dashed #6b7785"></i>usual</span><span><i style="border-top:2px dotted #e57373"></i>alert level</span><span><i style="background:#c62828;height:8px;width:8px;border-radius:50%"></i>check-in that set off this alert</span></div>
-{% for b in p.blind %}<div class="card note"><b>Blind spot:</b> the {{ b.metric }} rule can never work for {{ p.id }}. Usual {{ b.metric }} is {{ fmt(b.usual) }}, so an alert needs {{ fmt(b.needs) }}, but the scale ends at {{ b.end }}. Please read this patient's check-ins yourself.</div>{% endfor %}
+<div class="legend small" style="margin:-6px 0 14px"><span><i style="background:#cfd9e6;height:10px"></i>first 3 check-ins = usual level</span><span><i style="border-top:2px dashed #6b7785"></i>usual</span><span><i style="border-top:2px dotted #e57373"></i>alert level</span><span><i style="background:#c62828;height:8px;width:8px;border-radius:50%"></i>check-in that set off this alert</span></div>
 <!--tool--><div class="card" id="monitor" data-url="{{ url_for('monitor_json', pid=p.id) }}"><h2>Monitor <span class="sim">{{ monitor.label }}</span></h2>
 <p class="way" id="way" aria-live="polite">{{ monitor.direction|capitalize }}</p>
 <div class="grid g4" id="vitals">{% for v in monitor.vitals %}<div><div class="small">{{ v.name }}</div><b class="vnum">{{ v.now }}</b> <span class="small muted">{{ v.unit ~ ', ' if v.unit }}usual {{ v.usual }}</span><svg viewBox="0 0 160 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"></svg></div>{% endfor %}</div>
 <form method="post" action="{{ url_for('monitor_mode', pid=p.id) }}" class="row" style="margin-top:14px"><span class="small muted">Demo:</span>
 {% for m, t in (('away','Move away from usual'),('steady','Hold steady'),('back','Move back to usual')) %}<button class="btn small {{ 'ghost' if monitor.mode != m }}" name="mode" value="{{ m }}">{{ t }}</button>{% endfor %}</form>
-<p class="small muted" style="margin-bottom:0">A new made-up reading every 2 seconds, compared only with this patient's own usual. It never sends an alert. It only helps order the waiting list.</p></div>
+<p class="small muted" style="margin-bottom:0">Never sends an alert. Only helps order the waiting list.</p></div>
 <script>{
 const box=document.getElementById('monitor');
 const draw=d=>{document.getElementById('way').textContent=d.direction[0].toUpperCase()+d.direction.slice(1);
@@ -22,8 +24,7 @@ el.querySelector('.vnum').textContent=v.now;
 el.querySelector('svg').innerHTML=`<line x1="0" x2="160" y1="${y(v.usual)}" y2="${y(v.usual)}" stroke="#6b7785" stroke-dasharray="4 3"/><polyline fill="none" stroke="#0b7a75" stroke-width="2" points="${h.map((n,j)=>(j*160/(h.length-1)).toFixed(1)+','+y(n)).join(' ')}"/>`})};
 const tick=async()=>{if(document.hidden)return;try{const r=await fetch(box.dataset.url);if(r.ok)draw(await r.json())}catch(e){}};
 tick();setInterval(tick,2000)}</script><!--/tool-->
-<div class="card"><h2>The week, compared with the usual level</h2>
-<table><tr><th>#</th><th>Date</th><th>Mood</th><th>Pain</th><th>Sleep</th><th>Symptoms (patient's words)</th><th>Result</th></tr>
+<details class="hide" {{ "open" if flash }}><summary>Every check-in this week</summary><table><tr><th>#</th><th>Date</th><th>Mood</th><th>Pain</th><th>Sleep</th><th>Symptoms (patient's words)</th><th>Result</th></tr>
 {% for r in p.results %}{% set c = r.checkin %}<tr class="{{ 'base' if r.is_baseline }} {{ 'hl' if r.alerted }}" {% if loop.last %}id="latest"{% endif %}>
 <td>{{ r.index }}</td><td class="small">{{ c.date }}{% if c.source=='added' %} <span class="chip c-watch">added</span>{% endif %}</td>
 {% for m in METRICS %}<td>{{ fmt(c.value(m)) }}{{ ' h' if m=='sleep' and c.value(m) is not none }}{% if m in r.changes %} <span class="small muted">({{ '%+.1f'|format(r.changes[m]) }})</span>{% endif %}</td>{% endfor %}
@@ -32,5 +33,5 @@ tick();setInterval(tick,2000)}</script><!--/tool-->
 {% for a in r.alerts %}<div><span class="chip c-{{ a.kind }}">{{ a.kind|capitalize }}</span> {{ a.text }}</div>{% endfor %}
 {% if r.alerted %}{% set s = sent.get(key(p.id, c.date)) %}{% if s %}<div class="summary" style="font-size:13px;margin-top:6px"><b>Emailed summary:</b> {{ s.summary }}</div><span class="chip {{ 'c-ai' if s.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[s.source] }}</span>
 {% else %}<form method="post" action="{{ url_for('send_all') }}" style="margin-top:6px"><input type="hidden" name="only" value="{{ p.id }}|{{ c.date }}"><button class="btn small">Write summary and send</button></form>{% endif %}{% endif %}
-{% if not r.is_baseline and not r.alerted %}<span class="muted">no alert</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% if not r.is_baseline and not r.alerted %}<span class="muted">no alert</span>{% endif %}</td></tr>{% endfor %}</table></details>
 {% endblock %}

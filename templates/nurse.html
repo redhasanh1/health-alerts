@@ -1,12 +1,12 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 <div class="one" id="live">
 <div class="one-top"><b>{{ nurse }}</b>
 <form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="{{ 0 if me.free else 1 }}">
 <button class="tg" role="switch" aria-checked="{{ 'true' if me.free else 'false' }}" aria-label="{{ nurse }} available"><span>{{ 'Available' if me.free else 'Occupied' }}</span><i></i></button></form></div>
-{% if card %}<div class="one-card {{ 'urgent-card' if card.emergency }}">
+{% if card %}<div class="one-card t{{ card.level }} {{ 'urgent-card' if card.emergency }}">
 <p class="one-label">{% if card.status == 'with' %}You're with{% else %}Next{% endif %}{% if card.emergency %} <span class="em-tag">Emergency words</span>{% endif %}</p>
 <p class="one-id">{{ card.id }}</p>
-{% for x in card.lines %}<p class="one-line">{{ x }}</p>{% endfor %}
+{{ pic.gauges(card) }}
 {% if card.monitor != 'steady' %}<p class="one-mon">Pretend monitor: {{ card.monitor }}</p>{% endif %}
 {% if card.status == 'with' %}
 <form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="1"><button class="btn go">Done</button></form>

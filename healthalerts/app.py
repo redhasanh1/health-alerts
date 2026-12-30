@@ -51,9 +51,9 @@ def chart(p, m, cfg):
     out = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{m} by day">']
     for v in range(lo, hi + 1, 1 if hi - lo <= 5 else 2):
         out.append(f'<line x1="{L}" x2="{W-R}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="#eef0f3"/>'
-                   f'<text x="{L-6}" y="{y(v)+4:.1f}" font-size="10" text-anchor="end" fill="#8a94a0">{v}</text>')
+                   f'<text x="{L-6}" y="{y(v)+4:.1f}" font-size="12" text-anchor="end" fill="#8a94a0">{v}</text>')
     for i, d in enumerate(dates):
-        out.append(f'<text x="{x(i):.1f}" y="{H-8}" font-size="10" text-anchor="middle" fill="#8a94a0">{int(d[-2:])}</text>')
+        out.append(f'<text x="{x(i):.1f}" y="{H-8}" font-size="12" text-anchor="middle" fill="#8a94a0">{int(d[-2:])}</text>')
     out.append(f'<rect x="{L}" y="{T}" width="{x(2)-L:.1f}" height="{H-T-B}" fill="#f2f5fa"/>')
     if u is not None:
         lim = u + cfg["pain_up"] if m == "pain" else u - cfg["mood_down"] if m == "mood" else u - cfg["sleep_down"]
@@ -71,7 +71,7 @@ def chart(p, m, cfg):
                 out.append(_poly(pts, COLORS[m]))
             pts = []
             label = "missed" if not c else "blank"
-            out.append(f'<text x="{x(i):.1f}" y="{T+10}" font-size="9" text-anchor="middle" fill="#9aa3ad">{label}</text>')
+            out.append(f'<text x="{x(i):.1f}" y="{T+10}" font-size="11" text-anchor="middle" fill="#9aa3ad">{label}</text>')
             continue
         pts.append((x(i), y(v)))
     if pts:
@@ -130,6 +130,21 @@ def _notes(p, cfg):
     return out
 
 
+def _pictures(p, rs, cfg):
+    """The gauges and quotes for some of a patient's alerts: the newest alert of each kind."""
+    latest = {a.kind: (a, r.checkin.date) for r in rs for a in r.alerts if a.kind != "emergency"}
+    return {"bars": [_bar(p, a, cfg, d) for a, d in latest.values()],
+            "quotes": list(dict.fromkeys(r.checkin.symptoms for r in rs if any(a.kind == "emergency" for a in r.alerts)))}
+
+
+def _alert_card(p, cfg, sent, case):
+    keys = [_key(p["id"], r.checkin.date) for r in p["alerts"]]
+    c = waiting.describe(p, [r.checkin.date for r in p["alerts"]], cfg, case.get("since"))
+    c.update(_pictures(p, p["alerts"], cfg), status=case.get("status"), nurse=case.get("nurse"),
+             unsent=sum(k not in sent for k in keys))
+    return c
+
+
 @app.route("/")
 def index():
     """The calm page: who needs a nurse, most urgent first. The tables are on /working."""
@@ -143,13 +158,7 @@ def index():
             calm.append({"id": p["id"], "notes": _notes(p, cfg)})
             continue
         case = cases.get(p["id"], {})
-        keys = [_key(p["id"], r.checkin.date) for r in p["alerts"]]
-        c = waiting.describe(p, [r.checkin.date for r in p["alerts"]], cfg, case.get("since"))
-        latest = {a.kind: (a, r.checkin.date) for r in p["alerts"] for a in r.alerts if a.kind != "emergency"}
-        c.update(status=case.get("status"), nurse=case.get("nurse"), unsent=sum(k not in sent for k in keys),
-                 sent=[sent[k] for k in keys if k in sent], bars=[_bar(p, a, cfg, d) for a, d in latest.values()],
-                 quotes=list(dict.fromkeys(r.checkin.symptoms for r in p["alerts"]
-                                           if any(a.kind == "emergency" for a in r.alerts))))
+        c = _alert_card(p, cfg, sent, case)
         (helped if c["status"] == "done" and not c["unsent"] else need).append(c)
     need.sort(key=lambda c: (c["status"] == "with", c["sort"]))  # patients who have a nurse go last
     calm.sort(key=lambda c: (not c["notes"], c["id"]))
@@ -190,7 +199,8 @@ def patient(pid):
         return redirect(url_for("index"))
     sent = _sent()
     return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
-                           monitor=monitor.look(pid))
+                           monitor=monitor.look(pid), notes=_notes(p, out["cfg"]),
+                           card=_alert_card(p, out["cfg"], sent, waiting.load(out["cfg"])["cases"].get(pid, {})) if p["alerts"] else None)
 
 
 def _email(out, only=None):
@@ -254,6 +264,7 @@ def _card(out, s, pid, now=None):
                                 and any(a.kind == "emergency" for a in r.alerts)), None)
     d["date"] = d["emergency_date"] or max(c["dates"])   # an emergency always stays on top
     d["lines"] = waiting.plain_words(p, d["date"])
+    d.update(_pictures(p, [r for r in p["alerts"] if r.checkin.date == d["date"]], out["cfg"]))
     d["status"], d["nurse"] = c["status"], c["nurse"]
     d["monitor"] = monitor.way(pid)
     return d
@@ -321,13 +332,13 @@ def add():
             k = _key(entry["patient"], entry["date"])
             hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
             msg = _mail_message(*_email(new, k)) if hit else "Saved. No alert, so no email."
-            return redirect(url_for("patient", pid=entry["patient"], msg=msg) + "#latest")
+            return redirect(url_for("patient", pid=entry["patient"], msg=msg))
     presets = [
-        {"label": "Emergency words, missing pain answer", "patient": "P001", "date": "2026-12-08",
+        {"label": "Emergency words, no pain answer", "patient": "P001", "date": "2026-12-08",
          "mood": "4", "pain": "", "sleep": "7", "symptoms": "Chest pain when climbing stairs"},
-        {"label": "Negated phrase (still alerts, flagged for the nurse)", "patient": "P002",
+        {"label": "\u201cNo chest pain\u201d still alerts, to be safe", "patient": "P002",
          "date": "2026-12-08", "mood": "5", "pain": "2", "sleep": "7.5", "symptoms": "No chest pain today, feeling good"},
-        {"label": "Pain jump, curly apostrophe in text", "patient": "P006", "date": "2026-12-08",
+        {"label": "Emergency words, curly apostrophe", "patient": "P006", "date": "2026-12-08",
          "mood": "2", "pain": "10", "sleep": "6", "symptoms": "Can\u2019t breathe properly when the pain spikes"},
     ]
     return render_template("add.html", patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
