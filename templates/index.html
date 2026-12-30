@@ -11,7 +11,10 @@
 {% if unsent %}<form class="act" method="post" action="{{ url_for('send_all') }}"><button class="btn big"><b>{{ unsent }}</b>email{{ 's' if unsent != 1 }} to send<span>Send alerts</span></button></form>
 {% elif need %}<div class="act sent"><b aria-hidden="true">&#10003;</b>All emails sent</div>{% endif %}</section>
 
-{% if need %}<h2 class="part">Patients who need a nurse <span>Most urgent first. The black mark <i class="mark"></i> on a circle is the alert line.</span></h2>
+{% if read %}<h2 class="part">Please read these <span>Worrying words or a skipped question. The official rules don't cover these.</span></h2>
+{% for x in read %}<a class="panel wq rd {{ 'rw' if x.words }}" href="{{ url_for('patient', pid=x.id) }}"><b class="num" aria-hidden="true">{{ '!' if x.words else '?' }}</b><strong>{{ x.id }}</strong><span>{{ x.text }}</span><span>{{ x.day }}</span></a>{% endfor %}
+
+{% endif %}{% if need %}<h2 class="part">Patients who need a nurse <span>Most urgent first. The black mark <i class="mark"></i> on a circle is the alert line.</span></h2>
 <div class="groups">{% for g in groups if g.cards %}{% set w = [g.cards|length, 3]|min %}<section class="grp" style="--c:var(--{{ g.key }});--w:{{ w }}"><h3><i></i>{{ g.name }} <span>{{ g.about }}</span></h3>
 <div class="pcards">{% for c in g.cards %}<a class="pc t{{ c.level }}" href="{{ url_for('patient', pid=c.id) }}">
 <div class="pc-top"><h2>{{ c.id }}</h2>{% if g.key == 'seen' %}<span class="lv">{{ 'Emergency words' if c.level == 1 else 'More than 1 alert' if c.level == 2 else '1 alert' }}</span>{% endif %}</div>

@@ -448,6 +448,12 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Built: "Please read these" for worrying words and skipped questions
+- **What:** a check-in like "I think I'm dying" with no pain answer sets off no official alert, because the given rules have only three phrases. The first page now shows it near the top for a nurse to read. A skipped question in the newest check-in is shown too.
+- **The alert rules did not change.** Still 8 emails for 6 patients, and these notes send no email.
+- **Files:** `healthalerts/rules.py` (`find_look_words`, `to_read`), `config.json` (`look_words`), `app.py`, `templates/index.html`, `evaluate.py`
+- **Learn:** a missing answer is not a zero. Say it is missing.
+
 ### 2026-12-29 · Fixed: emails kept using the template after a key was added
 - **What:** summaries written without a key were saved and reused, so the page said AI was on but emails still used the template. Now only AI summaries are saved. A test covers it. The tool also asks for up to four summaries at once, so sending is faster.
 - **Files:** `healthalerts/ai.py`, `app.py`, `evaluate.py`

@@ -40,6 +40,7 @@ DEFAULT_CONFIG = {
     "overdue_min": 120,
     "overdue_emergency_min": 10,
     "quiet_days": 2,
+    "look_words": ["heart attack", "stroke", "dying", "want to die", "kill myself", "suicidal", "overdose", "passed out", "collapsed", "unconscious", "not breathing", "can't breath", "trouble breathing", "hard to breathe", "short of breath", "chest hurts", "chest tightness", "bleeding a lot"],
 }
 
 
@@ -156,6 +157,28 @@ def _norm(text: str) -> str:
     t = re.sub("[\u2019\u2018\u02bc\u2032\u00b4`]", "'", text.lower())
     t = re.sub("[-\u2010\u2011]", " ", t)
     return re.sub(r"\s+", " ", t)
+
+
+def find_look_words(symptoms: str, words) -> list[str]:
+    """Worrying words that are NOT in the given rules. Whole words only, so "studying" is not "dying".
+    They never set off an alert or an email. The dashboard only asks a nurse to read the message."""
+    t = _norm(symptoms).replace("cannot", "can't").replace("can not", "can't").replace("cant ", "can't ")
+    return [w for w in words if re.search(rf"(?<!\w){re.escape(_norm(w))}(?!\w)", t)]
+
+
+def to_read(results, cfg: dict) -> list[dict]:
+    """Check-ins a nurse should read: worrying words on any day (also when only a number set off the alert),
+    or a question skipped in the newest check-in. Emergency alerts are left out: they already come first."""
+    out = []
+    for i, r in enumerate(results):
+        c = r.checkin
+        if any(a.kind == "emergency" for a in r.alerts):
+            continue
+        words = find_look_words(c.symptoms, cfg["look_words"])
+        skipped = [m for m in METRICS if c.value(m) is None] if i == len(results) - 1 and not r.alerted else []
+        if words or skipped:
+            out.append({"date": c.date, "words": words, "said": c.symptoms, "skipped": skipped})
+    return out
 
 
 NEGATIONS = ("no ", "not ", "without ", "denies ", "never ")
@@ -350,6 +373,7 @@ def run_all(cfg: dict | None = None):
             "urgency": urgency(results),
             "blind": blind_spots(base, cfg),
             "quiet": quiet_days(cs, newest),
+            "read": to_read(results, cfg),
             "missed_days": [d for d in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
                                         "2026-12-05", "2026-12-06", "2026-12-07") if d not in days],
         })

@@ -13,5 +13,6 @@
     "raise_after_min": 60,
     "overdue_min": 120,
     "overdue_emergency_min": 10,
-    "quiet_days": 2
+    "quiet_days": 2,
+    "look_words": ["heart attack", "stroke", "dying", "want to die", "kill myself", "suicidal", "overdose", "passed out", "collapsed", "unconscious", "not breathing", "can't breath", "trouble breathing", "hard to breathe", "short of breath", "chest hurts", "chest tightness", "bleeding a lot"]
 }

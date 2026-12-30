@@ -115,7 +115,7 @@ def _bar(p, a, cfg, date):
     moved = abs(a.value - usual)
     past = moved - level
     u = " h" if m == "sleep" else ""
-    return {"metric": m, "day": f"Dec {int(date[-2:])}" if date[5:7] == "12" else date, "value": rules.fmt(a.value) + u, "usual": rules.fmt(usual) + u,
+    return {"metric": m, "day": _day(date), "value": rules.fmt(a.value) + u, "usual": rules.fmt(usual) + u,
             "line": rules.fmt(usual + level if m == "pain" else usual - level) + u,
             "width": round(min(1.0, moved / level / 2) * 100),
             "past": "exactly on the line" if past < 0.05 else f"{rules.fmt(past)}{u} past the line"}
@@ -127,6 +127,21 @@ def _notes(p, cfg):
     out += [f"A {b['metric']} alert can never happen: usual {b['metric']} is already {rules.fmt(b['usual'])}." for b in p["blind"]]
     if p["quiet"] >= cfg["quiet_days"]:
         out.append(f"No check-in for {p['quiet']} days.")
+    out += [x["text"] for x in _to_read(p)]
+    return out
+
+
+def _day(date):
+    return f"Dec {int(date[-2:])}" if date[5:7] == "12" else date
+
+
+def _to_read(p):
+    """Plain words for check-ins with no alert that a nurse should still read."""
+    out = []
+    for x in p["read"]:
+        ask = f"{' and '.join(x['skipped']).capitalize()} not answered. Ask them." if x["skipped"] else ""
+        text = " ".join(t for t in (f"Wrote \u201c{x['said']}\u201d" + ("" if x["said"].endswith((".", "!", "?")) else ".") if x["words"] else "", ask) if t)
+        out.append({"id": p["id"], "day": _day(x["date"]), "words": bool(x["words"]), "text": text})
     return out
 
 
@@ -179,6 +194,7 @@ def index():
     team = [{"id": n, "busy": not v["free"] or cases.get(waiting.nurse_case(state, n)[0], {}).get("status") == "with"}
             for n, v in state["nurses"].items()]
     return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, groups=groups, total=total, team=team,
+                           read=sorted((x for p in out["patients"] for x in _to_read(p)), key=lambda x: (not x["words"], x["id"])),
                            unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"))
 
 
@@ -334,7 +350,10 @@ def add():
             new = rules.run_all()
             k = _key(entry["patient"], entry["date"])
             hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
-            msg = _mail_message(*_email(new, k)) if hit else "Saved. No alert, so no email."
+            look = any(x["date"] == entry["date"] for p in new["patients"] if p["id"] == entry["patient"] for x in p["read"])
+            msg = (_mail_message(*_email(new, k)) if hit else
+                   "Saved. No alert, so no email. A nurse is asked to read it on the first page." if look else
+                   "Saved. No alert, so no email.")
             return redirect(url_for("patient", pid=entry["patient"], msg=msg))
     presets = [
         {"label": "Emergency words, no pain answer", "patient": "P001", "date": "2026-12-08",
@@ -343,6 +362,8 @@ def add():
          "date": "2026-12-08", "mood": "5", "pain": "2", "sleep": "7.5", "symptoms": "No chest pain today, feeling good"},
         {"label": "Emergency words, curly apostrophe", "patient": "P006", "date": "2026-12-08",
          "mood": "2", "pain": "10", "sleep": "6", "symptoms": "Can\u2019t breathe properly when the pain spikes"},
+        {"label": "Worrying words that are not in the rules, no pain answer", "patient": "P002", "date": "2026-12-08",
+         "mood": "3", "pain": "", "sleep": "6.5", "symptoms": "I think I\u2019m dying"},
     ]
     return render_template("add.html", patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
                            presets=presets, entry=entry, problems=problems), 400 if problems else 200

@@ -122,6 +122,19 @@ def nurse_tests() -> list[dict]:
     check("An alert patient who went quiet goes first inside a step", order(q, {"A": 5, "B": 0}), ["B", "A"])
     check("Going quiet is shown as a reason", "Went quiet: no check-in for 2 days" in waiting.describe(out["patients"][0], ["2026-12-04"], cfg)["why"], True)
 
+    # Check-ins with no alert that a nurse should still read
+    def reads(*cs):
+        res = rules.evaluate_patient([*base(), *cs], cfg)[1]
+        return [(x["date"][-1], x["words"], x["skipped"]) for x in rules.to_read(res, cfg)], any(r.alerted for r in res)
+    check("\"I'm dying\" with no pain answer: shown to a nurse, no alert", reads(ci(4, pain=None, sym="I think I\u2019m dying")), ([("4", ["dying"], ["pain"])], False))
+    check("\"Heart attack\" stays on the list after a normal check-in", reads(ci(4, sym="Maybe a heart attack?"), ci(5)), ([("4", ["heart attack"], [])], False))
+    check("\"Studying\" is not \"dying\"", reads(ci(4, sym="Studying all day")), ([], False))
+    check("\"Cannot breath\", spelled wrong, is shown", reads(ci(4, sym="I cannot breath")), ([("4", ["can't breath"], [])], False))
+    check("Skipped question: only the newest check-in counts", reads(ci(4, pain=None), ci(5)), ([], False))
+    check("\"Chest pain\" with no pain answer is a real alert, not a note", reads(ci(4, pain=None, sym="chest pain")), ([], True))
+    check("\"Im dying\" with very low mood: the mood alert fires and the words are shown too", reads(ci(4, mood=1, pain=0, sleep=24, sym="im dying ")), ([("4", ["dying"], [])], True))
+    check("Nobody in the sample data needs this", [p["id"] for p in rules.run_all(cfg)["patients"] if p["read"]], [])
+
     # A template saved while there was no key must not be reused once there is one
     p = next(x for x in rules.run_all(cfg)["patients"] if x["id"] == "P007")
     f = facts_for(p, p["alerts"][0])
