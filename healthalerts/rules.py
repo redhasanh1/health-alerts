@@ -72,6 +72,7 @@ DEFAULT_CONFIG = {
     "sleep_down": 2.5,
     "sleep_in_a_row": 2,
     "baseline_checkins": 3,
+    "small_change": 0.66,   # yellow: a change at least this share of the way to an alert line (not an alert, no email)
     "emergency_words": ["chest pain", "can't breathe", "fainted"],
     "nurses": ["N1", "N2", "N3"],
     "raise_after_min": 60,
@@ -337,6 +338,31 @@ def evaluate_patient(cs: list[CheckIn], cfg: dict):
     return base, results
 
 
+def colour(r, base, cfg) -> tuple[str, list[str]]:
+    """Red, yellow or green for one check-in, with the reasons in plain words.
+    Red = the brief's rules set off an alert (emailed). Yellow = no alert, but a small change: at least
+    `small_change` of the way to an alert line, a blank answer, or worrying words (not emailed).
+    Green = clean: nothing past those lines."""
+    c = r.checkin
+    if r.alerted:
+        return "red", [a.text for a in r.alerts]
+    why = []
+    share = cfg.get("small_change", 0.66)
+    if not r.is_baseline:
+        for m, sign, line, unit in (("pain", 1, cfg["pain_up"], ""), ("mood", -1, cfg["mood_down"], ""),
+                                    ("sleep", -1, cfg["sleep_down"], " h")):
+            d = sign * r.changes.get(m, 0)
+            if d >= share * line - 1e-9:
+                more = f", {cfg['sleep_in_a_row']} in a row" if m == "sleep" else ""
+                why.append(f"{LABELS[m]} {fmt(c.value(m))}{unit}, {fmt(d)}{unit} {'above' if sign > 0 else 'below'} usual "
+                           f"{fmt(base[m])}{unit} (alert at {fmt(line)}{unit}{more})")
+    why += [f"{LABELS[m]} left blank" for m in r.missing]
+    words = find_look_words(c.symptoms, cfg["look_words"])
+    if words:
+        why.append(f"Worrying words: \u201c{c.symptoms}\u201d")
+    return ("yellow", why) if why else ("green", [])
+
+
 def watchlist(base, results, cfg) -> list[dict]:
     """Slow changes the rules miss: 2+ check-ins in a row at 2/3 of an alert level, no alert."""
     out = []
@@ -422,9 +448,12 @@ def run_all(cfg: dict | None = None):
             "blind": blind_spots(base, cfg),
             "quiet": quiet_days(cs, newest),
             "read": to_read(results, cfg),
+            "colours": {r.checkin.date: colour(r, base, cfg) for r in results},
             "missed_days": [d for d in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
                                         "2026-12-05", "2026-12-06", "2026-12-07") if d not in days and d <= newest],
         })
+    for p in report:
+        p["small"] = [d for d, (col, _) in p["colours"].items() if col == "yellow"]
     report.sort(key=lambda p: (-p["urgency"], p["id"]))
     return {"cfg": cfg, "patients": report, "problems": problems,
             "n_checkins": len(checkins), "n_alerts": sum(len(p["alerts"]) for p in report)}

@@ -203,6 +203,7 @@ def nurse_tests() -> list[dict]:
         waiting.STATE = Path(tmp) / "nurses.json"
         monitor.STATE = Path(tmp) / "monitor.json"
         web.SENT = Path(tmp) / "sent.json"   # the tests never see or change the real sent log
+        real_acks, web.ACKS = web.ACKS, Path(tmp) / "acks.json"
         try:
             t = 1e6
             check("Pretend monitor: a steady patient is never called worse in 2,000 readings",
@@ -284,7 +285,7 @@ def nurse_tests() -> list[dict]:
                   all(x in side for x in ("When is it an alert?", "3 or more points <b>above</b>", "2 or more points <b>below</b>",
                                           "2.5 or more hours", "&ldquo;chest pain&rdquo;")), True)
             check("Patient side: every sample check-in is in the grid, each with what the rules will say",
-                  [side.count('class="cell k-'), side.count('class="cell k-emergency'), "Sets usual level" in side], [69, 1, True])
+                  [side.count('class="cell k-'), side.count('class="cell k-emergency'), "sets usual level" in side], [69, 1, True])
             # One at a time: start empty, send check-ins by clicking them.
             emailed = []
             real_email = web._email
@@ -297,15 +298,33 @@ def nurse_tests() -> list[dict]:
                       ["0 of 69 sent" in empty, "0 of 10 patients need a nurse" in n1.get("/").get_data(as_text=True)], [True, True])
                 r = ps.post("/arrive", data={"key": "P003|2026-12-02"}, base_url="http://localhost:5051")
                 check("One at a time: a patient's later check-in can't jump ahead of the first ones", "earlier+check-ins+first" in r.headers["Location"], True)
-                for d in ("01", "02", "03", "04"):
+                for d in ("01", "02", "03"):
                     r = ps.post("/arrive", data={"key": f"P003|2026-12-{d}"}, base_url="http://localhost:5051")
-                check("One at a time: a normal check-in is saved, not emailed, and shows under New check-ins",
-                      ["Normal" in unquote_plus(r.headers["Location"]), emailed, "Patient 3" in n1.get("/").get_data(as_text=True)], [True, [], True])
+                check("Green: a clean check-in is saved, not emailed, and shows on the dashboard to acknowledge",
+                      ["Green: clean" in unquote_plus(r.headers["Location"]), list(emailed), "Acknowledge" in n1.get("/").get_data(as_text=True)], [True, [], True])
+                r = ps.post("/arrive", data={"key": "P003|2026-12-04"}, base_url="http://localhost:5051")
+                check("Yellow: pain 4, 2 above usual 2 (two thirds of the alert line 3) is a small change, not emailed",
+                      ["Yellow" in unquote_plus(r.headers["Location"]), list(emailed)], [True, []])
                 ps.post("/arrive", data={"key": "P003|2026-12-05"}, base_url="http://localhost:5051")
-                check("One at a time: the check-in that crosses the pain line (6, usual 2) is emailed", emailed, ["P003|2026-12-05"])
+                check("Red: the check-in that crosses the pain line (6, usual 2) is emailed", list(emailed), ["P003|2026-12-05"])
+                for d in ("01", "02", "03", "04"):
+                    ps.post("/arrive", data={"key": f"P004|2026-12-{d}"}, base_url="http://localhost:5051")
+                r = n1.post("/patient/P004/accept", data={"nurse": "N1", "next": "/"})
+                check("Red first: a nurse can't take a yellow patient while a red patient has no nurse",
+                      ["Red+first" in r.headers["Location"], st("P004")], [True, {"status": None, "nurse": None}])
+                n1.post("/patient/P003/accept", data={"nurse": "N1", "next": "/"})
+                r = n3.post("/patient/P004/accept", data={"nurse": "N3", "next": "/"})
+                check("Red first: once every red patient has a nurse, another nurse takes the yellow one",
+                      [st("P003"), st("P004")], [{"status": "with", "nurse": "N1"}, {"status": "with", "nurse": "N3"}])
+                r = n3.post("/patient/P003/accept", data={"nurse": "N3", "next": "/"})
+                check("Still one nurse per patient and one patient per nurse", st("P003"), {"status": "with", "nurse": "N1"})
+                home = n1.get("/").get_data(as_text=True)
+                n1.post("/ack", data={"key": ["P001|2026-12-01"]})
+                check("Green: Acknowledge records who saw it, no nurse is taken", [web._acks().get("P001|2026-12-01", {}).get("by"), "Red: alert" in home], ["N1", True])
+                waiting.clear()
                 day1 = [f"P0{i:02d}|2026-12-01" for i in range(1, 11) if i != 3]
                 r = ps.post("/arrive", data={"key": day1}, base_url="http://localhost:5051")
-                check("One at a time: Send all for a day sends every patient's next check-in", len(rules.arrived()), 5 + 9)
+                check("One at a time: Send all for a day sends every patient's next check-in", len(rules.arrived()), 5 + 4 + 8)
             finally:
                 web._email = real_email
                 rules.set_arrived(None)
@@ -338,7 +357,7 @@ def nurse_tests() -> list[dict]:
             n1.post("/patient/P010/accept", data={"nurse": "N1", "next": "/"}); n1.post("/nurse/N1/done", data={"next": "/"})
             home = n1.get("/").get_data(as_text=True)
             check("Done before the email: the patient moves to Already helped, not back under Emergency",
-                  [home.split("Already helped")[0].count("Take Patient 10"), "Already helped" in home], [0, True])
+                  [home.count("Take Patient 10"), "Patient 10</b><span>Helped" in home], [0, True])
             out_ = rules.run_all()
             check("Done before the email: sending the email later does not reopen the patient",
                   [waiting.assign_alert(out_, "P010", "2026-12-02"), st("P010")["status"]], ["N1", "done"])
@@ -402,6 +421,7 @@ def nurse_tests() -> list[dict]:
             check("No switch: a nurse saved as Occupied with no patient is free again", waiting.busy(st(), "N3"), False)
         finally:
             waiting.STATE, monitor.STATE, web.SENT = real, real_monitor, real_sent
+            web.ACKS = real_acks
     return cases
 
 

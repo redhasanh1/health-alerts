@@ -4,6 +4,7 @@
     "sleep_down": 2.5,
     "sleep_in_a_row": 2,
     "baseline_checkins": 3,
+    "small_change": 0.66,
     "emergency_words": [
         "chest pain",
         "can't breathe",

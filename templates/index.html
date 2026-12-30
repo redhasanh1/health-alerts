@@ -3,54 +3,75 @@
 <div id="live">
 <h2 class="part">Today</h2>
 <section class="top"><div class="panel ov">
-<svg class="donut" viewBox="0 0 180 180" role="img" aria-label="{{ todo|length }} of {{ total }} patients need a nurse"><g transform="rotate(-90 90 90)" fill="none" stroke-width="20">
+<svg class="donut" viewBox="0 0 180 180" role="img" aria-label="{{ need_n }} of {{ total }} patients need a nurse"><g transform="rotate(-90 90 90)" fill="none" stroke-width="20">
 {% for s in ring if s.n %}<circle cx="90" cy="90" r="76" pathLength="100" stroke="var(--{{ s.key }})" stroke-dasharray="{{ s.len }} {{ 100 - s.len }}" stroke-dashoffset="-{{ s.at }}"/>{% endfor %}</g>
-<text x="90" y="95" text-anchor="middle" class="dn">{{ todo|length }}</text><text x="90" y="119" text-anchor="middle" class="du">of {{ total }} patients</text></svg>
-<div><h1>{{ todo|length }} of {{ total }} patients {{ 'needs' if todo|length == 1 else 'need' }} a nurse</h1><ul class="keys">{% for s in ring if s.n %}<li><i style="background:var(--{{ s.key }})">{{ s.n }}</i>patient{{ 's' if s.n != 1 }}: <b>{{ s.name }}</b></li>{% endfor %}</ul></div></div>
+<text x="90" y="95" text-anchor="middle" class="dn">{{ need_n }}</text><text x="90" y="119" text-anchor="middle" class="du">of {{ total }} patients</text></svg>
+<div><h1>{{ need_n }} of {{ total }} patients {{ 'needs' if need_n == 1 else 'need' }} a nurse</h1><ul class="keys">{% for s in ring if s.n %}<li><i style="background:var(--{{ s.key }})">{{ s.n }}</i>patient{{ 's' if s.n != 1 }}: <b>{{ s.name }}</b></li>{% endfor %}</ul>
+{% if green %}<p class="small"><a href="#green"><b>{{ green|length }}</b> clean check-in{{ 's' if green|length != 1 }} to acknowledge</a></p>{% endif %}</div></div>
 {% if me_nurse %}<div class="panel team you"><h2>You: {{ ME }} &middot; {{ 'Busy' if me_busy else 'Free' }}</h2>
 {% if me_busy %}<p class="you-l">You're with</p><a class="you-p" href="{{ url_for('patient', pid=me_busy) }}">{{ me_busy }}</a>
 <form method="post" action="{{ url_for('nurse_done', nurse=ME) }}"><input type="hidden" name="next" value="/"><button class="btn go">Done with {{ me_busy }}</button></form>
 <p class="small muted">Press Done when you've finished. Then your next patient shows here.</p>
-{% elif me_next %}<p class="you-l">{{ 'Emailed to you' if me_next.status == 'offered' and me_next.nurse == ME else 'Your next patient' }}</p>
+{% elif me_next %}{% set yel = me_next.level is not defined %}<p class="you-l">{{ 'Emailed to you' if me_next.status == 'offered' and me_next.nurse == ME else 'Your next patient' }}</p>
 <a class="you-p" href="{{ url_for('patient', pid=me_next.id) }}">{{ me_next.id }}</a>
-<p class="you-why"><span class="pill t{{ me_next.level }}">{{ 'Emergency' if me_next.level == 1 else '2 or more alerts' if me_next.level == 2 else '1 alert' }}</span> {{ (me_next.why[1:] if me_next.level == 1 else me_next.why)|join(' · ') or me_next.why|join(' · ') }}{% if me_next.wait %} · waiting {{ me_next.wait }} min{% endif %}</p>
+<p class="you-why">{% if yel %}<span class="pill t3y">Yellow: small change</span> {{ me_next.why[0] }}{% else %}<span class="pill t1">Red: {{ 'emergency' if me_next.level == 1 else 'alert' }}</span> {{ (me_next.why[1:] if me_next.level == 1 else me_next.why)|join(' · ') or me_next.why|join(' · ') }}{% endif %}</p>
 <form method="post" action="{{ url_for('patient_accept', pid=me_next.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go">Take {{ me_next.id }}</button></form>
-{% else %}<p class="you-l">Nobody is waiting for a nurse.</p>{% endif %}
+{% else %}<p class="you-l">Nobody is waiting for a nurse.</p>{% if green %}<p class="small"><a href="#green">Acknowledge the clean check-ins</a></p>{% endif %}{% endif %}
 <p class="small muted you-h">You've helped {{ me_helped }} patient{{ 's' if me_helped != 1 }} today.</p></div>
 {% else %}<div class="panel team"><h2>Nurses</h2><div class="nn">{% for n in team %}<div><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></div>{% endfor %}</div></div>{% endif %}
 {% if not me_nurse and unsent %}<a class="act wait-play" href="{{ PATIENT_URL }}/#grid" target="_blank"><b>{{ unsent }}</b>alert{{ 's' if unsent != 1 }} not emailed yet<span>Patient side &rarr;</span></a>{% endif %}</section>
 
 <section class="row2">
-<div class="panel inbox"><h2>{{ 'Your alert emails' if inbox and inbox.mine else 'Alert emails' }} <span>from the test inbox (Mailpit)</span></h2>
+<div class="panel inbox"><h2>{{ 'Your alert emails' if inbox and inbox.mine else 'Alert emails' }} <span>red only, from the test inbox (Mailpit)</span></h2>
 {% if inbox is none %}<p class="muted">The test inbox isn't running, so emails can't be shown. Start Mailpit, then this updates by itself.</p>
-{% elif not inbox.list %}<p class="muted">No alert emails{{ ' for you' if inbox.mine }} yet. They arrive when a patient's check-in sets off an alert.</p>
+{% elif not inbox.list %}<p class="muted">No alert emails{{ ' for you' if inbox.mine }} yet. Only red (alert) check-ins are emailed.</p>
 {% else %}<ul>{% for m in inbox.list %}<li class="{{ 'urgent' if m.urgent }} {{ 'unread' if not m.read }}"><a href="{{ m.url }}" target="_blank"><span class="m-s">{{ m.subject }}</span><span class="m-t">{{ m.at }}</span></a></li>{% endfor %}</ul>
 <a class="small" href="{{ MAILPIT_UI }}" target="_blank">Open the test inbox &#8599;{% if inbox.total > inbox.list|length %} ({{ inbox.total }} emails){% endif %}</a>{% endif %}</div>
 <div class="panel newci"><h2>New check-ins <span>from the patient side</span></h2>
 {% if new %}<ul>{% for x in new[:6] %}<li><a href="{{ url_for('patient', pid=x.id) }}"><b>{{ x.id }}</b> <span class="muted">{{ x.date }}</span></a>
-{% if x.alert %}<span class="pill {{ 't1' if x.emergency else 't2' }}">Alert: {{ x.what }}</span><span class="muted small">{{ 'emailed to ' ~ x.to if x.to else 'not emailed yet' }}</span>
-{% elif x.look %}<span class="pill t3">No alert: worrying words, read it</span>{% else %}<span class="pill ok">Normal</span>{% endif %}</li>{% endfor %}</ul>
-{% else %}<p class="muted">None yet. When a patient sends a check-in on the <a href="{{ PATIENT_URL }}/" target="_blank">patient side</a>, it shows here: normal ones too, and alerts are also emailed.</p>{% endif %}</div>
+{% if x.colour == 'red' %}<span class="pill t1">Red: {{ x.what }}</span><span class="muted small">{{ 'emailed to ' ~ x.to if x.to else 'not emailed yet' }}</span>
+{% elif x.colour == 'yellow' %}<span class="pill t3y">Yellow: small change</span><span class="muted small">no email</span>{% else %}<span class="pill ok">Green: clean</span>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">None yet. When a patient sends a check-in on the <a href="{{ PATIENT_URL }}/" target="_blank">patient side</a>, it shows here.</p>{% endif %}</div>
 </section>
 
-{% if read %}<h2 class="part">Check these too <span>They wrote something worrying or skipped a question.</span></h2>
-{% for x in read %}<a class="panel wq rd {{ 'rw' if x.urgent }}" href="{{ url_for('patient', pid=x.id) }}"><b class="num" aria-hidden="true">{{ '!' if x.urgent else '?' }}</b><strong>{{ x.id }}</strong><span><b>{{ 'Could be an emergency. Check now.' if x.urgent else 'Ask them.' }}</b><br>{{ x.text }} {{ x.day }}.</span>{% if x.status == 'with' %}<span>{{ x.nurse }} is helping</span>{% else %}<span class="go2">Accept</span>{% endif %}</a>{% endfor %}
+<h2 class="part">Needs a nurse <span>Red first. Yellow when every red patient has a nurse. Green: just acknowledge.</span></h2>
 
-{% endif %}<h2 class="part">Needs a nurse</h2>
-<div class="groups">{% for g in groups if g.cards or g.key != 'seen' %}<section class="grp{{ ' empty' if not g.cards }}" style="--c:var(--{{ g.key }})"><h3><i></i>{{ g.name }} <span>{{ g.about }}</span></h3>
-{% if not g.cards %}<p class="grp-none">{{ {'em': 'No emergency right now. A check-in with emergency words (chest pain, can\'t breathe, fainted) lands here first and is emailed as URGENT.',
- 'many': 'Nobody with 2 or more alerts.', 'single': 'Nobody with 1 alert. A check-in past an alert level (pain, mood or sleep) lands here and is emailed to a nurse.'}.get(g.key, 'Nobody here.') }}</p>{% endif %}
-<div class="pcards">{% for c in g.cards %}<div class="pc t{{ c.level }}">
-<a class="pc-link" href="{{ url_for('patient', pid=c.id) }}"><div class="pc-top"><h2>{{ c.id }}</h2>{% if g.key == 'seen' %}<span class="lv">{{ 'Emergency' if c.level == 1 else '2 or more alerts' if c.level == 2 else '1 alert' }}</span>{% endif %}</div>
+<section class="tier t-red" id="red"><h3><i></i>Red: alert <span>The brief's rules set off an alert. Emailed to a nurse. Take these first.</span><b class="tn">{{ red|length }}</b></h3>
+{% if red %}<div class="pcards">{% for c in red %}<div class="pc t{{ c.level }}">
+<a class="pc-link" href="{{ url_for('patient', pid=c.id) }}"><div class="pc-top"><h2>{{ c.id }}</h2><span class="lv">{{ 'Emergency' if c.level == 1 else '2 or more alerts' if c.level == 2 else '1 alert' }}</span></div>
 {{ pic.gauges(c) }}
 <p class="pc-why">{{ c.why|join(' · ') }}</p></a>
-<div class="st"><span class="stw {{ 'with' if c.status == 'with' else 'late' if c.overdue else '' }}">{% if c.status == 'with' %}{{ 'You are helping' if c.nurse == ME else c.nurse ~ ' is helping' }}{% elif c.status == 'offered' %}Emailed to {{ 'you' if c.nurse == ME else c.nurse }}{% elif c.status == 'waiting' %}{{ 'Waiting too long' if c.overdue else 'Waiting' }} &middot; {{ c.wait }} min{% else %}Not emailed yet{% endif %}</span>
-{% if c.status != 'with' %}{% if me_nurse and not me_busy %}<form method="post" action="{{ url_for('patient_accept', pid=c.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go2">Take {{ c.id }}</button></form>
+<p class="pc-mail">{% if c.mail %}<a href="{{ c.mail.url }}" target="_blank">&#9993; {{ 'URGENT email' if c.mail.urgent else 'Alert email' }} to {{ c.mail.to.split('@')[0]|upper }} &#8599;</a>{% elif c.unsent %}<span class="muted">&#9993; Not emailed yet</span>{% else %}<span class="muted">&#9993; Emailed</span>{% endif %}</p>
+<div class="st"><span class="stw {{ 'late' if c.overdue }}">{% if c.status == 'offered' %}Emailed to {{ 'you' if c.nurse == ME else c.nurse }}{% elif c.status == 'waiting' %}{{ 'Waiting too long' if c.overdue else 'Waiting' }}{% if c.wait %} · {{ c.wait }} min{% endif %}{% else %}No nurse yet{% endif %}</span>
+{% if me_nurse and not me_busy %}<form method="post" action="{{ url_for('patient_accept', pid=c.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go2">Take {{ c.id }}</button></form>
 {% elif me_nurse %}<button class="btn go2" disabled title="Press Done with {{ me_busy }} first">Take</button>
-{% else %}<a class="go2" href="{{ url_for('patient', pid=c.id) }}">Open</a>{% endif %}{% endif %}</div></div>{% endfor %}</div></section>{% endfor %}</div>
+{% else %}<a class="go2" href="{{ url_for('patient', pid=c.id) }}">Open</a>{% endif %}</div></div>{% endfor %}</div>
+{% else %}<p class="tier-none">No red patients waiting. A check-in past an alert line, or with emergency words (chest pain, can't breathe, fainted), lands here and is emailed.</p>{% endif %}</section>
 
-<h2 class="part">Everyone else <span>Orange = worth a look.</span></h2>
-<section class="panel rest"><div class="nn">{% for c in calm %}<a href="{{ url_for('patient', pid=c.id) }}" title="{{ c.notes|join(' ') or 'Nothing past the alert line' }}"><b class="pcirc {{ 'look' if c.notes }}{{ ' none' if c.none }}">{{ c.id }}</b><span>{{ 'No check-in yet' if c.none else 'Take a look' if c.notes else 'Fine' }}</span></a>{% endfor %}</div></section>
-{% if helped %}<h2 class="part">Already helped</h2><section class="panel rest"><div class="nn">{% for c in helped %}<a href="{{ url_for('patient', pid=c.id) }}"><b class="pcirc seen">{{ c.id }}</b><span>Helped</span></a>{% endfor %}</div></section>{% endif %}
+<section class="tier t-yel" id="yellow"><h3><i></i>Yellow: small change <span>Not an alert, not emailed. Take these when every red patient has a nurse.</span><b class="tn">{{ yellow|length }}</b></h3>
+{% if yellow %}{% if red_first %}<p class="tier-lock">&#128274; Red first: {{ red|length }} red patient{{ 's' if red|length != 1 }} still need{{ 's' if red|length == 1 }} a nurse.</p>{% endif %}
+<div class="ycards">{% for c in yellow %}<div class="yc">
+<a class="pc-link" href="{{ url_for('patient', pid=c.id) }}"><h2>{{ c.id }}</h2>
+<p class="ynums">Latest ({{ c.newest[5:] }}): mood {{ fmt(c.c.mood) if c.c.mood is not none else '–' }} · pain {{ fmt(c.c.pain) if c.c.pain is not none else '–' }} · sleep {{ fmt(c.c.sleep) if c.c.sleep is not none else '–' }} h</p>
+<ul class="ywhy">{% for w in c.why[:3] %}<li>{{ w }}</li>{% endfor %}</ul></a>
+<div class="st"><span class="stw">{{ 'Waiting' }}</span>
+{% if me_nurse and not me_busy and not red_first %}<form method="post" action="{{ url_for('patient_accept', pid=c.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go2">Take {{ c.id }}</button></form>
+{% elif me_nurse %}<button class="btn go2" disabled title="{{ 'Red patients first' if red_first else 'Press Done with ' ~ me_busy ~ ' first' }}">{{ 'Red first' if red_first else 'Take' }}</button>
+{% else %}<a class="go2" href="{{ url_for('patient', pid=c.id) }}">Open</a>{% endif %}</div></div>{% endfor %}</div>
+{% else %}<p class="tier-none">No yellow patients. A change at least two thirds of the way to an alert line, a blank answer, or worrying words lands here. No email.</p>{% endif %}</section>
+
+<section class="tier t-grn" id="green"><h3><i></i>Green: clean check-ins <span>Nothing past those lines. No need to take the patient: just acknowledge.</span><b class="tn">{{ green|length }}</b></h3>
+{% if green %}<form method="post" action="{{ url_for('ack') }}" class="ackall">{% for g in green %}<input type="hidden" name="key" value="{{ g.key }}">{% endfor %}<button class="btn ghost">&#10003; Acknowledge all {{ green|length }}</button></form>
+<table class="gtab"><thead><tr><th>Patient</th><th>Check-in</th><th>Mood</th><th>Pain</th><th>Sleep</th><th>They wrote</th><th></th></tr></thead><tbody>
+{% for g in green[:15] %}<tr><td><a href="{{ url_for('patient', pid=g.id) }}"><b>{{ g.id }}</b></a></td><td>{{ g.date }}</td><td>{{ fmt(g.c.mood) if g.c.mood is not none else '–' }}</td><td>{{ fmt(g.c.pain) if g.c.pain is not none else '–' }}</td><td>{{ fmt(g.c.sleep) if g.c.sleep is not none else '–' }} h</td><td class="muted">{{ g.c.symptoms or '' }}</td>
+<td><form method="post" action="{{ url_for('ack') }}"><input type="hidden" name="key" value="{{ g.key }}"><button class="btn go2 ok2">&#10003; Acknowledge</button></form></td></tr>{% endfor %}</tbody></table>
+{% if green|length > 15 %}<p class="small muted">and {{ green|length - 15 }} more (Acknowledge all covers them).</p>{% endif %}
+{% else %}<p class="tier-none">{{ 'All clean check-ins acknowledged.' if green_seen else 'No clean check-ins yet.' }}{% if green_seen %} Last: {{ green_seen[-1].id }} {{ green_seen[-1].date }}, by {{ green_seen[-1].ack.by }} at {{ green_seen[-1].ack.at }}.{% endif %}</p>{% endif %}</section>
+
+{% if with_now %}<h2 class="part">With a nurse now</h2><div class="pcards withn">{% for c in with_now %}<a class="panel wn" href="{{ url_for('patient', pid=c.id) }}"><b>{{ c.id }}</b><span class="pill {{ 't3y' if c.level is not defined else 't1' }}">{{ 'Yellow' if c.level is not defined else 'Red' }}</span><span>{{ 'You are helping' if c.nurse == ME else c.nurse ~ ' is helping' }}</span></a>{% endfor %}</div>{% endif %}
+
+<h2 class="part">Everyone else</h2>
+<section class="panel rest"><div class="nn">{% for c in rest %}<a href="{{ url_for('patient', pid=c.id) }}"><b class="pcirc {{ 'none' if c.how == 'none' }}">{{ c.id }}</b><span>{{ 'No check-in yet' if c.how == 'none' else 'All clean' }}</span></a>{% endfor %}
+{% for c in helped %}<a href="{{ url_for('patient', pid=c.id) }}"><b class="pcirc seen">{{ c.id }}</b><span>Helped</span></a>{% endfor %}{% if not rest and not helped %}<p class="muted">Everyone else is above.</p>{% endif %}</div></section>
 </div>
 <!--tool-->{% include "_live.html" %}<!--/tool-->{% endblock %}

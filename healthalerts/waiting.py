@@ -245,7 +245,8 @@ def take(out, nurse: str, pid: str) -> bool:
         c = s["cases"].get(pid)
         if nurse not in s["nurses"] or not c or c["status"] != "offered" or c["nurse"] != nurse:
             return False
-        c.update(status="with", known_by=nurse)
+        p = next((x for x in out["patients"] if x["id"] == pid), {})
+        c.update(status="with", known_by=nurse, dates=sorted({*c["dates"], *p.get("small", [])}))
         s["nurses"][nurse]["free"] = False
         save(s)
         return True
@@ -260,7 +261,7 @@ def accept(out, nurse: str, pid: str) -> bool:
         s = load(out["cfg"])
         if not p or nurse not in s["nurses"] or not s["nurses"][nurse]["free"]:
             return False
-        dates = [r.checkin.date for r in p["alerts"]] + [x["date"] for x in p.get("read", [])]
+        dates = [r.checkin.date for r in p["alerts"]] + [x["date"] for x in p.get("read", [])] + p.get("small", [])
         c = s["cases"].get(pid)
         if not dates or (c and c["status"] == "with"):
             return False

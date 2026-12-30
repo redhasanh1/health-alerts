@@ -448,6 +448,21 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · Red, yellow and green: alerts first, small changes next, clean check-ins just acknowledged
+- **What:** every check-in now gets a colour (`rules.colour()`):
+  - **Red = alert**, by the brief's rules (unchanged): pain 3+ above usual, mood 2+ below, sleep 2.5+ h below twice in a row, or emergency words. **Only red is emailed** (Mailpit). On the dashboard each red card shows its email ("URGENT email to Nurse 1 ↗" opens it in Mailpit).
+  - **Yellow = small change**: no alert, but at least two thirds of the way to an alert line (`small_change: 0.66` in `config.json`: pain +2, mood −1.3, sleep −1.7 h), a blank answer, or worrying words. Not emailed.
+  - **Green = clean**: nothing near a line. Not emailed. A nurse presses **Acknowledge** (or "Acknowledge all"); it records who and when (`data/acks.json`). No nurse is taken.
+- **Dashboard:** three boxes, red → yellow → green, each with a count and a line saying what goes there. The ring counts red, yellow, green, helped and no check-in yet. The You box offers the next red patient, or yellow when no red is waiting.
+- **Red first:** while any red patient has no nurse, yellow patients can't be taken (the button says "Red first"; the server refuses too). The old rules still hold: one nurse per patient, one patient per nurse, emergencies first.
+- **Patient side:** the grid and messages use the same colours ("Red: … emailed", "Yellow: small change, no email", "Green: clean, no email"), and the rules box explains all three.
+- **Fixed:** the class name `tg` was already used by an old toggle style, which broke the green box layout. Renamed to `t-red`, `t-yel`, `t-grn`.
+- **Checked live:** sent Dec 1 to 5 for all 10 patients: 4 red (emailed: Patient 10 URGENT, 3, 5, 9), 3 yellow (4, 7, 8), 38 clean check-ins to acknowledge. Mailpit had only the 4 red emails.
+- **Tests:** nurses 105/105. New: green not emailed, yellow (Patient 3 pain 4, usual 2) not emailed, red emailed, a yellow patient can't be taken while a red has no nurse, then can, one nurse per patient, Acknowledge records the nurse.
+- **Why:** the user wants alerts handled first, small changes next, and clean data only acknowledged, with clear colours and email only for alerts.
+- **Files:** `config.json`, `healthalerts/rules.py`, `healthalerts/waiting.py`, `healthalerts/app.py`, `templates/index.html`, `templates/add.html`, `static/style.css`, `evaluate.py`, `README.md`
+- **Learn:** the brief's alert rules stay exactly as given (red); yellow and green are extra information on top, never a second set of alert rules.
+
 ### 2026-12-29 · Nurse dashboard fully built but starts empty; the patient side sends the check-ins
 - **What:**
   - **Reset empties the nurse dashboard again**, but now every part is still there. "Needs a nurse" always shows its three boxes (Emergency, 2 or more alerts, 1 alert), each with a line saying what lands there, e.g. "No emergency right now. A check-in with emergency words … lands here first and is emailed as URGENT." Patients with nothing sent yet show "No check-in yet" in dashed circles.
