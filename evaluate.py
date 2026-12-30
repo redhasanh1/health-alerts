@@ -6,13 +6,15 @@ Results go to data/eval_results.json and show on the "AI quality" page.
 """
 import json
 import sys
+import tempfile
 from datetime import datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from healthalerts import rules  # noqa: E402
+from healthalerts import rules, waiting  # noqa: E402
 from healthalerts.ai import MODEL, check_summary, facts_for, have_ai, summarize  # noqa: E402
 from healthalerts.rules import CheckIn  # noqa: E402
 
@@ -68,7 +70,74 @@ def kinds(results):
     return {r.checkin.date: sorted(a.kind for a in r.alerts) for r in results if r.alerted}
 
 
+def nurse_tests() -> list[dict]:
+    """Who goes first, and which nurse gets the email. Uses its own state file, never the real one."""
+    cfg = {**rules.DEFAULT_CONFIG}
+    cases = []
+
+    def check(name, got, exp):
+        cases.append({"name": name, "expected": exp, "got": got, "ok": got == exp})
+
+    def make(**people):
+        out = []
+        for pid, cs in people.items():
+            for c in cs:
+                c.patient = pid
+            base, res = rules.evaluate_patient(cs, cfg)
+            out.append({"id": pid, "baseline": base, "results": res, "alerts": [r for r in res if r.alerted]})
+        return {"cfg": cfg, "patients": out}
+
+    def order(out, waits):
+        """waits: {patient: minutes}. Returns the line, first to last."""
+        rows = [waiting.describe(p, [r.checkin.date for r in p["alerts"]], cfg, 1e6 - waits[p["id"]] * 60, 1e6)
+                for p in out["patients"]]
+        return [d["id"] for d in sorted(rows, key=lambda d: d["sort"])]
+
+    base = lambda: [ci(1), ci(2), ci(3)]
+    pain = lambda *v: base() + [ci(4 + i, pain=x) for i, x in enumerate(v)]
+    words = lambda t: base() + [ci(4, sym=t)]
+    two = lambda: base() + [ci(4, pain=7, mood=1)]
+
+    check("Emergency goes before a patient who waited far longer", order(make(A=pain(9), B=words("fainted")), {"A": 500, "B": 0}), ["B", "A"])
+    check("Two emergencies: longest wait first", order(make(A=words("fainted"), B=words("chest pain")), {"A": 1, "B": 5}), ["B", "A"])
+    check("Two alerts at once go before one", order(make(A=pain(9), B=two()), {"A": 5, "B": 0}), ["B", "A"])
+    check("Same step: longest wait first", order(make(A=pain(7), B=pain(7)), {"A": 5, "B": 20}), ["B", "A"])
+    check("One alert at 59 minutes stays below two alerts", order(make(A=pain(9), B=two()), {"A": 59, "B": 0}), ["B", "A"])
+    check("One alert at 60 minutes moves up a step", order(make(A=pain(7), B=two()), {"A": 60, "B": 0}), ["A", "B"])
+    check("Getting worse goes before getting better", order(make(A=pain(9, 5), B=pain(7)), {"A": 20, "B": 0}), ["B", "A"])
+    check("Waiting too long goes before getting worse", order(make(A=pain(9, 5), B=pain(7)), {"A": 130, "B": 70}), ["A", "B"])
+
+    real = waiting.STATE
+    with tempfile.TemporaryDirectory() as tmp:
+        waiting.STATE = Path(tmp) / "nurses.json"
+        try:
+            out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
+            st = lambda: waiting.load(cfg)
+            who = lambda n: waiting.nurse_case(st(), n)[0]
+            to = [waiting.assign_alert(out, p, "2026-12-04") for p in "ABCD"]
+            check("Each alert goes to one free nurse, then to the lead nurse", to, ["N1", "N2", "N3", "lead"])
+            check("A second alert goes to the nurse who has the patient", waiting.assign_alert(out, "B", "2026-12-05"), "N2")
+            check("Another nurse can't take the patient", waiting.take(out, "N1", "B"), False)
+            waiting.take(out, "N1", "A")
+            check("Taking a patient turns the nurse Occupied", st()["nurses"]["N1"]["free"], False)
+            check("An emergency with nobody free goes to the lead nurse", waiting.assign_alert(out, "E", "2026-12-04"), "lead")
+            waiting.set_free(out, "N1", True)
+            check("Done brings the most urgent waiting patient", who("N1"), "E")
+            waiting.set_free(out, "N3", False)
+            check("\"I can't take this\" puts the patient back in line", [d["id"] for d in waiting.in_line(st(), out)], ["C", "D"])
+            waiting.take(out, "N2", "B")
+            waiting.set_free(out, "N2", True)
+            check("Nobody is lost: every patient is done, with a nurse or in line",
+                  sorted([p for p, c in st()["cases"].items() if c["status"] == "done"] + [who(n) for n in ("N1", "N2")]
+                         + [d["id"] for d in waiting.in_line(st(), out)]), ["A", "B", "C", "D", "E"])
+        finally:
+            waiting.STATE = real
+    return cases
+
+
 def main():
+    load = rules.load_data
+    rules.load_data = lambda: load(extra=rules.ROOT / "data" / "none.json")  # not check-ins added in a demo
     cfg = rules.load_config()
     out = rules.run_all(cfg)
     cases = []
@@ -101,6 +170,8 @@ def main():
         ccases.append({"name": name, "text": text, "expect_fail": expect_fail, "problems": probs,
                        "ok": bool(probs) == expect_fail})
 
+    ncases = nurse_tests()
+
     path = rules.ROOT / "data" / "eval_results.json"
     ai = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": MODEL if have_ai() else "off (no API key)", "cases": [], "total": 0, "first_try": 0, "final_ok": 0, "template": 0}
     if have_ai() and "--no-ai" not in sys.argv:
@@ -129,12 +200,14 @@ def main():
     res = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"),
            "rules": {"total": len(cases), "passed": sum(c["ok"] for c in cases), "cases": cases},
            "checker": {"total": len(ccases), "passed": sum(c["ok"] for c in ccases), "cases": ccases},
+           "nurses": {"total": len(ncases), "passed": sum(c["ok"] for c in ncases), "cases": ncases},
            "ai": ai}
     path.write_text(json.dumps(res, indent=2, default=str))
     print(f"Rules: {res['rules']['passed']}/{res['rules']['total']}  "
           f"Checker: {res['checker']['passed']}/{res['checker']['total']}  "
+          f"Nurses: {res['nurses']['passed']}/{res['nurses']['total']}  "
           f"AI first try: {ai['first_try']}/{ai['total']}, after retry: {ai['final_ok']}/{ai['total']}")
-    for c in cases + ccases:
+    for c in cases + ccases + ncases:
         if not c["ok"]:
             print("FAILED:", c["name"], c.get("got"), c.get("problems"))
 

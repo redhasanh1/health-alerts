@@ -447,6 +447,16 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Built: waiting list, nurse screens and one-nurse emails
+- **What:** new `healthalerts/waiting.py` decides who is seen first and which nurse gets the email. New pages: `/nurses` (lead nurse) and `/nurse/N1` (one patient, one button). The email is redesigned: what happened in large type, one button, then the AI summary and rule results. Subjects carry the numbers. A new check-in that alerts is emailed by itself.
+- **The alert rules did not change.** Still 8 emails for 6 patients.
+- **Why:** less to think about for a tired nurse, and one named person for every alert.
+- **Research used:** a review of 17 dashboard studies linked dashboards to lower mental load and advises removing extra information ([JMIR Human Factors 2018](https://humanfactors.jmir.org/2018/2/e22)). Alarm guidance says to plan what happens when a nurse can't accept an alarm ([AAMI 2017](https://www.aami.org/docs/default-source/foundation/alarms/bit/2017horizons_secondary_notification.pdf)), so we added "I can't take this" and the lead nurse.
+- **State:** `data/nurses.json` (git-ignored). "Reset demo" clears it. If an email can't be sent, the assignment is undone.
+- **Settings:** `nurses`, `raise_after_min`, `overdue_min`, `overdue_emergency_min` in `config.json`. The minutes are our own choices, not medical rules.
+- **Files:** `healthalerts/waiting.py`, `app.py`, `mailer.py`, `rules.py` (default settings only), `templates/nurse.html`, `nurses.html`, `_live.html`, `static/style.css`, `evaluate.py` (16 new tests), `README.md`, `design-plan.html`
+- **Learn:** sort by a **tuple** (step, overdue, trend, wait) instead of one mixed score. Python compares the first item, then the next, so every position can be explained in words.
+
 ### 2026-12-29 · "Five ideas most teams won't think of" added to the design plan
 - **What:** added a new section to the Plan tab of `design-plan.html`, before "One nurse for every alert". It has a callout and five "Standout" idea cards. The callout says **4 of the 9 alerts sit exactly on the alert level**: P005 mood on Dec 5 and Dec 6, P007 pain, P009 mood. The cards:
   1. The AI never types a number

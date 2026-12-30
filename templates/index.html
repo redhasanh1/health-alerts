@@ -30,7 +30,7 @@
 <td>{% for a in r.alerts %}<span class="chip c-{{ a.kind }}">{{ a.kind|capitalize }}</span>{% endfor %}{% for m in r.missing %}<span class="chip c-miss">{{ m }} blank</span>{% endfor %}</td>
 <td class="small">{% for a in r.alerts %}<div>{{ a.text }}</div>{% endfor %}</td>
 <td class="small">{% if x.sent %}<div class="summary" style="font-size:13px">{{ x.sent.summary }}</div>
-<span class="chip {{ 'c-ai' if x.sent.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[x.sent.source] }}</span> <span class="muted">emailed {{ x.sent.at }}</span>
+<span class="chip {{ 'c-ai' if x.sent.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[x.sent.source] }}</span> <span class="muted">emailed {{ x.sent.at }}{% if x.sent.to %} to {{ 'the lead nurse' if x.sent.to == 'lead' else x.sent.to }}{% endif %}</span>
 {% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ x.p.id }}|{{ r.checkin.date }}"><button class="btn small ghost">Write summary and send</button></form>{% endif %}</td></tr>
 {% else %}<tr><td colspan="5">No alerts.</td></tr>{% endfor %}</table></div>
 

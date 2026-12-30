@@ -2,18 +2,20 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 
 from flask import Flask, redirect, render_template, request, url_for
 
-from . import rules
+from . import rules, waiting
 from .ai import DISCLAIMER, MODEL, facts_for, have_ai, summarize
 from .mailer import SOURCE_LABEL, build, send
 
 ROOT = Path(__file__).resolve().parent.parent
 SENT = ROOT / "data" / "sent.json"
 MAILPIT_UI = "http://localhost:8025"
+SENDING = threading.Lock()  # one batch of emails at a time, so no alert is sent twice
 
 app = Flask(__name__, template_folder=str(ROOT / "templates"), static_folder=str(ROOT / "static"))
 
@@ -125,47 +127,115 @@ def patient(pid):
     if not p:
         return redirect(url_for("index"))
     sent = _sent()
-    return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"])
+    return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"))
+
+
+def _email(out, only=None):
+    """Sends one email for each alert not sent yet, most urgent patient first. Returns (sent, errors)."""
+    todo = {}
+    with SENDING:
+        sent = _sent()
+        for p in out["patients"]:
+            rs = [r for r in p["alerts"] if _key(p["id"], r.checkin.date) not in sent
+                  and only in (None, _key(p["id"], r.checkin.date))]
+            if rs:
+                todo[p["id"]] = (p, rs, waiting.describe(p, [r.checkin.date for r in rs], out["cfg"]))
+        # First alert of every patient, most urgent first. Then their later alerts, which go to the same nurse.
+        order = sorted(todo.values(), key=lambda x: x[2]["sort"])
+        jobs = [(p, rs[0]) for p, rs, _ in order] + [(p, r) for p, rs, _ in order for r in rs[1:]]
+        n, errors = 0, []
+        for p, r in jobs:
+            k = _key(p["id"], r.checkin.date)
+            s = summarize(facts_for(p, r))
+            with waiting.LOCK:
+                before = waiting.load(out["cfg"])
+                nurse = waiting.assign_alert(out, p["id"], r.checkin.date)
+                try:
+                    send(build(p, r, s, nurse))
+                except OSError as e:
+                    waiting.undo_alert(out, before)
+                    errors.append(f"{k}: {e}")
+                    break  # the inbox is down, so the rest would fail too
+            sent[k] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "to": nurse, "summary": s["text"],
+                       "source": s["source"], "checks": s["checks"], "attempts": s["attempts"],
+                       "alerts": [a.kind for a in r.alerts]}
+            SENT.parent.mkdir(exist_ok=True)
+            SENT.write_text(json.dumps(sent, indent=2))
+            n += 1
+    return n, errors
+
+
+def _mail_message(n, errors):
+    msg = f"Sent {n} alert email(s) to the test inbox."
+    if errors:
+        msg += " Could not reach the test inbox (is Mailpit running?): " + errors[0]
+    return msg
 
 
 @app.route("/send", methods=["POST"])
 def send_all():
+    n, errors = _email(rules.run_all(), request.form.get("only"))
+    return redirect(url_for("index", msg=_mail_message(n, errors)) + "#alerts")
+
+
+# ------------------------------------------------------------ nurses
+
+def _card(out, s, pid, now=None):
+    """One patient, in as few words as possible."""
+    p = next((x for x in out["patients"] if x["id"] == pid), None)
+    c = s["cases"].get(pid)
+    if not p or not c:
+        return None
+    d = waiting.describe(p, c["dates"], out["cfg"], c["since"], now)
+    d["emergency_date"] = next((r.checkin.date for r in p["alerts"] if r.checkin.date in c["dates"]
+                                and any(a.kind == "emergency" for a in r.alerts)), None)
+    d["date"] = d["emergency_date"] or max(c["dates"])   # an emergency always stays on top
+    d["lines"] = waiting.plain_words(p, d["date"])
+    d["status"], d["nurse"] = c["status"], c["nurse"]
+    return d
+
+
+@app.route("/nurse/<nurse>")
+def nurse_screen(nurse):
     out = rules.run_all()
-    sent = _sent()
-    n_new, errors = 0, []
-    only = request.form.get("only")
-    for p in out["patients"]:
-        for r in p["alerts"]:
-            k = _key(p["id"], r.checkin.date)
-            if only and k != only:
-                continue
-            if k in sent and not request.form.get("resend"):
-                continue
-            f = facts_for(p, r)
-            s = summarize(f)
-            try:
-                send(build(p, r, s))
-            except OSError as e:
-                errors.append(f"{k}: {e}")
-                continue
-            sent[k] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "summary": s["text"],
-                       "source": s["source"], "checks": s["checks"], "attempts": s["attempts"],
-                       "alerts": [a.kind for a in r.alerts]}
-            n_new += 1
-    SENT.parent.mkdir(exist_ok=True)
-    SENT.write_text(json.dumps(sent, indent=2))
-    msg = f"Sent {n_new} alert email(s) to the test inbox."
-    if errors:
-        msg += " Could not reach the test inbox (is Mailpit running?): " + "; ".join(errors[:2])
-    return redirect(url_for("index", msg=msg) + "#alerts")
+    s = waiting.load(out["cfg"])
+    if nurse not in s["nurses"]:
+        return redirect(url_for("nurses"))
+    pid, _ = waiting.nurse_case(s, nurse)
+    return render_template("nurse.html", nurse=nurse, me=s["nurses"][nurse], card=_card(out, s, pid) if pid else None,
+                           line=len(waiting.in_line(s, out)))
+
+
+@app.route("/nurses")
+def nurses():
+    out = rules.run_all()
+    s = waiting.load(out["cfg"])
+    team = [{"id": n, "free": v["free"], "helped": v["helped"], "card": _card(out, s, waiting.nurse_case(s, n)[0])}
+            for n, v in s["nurses"].items()]
+    line = [_card(out, s, d["id"]) for d in waiting.in_line(s, out)]
+    return render_template("nurses.html", team=team, line=line, cfg=out["cfg"],
+                           done=[pid for pid, c in s["cases"].items() if c["status"] == "done"])
+
+
+@app.route("/nurse/<nurse>/take", methods=["POST"])
+def nurse_take(nurse):
+    waiting.take(rules.run_all(), nurse, request.form.get("patient", ""))
+    return redirect(url_for("nurse_screen", nurse=nurse))
+
+
+@app.route("/nurse/<nurse>/status", methods=["POST"])
+def nurse_status(nurse):
+    waiting.set_free(rules.run_all(), nurse, request.form.get("free") == "1")
+    return redirect(url_for("nurses") if request.form.get("back") == "nurses" else url_for("nurse_screen", nurse=nurse))
 
 
 @app.route("/reset", methods=["POST"])
 def reset():
     rules.clear_added()
+    waiting.clear()
     if SENT.exists():
         SENT.unlink()
-    return redirect(url_for("index", msg="Reset: added check-ins and the sent log were cleared."))
+    return redirect(url_for("index", msg="Reset: added check-ins, the sent log and the nurses were cleared."))
 
 
 @app.route("/add", methods=["GET", "POST"])
@@ -181,7 +251,12 @@ def add():
                                         [c for p in out["patients"] for c in p["checkins"]], out["cfg"])
         if not problems:
             rules.add_checkin(entry)
-            return redirect(url_for("patient", pid=entry["patient"]) + "#latest")
+            # A new check-in that sets off an alert is emailed straight away.
+            new = rules.run_all()
+            k = _key(entry["patient"], entry["date"])
+            hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
+            msg = _mail_message(*_email(new, k)) if hit else "Saved. No alert, so no email."
+            return redirect(url_for("patient", pid=entry["patient"], msg=msg) + "#latest")
     presets = [
         {"label": "Emergency words, missing pain answer", "patient": "P001", "date": "2026-12-08",
          "mood": "4", "pain": "", "sleep": "7", "symptoms": "Chest pain when climbing stairs"},

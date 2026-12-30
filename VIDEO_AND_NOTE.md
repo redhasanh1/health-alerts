@@ -5,8 +5,8 @@ Before recording: start Mailpit and `python run.py`, click "Reset demo" on the d
 1. (0:00 to 0:20) Dashboard. "This reads the 69 check-ins from the Excel file." Point at section 1: blank answers left out, P008's missed day skipped.
 2. (0:20 to 0:50) Click P005. "Usual level is the average of the first three check-ins: mood 4, sleep 7.3 hours. On Dec 5 mood dropped to 2 and sleep was 4.5 hours two check-ins in a row, so both alerts go in one email."
 3. (0:50 to 1:15) Back to the dashboard, "All patients" table. "Six of ten patients get an alert, eight emails. P001, P002, P004 and P006 don't, and you can see their biggest change was under the level."
-4. (1:15 to 1:45) Click "Send all alerts to test inbox", open the test inbox, open the P005 email. "Rules decided the alert, AI wrote this summary, and the numbers match the rule results under it. The tool checked every number before sending."
-5. (1:45 to 2:20) Tricky case: New check-in, click "Emergency words, missing pain answer", add it. Show the urgent alert at the top and the email that says pain was not given.
+4. (1:15 to 1:45) Click "Send all alerts to test inbox", open the test inbox and point at the To column: each alert went to one nurse, or the lead nurse. Open the first P005 email. "Rules decided the alert, AI wrote this summary, and the numbers match the rule results under it. The tool checked every number before sending."
+5. (1:45 to 2:20) Tricky case: New check-in, click "Emergency words, missing pain answer", add it. It emails itself. Show the email that says pain was not given, then the Nurses page with P001 at the top of the waiting list. Open a nurse screen: "One patient, one button."
 6. (2:20 to 2:50) Best extra: AI quality page. "21 of 21 rule tests, the checker caught all 12 planted mistakes, like swapping today's number with the usual one or guessing a blood clot, and 8 of 8 AI summaries passed on the first try." Quick look at Test alert levels and Slow changes (P004).
 
 # Note for the submission form (paste this)

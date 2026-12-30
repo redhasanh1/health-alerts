@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 17:00",
+  "at": "2026-12-29 20:02",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -400,6 +400,184 @@
         "text": "P001, check-in 2026-12-08: the patient wrote \"Chest pain on the stairs\". The pain answer was not given.",
         "expect_fail": false,
         "problems": [],
+        "ok": true
+      }
+    ]
+  },
+  "nurses": {
+    "total": 16,
+    "passed": 16,
+    "cases": [
+      {
+        "name": "Emergency goes before a patient who waited far longer",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Two emergencies: longest wait first",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Two alerts at once go before one",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Same step: longest wait first",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "One alert at 59 minutes stays below two alerts",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "One alert at 60 minutes moves up a step",
+        "expected": [
+          "A",
+          "B"
+        ],
+        "got": [
+          "A",
+          "B"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Getting worse goes before getting better",
+        "expected": [
+          "B",
+          "A"
+        ],
+        "got": [
+          "B",
+          "A"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Waiting too long goes before getting worse",
+        "expected": [
+          "A",
+          "B"
+        ],
+        "got": [
+          "A",
+          "B"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Each alert goes to one free nurse, then to the lead nurse",
+        "expected": [
+          "N1",
+          "N2",
+          "N3",
+          "lead"
+        ],
+        "got": [
+          "N1",
+          "N2",
+          "N3",
+          "lead"
+        ],
+        "ok": true
+      },
+      {
+        "name": "A second alert goes to the nurse who has the patient",
+        "expected": "N2",
+        "got": "N2",
+        "ok": true
+      },
+      {
+        "name": "Another nurse can't take the patient",
+        "expected": false,
+        "got": false,
+        "ok": true
+      },
+      {
+        "name": "Taking a patient turns the nurse Occupied",
+        "expected": false,
+        "got": false,
+        "ok": true
+      },
+      {
+        "name": "An emergency with nobody free goes to the lead nurse",
+        "expected": "lead",
+        "got": "lead",
+        "ok": true
+      },
+      {
+        "name": "Done brings the most urgent waiting patient",
+        "expected": "E",
+        "got": "E",
+        "ok": true
+      },
+      {
+        "name": "\"I can't take this\" puts the patient back in line",
+        "expected": [
+          "C",
+          "D"
+        ],
+        "got": [
+          "C",
+          "D"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Nobody is lost: every patient is done, with a nurse or in line",
+        "expected": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "got": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
         "ok": true
       }
     ]

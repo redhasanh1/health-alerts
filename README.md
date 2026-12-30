@@ -63,6 +63,22 @@ Choices where the rules leave room:
 - A usual level uses only the answers given (P009's usual mood is from 2 answers).
 - For sleep, "two check-ins in a row" skips missed days (P008: Dec 4 and Dec 6) and check-ins with a blank sleep answer.
 
+## Who is seen first, and by which nurse
+
+The rules decide who gets an alert. Plain code (`healthalerts/waiting.py`, no AI) then decides the order and the nurse:
+
+1. Emergency words always go first.
+2. Then patients with two alerts at once, or alerts on more than one check-in.
+3. Then patients with one alert. After 60 minutes of waiting they move up a step, but never above an emergency.
+
+Inside each step: waiting too long first, then getting worse before getting better, then the longest wait. "Getting worse" compares the last two check-ins with the patient's own usual level.
+
+- Each alert email goes to **one nurse who is free**, or to the lead nurse if nobody is. It is still one email per check-in. A second alert goes to the nurse who already has the patient.
+- **Nurse screen** (`/nurse/N1`): one patient, one button. "I'm handling this" turns the nurse Occupied. "Done" makes them Available and brings the next patient. "I can't take this" puts the patient back in line.
+- **Nurses page** (`/nurses`), for the lead nurse: every nurse's toggle, who they are with, and the waiting list with reasons.
+- A new check-in that sets off an alert is emailed straight away.
+- The nurse IDs are made up. The steps and minutes are our own choices for this prototype, not medical rules. They are in `config.json`.
+
 ## How the AI is used and checked
 
 - Code builds the facts for each alert: today's numbers, usual level, change, blank answers and the patient's words. Claude (`claude-opus-5-6`, Anthropic API) turns them into a 2 to 3 sentence summary for a nurse.
@@ -77,6 +93,7 @@ Choices where the rules leave room:
 - `evaluate.py` is the test set:
   - the expected alerts for all 10 patients, worked out by hand from the Alerts tab
   - 11 tricky cases: curly apostrophe, backtick, hyphen, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
+  - 16 waiting list and nurse tests: the order, one nurse per alert, and nobody lost
   - 15 planted bad or good summaries that the checker must catch or let through
   - every real AI summary, with its retries
 
@@ -91,7 +108,8 @@ Choices where the rules leave room:
 ## What doesn't work yet, or is mocked
 
 - Emails go only to the local Mailpit test inbox, never a real address.
-- It runs when you open it. There is no schedule and no sign-in (both out of scope in the brief).
+- It runs when you open it. There is no schedule and no sign-in (both out of scope in the brief), so anyone can use any nurse's screen.
+- All nurse addresses (`n1@test.local` and so on) arrive in the same Mailpit inbox. The To line shows who each email is for.
 - Data comes only from the given Excel file plus check-ins you add in the tool, which are stored in `data/extra_checkins.json`.
 - Emergency word matching is plain text. Spelling mistakes (for example "fanted") are not caught.
 - The checker catches wrong numbers and banned words, but it can't prove a sentence is a fair summary. That's why the rule results are always shown in the email next to the AI summary.

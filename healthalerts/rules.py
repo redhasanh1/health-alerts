@@ -35,6 +35,10 @@ DEFAULT_CONFIG = {
     "sleep_in_a_row": 2,
     "baseline_checkins": 3,
     "emergency_words": ["chest pain", "can't breathe", "fainted"],
+    "nurses": ["N1", "N2", "N3"],
+    "raise_after_min": 60,
+    "overdue_min": 120,
+    "overdue_emergency_min": 10,
 }
 
 

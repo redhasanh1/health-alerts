@@ -31,3 +31,16 @@ input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);
 .pass{color:var(--green);font-weight:700}.fail{color:var(--red);font-weight:700}
 td.small:nth-child(2),td:nth-child(2).small{white-space:nowrap}
 .flash.bad{background:#fdecea;border-color:#f3b8b3;color:var(--red)}
+/* Nurse screens: one patient, one button */
+.one{max-width:520px;margin:10px auto;color:#12302f}.one p{margin:0}.one-top{display:flex;justify-content:space-between;align-items:center;font-size:20px;margin-bottom:14px}
+.one-card{background:#fff;border:1px solid #c5d5d3;border-top:6px solid #0b7a75;border-radius:12px;padding:26px 28px}.one-card.urgent-card{border-top-color:var(--red)}
+.one-label{font-size:16px;color:#4a5d5c}.one-id{font-size:40px;font-weight:800;line-height:1.2;color:#073b3a}.one .one-line{font-size:22px;line-height:1.4;margin-top:6px}
+.btn.go{background:#0b7a75;font-size:20px;padding:16px 20px;width:100%;margin-top:24px;min-height:58px}.btn.go:hover{background:#073b3a}
+.quiet{display:block;margin:8px auto 0;background:none;border:0;color:#4a5d5c;font:inherit;font-size:15px;text-decoration:underline;min-height:44px;cursor:pointer}
+.one details{margin-top:14px;font-size:15px}.one summary,#live summary{cursor:pointer;min-height:32px}.one-foot{text-align:center;color:#4a5d5c;font-size:16px;min-height:26px;padding-top:14px}
+.em-tag{background:var(--red);color:#fff;border-radius:4px;padding:2px 8px;font-size:13px;font-weight:700}.late{color:var(--red);font-weight:700}
+.tg{display:inline-flex;align-items:center;justify-content:space-between;width:138px;min-height:44px;border-radius:22px;border:1.5px solid #0b7a75;background:#0b7a75;color:#fff;font:600 15px inherit;font-family:inherit;padding:0 8px 0 14px;cursor:pointer}.tg i{width:26px;height:26px;border-radius:50%;background:#fff}
+.tg[aria-checked=false]{flex-direction:row-reverse;background:#e4e8e8;color:#12302f;border-color:#5d6b6a;padding:0 14px 0 8px}.tg[aria-checked=false] i{background:#5d6b6a}.tg:focus-visible,.btn:focus-visible,.quiet:focus-visible{outline:3px solid #12302f;outline-offset:2px}
+.nrow{display:grid;grid-template-columns:44px 150px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.wrow{display:grid;grid-template-columns:34px 1.4fr 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.wrow .pos{font-size:22px;font-weight:800;color:#0b7a75}.wrow.urgent-card .pos{color:var(--red)}
+@media(max-width:640px){header{flex-wrap:wrap}.nrow{grid-template-columns:44px 150px 1fr}.wrow{grid-template-columns:34px 1fr}.wrow>:last-child{grid-column:2}}

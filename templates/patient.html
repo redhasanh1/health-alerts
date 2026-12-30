@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% block body %}
+{% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
 <a href="{{ url_for('index') }}" class="small">&larr; All patients</a>
 <h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
 <p class="sub">{% if p.alerts %}{% for r in p.alerts %}<span class="chip c-{{ r.alerts[0].kind }}">{{ r.checkin.date }}: {{ r.alerts|map(attribute='kind')|join(' + ') }}</span>{% endfor %}{% else %}<span class="chip c-ok">No alert this week</span>{% endif %}

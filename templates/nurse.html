@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}
+<div class="one" id="live">
+<div class="one-top"><b>{{ nurse }}</b>
+<form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="{{ 0 if me.free else 1 }}">
+<button class="tg" role="switch" aria-checked="{{ 'true' if me.free else 'false' }}" aria-label="{{ nurse }} available"><span>{{ 'Available' if me.free else 'Occupied' }}</span><i></i></button></form></div>
+{% if card %}<div class="one-card {{ 'urgent-card' if card.emergency }}">
+<p class="one-label">{% if card.status == 'with' %}You're with{% else %}Next{% endif %}{% if card.emergency %} <span class="em-tag">Emergency words</span>{% endif %}</p>
+<p class="one-id">{{ card.id }}</p>
+{% for x in card.lines %}<p class="one-line">{{ x }}</p>{% endfor %}
+{% if card.status == 'with' %}
+<form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="1"><button class="btn go">Done</button></form>
+{% else %}
+<form method="post" action="{{ url_for('nurse_take', nurse=nurse) }}"><input type="hidden" name="patient" value="{{ card.id }}"><button class="btn go">I'm handling this</button></form>
+<form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="0"><button class="quiet">I can't take this</button></form>
+{% endif %}
+<details><summary>Why this patient?</summary><ul>{% for w in card.why %}<li>{{ w }}</li>{% endfor %}<li>Check-in {{ card.date }}</li></ul><a href="{{ url_for('patient', pid=card.id) }}">See {{ card.id }}'s week</a></details></div>
+{% elif me.free %}<div class="one-card"><p class="one-line">Nobody needs you right now.</p></div>
+{% else %}<div class="one-card"><p class="one-line">You're marked as occupied.</p>
+<form method="post" action="{{ url_for('nurse_status', nurse=nurse) }}"><input type="hidden" name="free" value="1"><button class="btn go">I'm available</button></form></div>{% endif %}
+<p class="one-foot">{% if line %}{{ line }} more waiting{% endif %}</p>
+</div>{% include "_live.html" %}{% endblock %}

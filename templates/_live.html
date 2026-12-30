@@ -1,0 +1,11 @@
+<script>
+// Checks for changes every 5 seconds. Leaves the page alone while someone is using it.
+setInterval(async () => {
+  const now = document.getElementById('live');
+  if (document.hidden || now.querySelector('details[open]') || now.contains(document.activeElement)) return;
+  try {
+    const page = new DOMParser().parseFromString(await (await fetch(location.href)).text(), 'text/html').getElementById('live');
+    if (page && page.innerHTML !== now.innerHTML) now.innerHTML = page.innerHTML;
+  } catch (e) { /* the tool was stopped: keep showing the last page */ }
+}, 5000);
+</script>

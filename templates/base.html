@@ -4,6 +4,7 @@
 <header><div class="logo">Health<span>Alerts</span></div>
 <nav>{% set ep = request.endpoint %}
 <a href="{{ url_for('index') }}" class="{{ 'on' if ep=='index' }}">Dashboard</a>
+<a href="{{ url_for('nurses') }}" class="{{ 'on' if ep in ('nurses','nurse_screen') }}">Nurses</a>
 <a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">New check-in</a>
 <a href="{{ url_for('levels') }}" class="{{ 'on' if ep=='levels' }}">Test alert levels</a>
 <a href="{{ url_for('quality') }}" class="{{ 'on' if ep=='quality' }}">AI quality</a>

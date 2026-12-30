@@ -13,6 +13,8 @@
 <div class="card"><h2>Every AI summary, with its attempts</h2><table><tr><th>Alert</th><th>Attempt</th><th>Checker</th></tr>
 {% for a in res.ai.cases %}{% for t in a.attempts %}<tr><td class="small"><b>{{ a.key }}</b></td><td class="small">{{ t.text }}</td><td class="small">{% if t.problems %}<span class="fail">failed:</span> {{ t.problems|join('; ') }}{% else %}<span class="pass">passed</span>{% endif %}</td></tr>{% endfor %}
 {% if not a.attempts %}<tr><td class="small"><b>{{ a.key }}</b></td><td class="small">{{ a.text }}</td><td class="small">template (no AI call)</td></tr>{% endif %}{% endfor %}</table></div>
+{% if res.nurses %}<div class="card"><h2>Waiting list and nurse tests: {{ res.nurses.passed }}/{{ res.nurses.total }}</h2><table><tr><th>Test</th><th>Expected</th><th>Got</th><th></th></tr>
+{% for t in res.nurses.cases %}<tr><td class="small">{{ t.name }}</td><td class="small mono">{{ t.expected }}</td><td class="small mono">{{ t.got }}</td><td class="{{ 'pass' if t.ok else 'fail' }}">{{ 'pass' if t.ok else 'FAIL' }}</td></tr>{% endfor %}</table></div>{% endif %}
 <div class="card"><h2>Rule tests</h2><table><tr><th>Test</th><th>Expected</th><th>Got</th><th></th></tr>
 {% for t in res.rules.cases %}<tr><td class="small">{{ t.name }}</td><td class="small mono">{{ t.expected }}</td><td class="small mono">{{ t.got }}</td><td class="{{ 'pass' if t.ok else 'fail' }}">{{ 'pass' if t.ok else 'FAIL' }}</td></tr>{% endfor %}</table></div>
 {% else %}<div class="card">No results yet. Run <span class="mono">python evaluate.py</span>.</div>{% endif %}

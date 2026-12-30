@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}<div id="live">
+<h1>Who needs a nurse</h1>
+<p class="sub">For the lead nurse. Most urgent first. Each alert email goes to one nurse who is free.</p>
+<div class="card"><h2>Nurses</h2>
+{% for n in team %}<div class="nrow"><b>{{ n.id }}</b>
+<form method="post" action="{{ url_for('nurse_status', nurse=n.id) }}"><input type="hidden" name="back" value="nurses"><input type="hidden" name="free" value="{{ 0 if n.free else 1 }}">
+<button class="tg" role="switch" aria-checked="{{ 'true' if n.free else 'false' }}" aria-label="{{ n.id }} available"><span>{{ 'Available' if n.free else 'Occupied' }}</span><i></i></button></form>
+<span>{% if n.card %}{% if n.card.status == 'with' %}with <b>{{ n.card.id }}</b>{% else %}asked to see <b>{{ n.card.id }}</b>{% if n.card.overdue %} <span class="late">no answer for {{ n.card.wait }} min</span>{% endif %}{% endif %}{% elif not n.free %}with other work{% else %}<span class="muted">no patient</span>{% endif %}</span>
+<a href="{{ url_for('nurse_screen', nurse=n.id) }}">Open {{ n.id }}'s screen</a></div>{% endfor %}</div>
+<div class="card"><h2>Waiting for a nurse: {{ line|length }}</h2>
+{% for c in line %}<div class="wrow {{ 'urgent-card' if c.emergency }}"><span class="pos">{{ loop.index }}</span>
+<div><b>{{ c.id }}</b>{% if c.emergency %} <span class="em-tag">Emergency words</span>{% endif %}<br>{{ c.lines|join('. ') }}</div>
+<div class="small">{% if c.overdue %}<span class="late">Waiting too long: {{ c.wait }} min</span>{% else %}Waiting {{ c.wait }} min{% endif %}<br><span class="muted">{{ c.why[0] }}{% if c.why|length > 1 %}. {{ c.why[1:]|join('. ') }}{% endif %}</span></div></div>
+{% else %}<p class="muted">Nobody is waiting.</p>{% endfor %}
+{% if done %}<p class="small muted">Done: {{ done|join(', ') }}</p>{% endif %}</div>
+<details class="small"><summary>How the order works</summary><ol><li>Emergency words always go first.</li><li>Then patients with two alerts at once, or alerts on more than one check-in.</li><li>Then patients with one alert. After {{ cfg.raise_after_min }} minutes they move up a step, but never above an emergency.</li><li>In each step: waiting too long first, then getting worse before getting better, then the longest wait.</li></ol>
+<p>Code decides the order, not AI. "Getting worse" compares the last two check-ins with the patient's own usual level. The steps and minutes are our own choices for this prototype, not medical rules.</p></details>
+</div>{% include "_live.html" %}{% endblock %}

@@ -7,11 +7,14 @@ from email.message import EmailMessage
 from html import escape
 
 from .ai import DISCLAIMER
+from .rules import fmt
+from .waiting import LEAD, plain_words
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "127.0.0.1")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "1025"))  # Mailpit default
 TO = os.environ.get("ALERT_TO", "care-team@test.local")
 FROM = "health-alerts@test.local"
+APP_URL = "http://localhost:5050"
 
 SOURCE_LABEL = {
     "ai": "Written by AI, passed all checks",
@@ -20,38 +23,66 @@ SOURCE_LABEL = {
 }
 
 
-def build(patient: dict, result, summary: dict) -> EmailMessage:
-    c = result.checkin
-    kinds = [a.kind for a in result.alerts]
-    names = " + ".join(k.capitalize() for k in kinds)
-    urgent = "URGENT " if "emergency" in kinds else ""
-    msg = EmailMessage()
-    msg["Subject"] = f"{urgent}Health alert: {patient['id']} ({names}) {c.date}"
-    msg["From"] = FROM
-    msg["To"] = TO
+def subject(patient: dict, result, nurse: str | None = None) -> str:
+    """The inbox alone tells the nurse who, what, how much, and whose it is."""
+    parts = []
+    for a in result.alerts:
+        if a.kind == "emergency":
+            parts.append(f'"{a.phrase}"')
+        else:
+            u = " h" if a.kind == "sleep" else ""
+            parts.append(f"{a.kind} {fmt(a.value)}{u}, usual {fmt(a.usual)}{u}")
+    nth = [r.checkin.date for r in patient["alerts"]].index(result.checkin.date) + 1
+    urgent = "URGENT " if any(a.kind == "emergency" for a in result.alerts) else ""
+    s = f"{urgent}{patient['id']}: {', '.join(parts)} ({result.checkin.date})"
+    if nth > 1:
+        s += f", alert {nth} for this patient"
+    if nurse:
+        s += ", for the lead nurse" if nurse == LEAD else f", for {nurse}"
+    return s
 
-    rows = "".join(f"<li>{escape(a.text)}</li>" for a in result.alerts)
-    missing = (f"<p><b>Not given today:</b> {', '.join(result.missing)} (left out, not counted as 0)</p>"
-               if result.missing else "")
-    checks = ("All checks passed: numbers match, every alert named, no diagnosis or advice words."
+
+def build(patient: dict, result, summary: dict, nurse: str | None = None) -> EmailMessage:
+    """One email, one nurse. The top half is all a nurse needs; the proof is under it."""
+    c = result.checkin
+    pid = patient["id"]
+    urgent = any(a.kind == "emergency" for a in result.alerts)
+    lead = nurse == LEAD
+    who = "the lead nurse" if lead else nurse
+    msg = EmailMessage()
+    msg["Subject"] = subject(patient, result, nurse)
+    msg["From"] = FROM
+    msg["To"] = f"{nurse.lower()}@test.local" if nurse else TO
+
+    lines = plain_words(patient, c.date)
+    link = f"{APP_URL}/nurses" if lead else f"{APP_URL}/nurse/{nurse}"
+    button = "Open the waiting list" if lead else "I'm handling this"
+    note = "No nurse is free right now, so this came to you." if lead else ""
+    missing = f"Not given in this check-in: {', '.join(result.missing)} (left out, not counted as 0)." if result.missing else ""
+    checks = ("Summary checked: the numbers match, every alert is named, no diagnosis or advice words."
               if not summary["checks"] else "Checks failed: " + "; ".join(summary["checks"]))
-    html = f"""<div style="font-family:Arial,sans-serif;max-width:620px">
-<div style="background:#fff4e5;border:1px solid #f0b46c;padding:8px 12px;font-size:12px">{escape(DISCLAIMER)}</div>
-<h2 style="margin:14px 0 4px">{escape(urgent)}{escape(patient['id'])}: {escape(names)} alert</h2>
-<div style="color:#555">Check-in {escape(c.date)}, check-in number {result.index}</div>
-<h3 style="margin:16px 0 4px">What changed</h3>
-<p style="font-size:15px;line-height:1.45">{escape(summary['text'])}</p>
+    bar = "#c62828" if urgent else "#0b7a75"
+    rows = "".join(f"<li>{escape(a.text)}</li>" for a in result.alerts)
+    big = "".join(f'<div style="font-size:21px;line-height:1.35;font-weight:bold;color:#073b3a">{escape(x)}</div>' for x in lines)
+    go = (f'<p style="margin:20px 0"><a href="{escape(link)}" style="background:#0b7a75;color:#fff;text-decoration:none;'
+          f'font-size:17px;font-weight:bold;padding:13px 24px;border-radius:6px;display:inline-block">{escape(button)}</a></p>'
+          if nurse else "")
+    html = f"""<div style="font-family:Arial,sans-serif;max-width:560px;color:#12302f">
+<div style="font-size:12px;color:#444;padding:0 0 8px">{escape(DISCLAIMER)}</div>
+<div style="background:{bar};color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:19px;font-weight:bold">{'URGENT &nbsp; ' if urgent else ''}{escape(pid)}{f' <span style="font-weight:normal;font-size:15px">&nbsp; for {escape(who)}</span>' if who else ''}</div>
+<div style="border:1px solid #c5d5d3;border-top:0;border-radius:0 0 8px 8px;padding:20px">
+{big}
+{f'<p style="margin:10px 0 0">{escape(note)}</p>' if note else ''}{go}
+<p style="font-size:15px;line-height:1.5;margin:16px 0 6px"><b>What changed</b><br>{escape(summary['text'])}</p>
 <div style="font-size:12px;color:#555">{escape(SOURCE_LABEL[summary['source']])}. {escape(checks)}</div>
-<h3 style="margin:16px 0 4px">Rule results (from code, not AI)</h3>
-<ul>{rows}</ul>
-{missing}
-<p><b>Patient's own words:</b> {escape(c.symptoms or '(none)')}</p>
-<p style="font-size:12px;color:#777">{escape(DISCLAIMER)}</p></div>"""
-    text = (f"{DISCLAIMER}\n\n{urgent}{patient['id']}: {names} alert, check-in {c.date}\n\n"
-            f"What changed: {summary['text']}\n({SOURCE_LABEL[summary['source']]}. {checks})\n\n"
-            "Rule results:\n" + "\n".join(f"- {a.text}" for a in result.alerts) +
-            (f"\nNot given today: {', '.join(result.missing)}" if result.missing else "") +
-            f"\n\nPatient's own words: {c.symptoms or '(none)'}\n\n{DISCLAIMER}\n")
+<div style="border-top:1px solid #dde6e5;margin-top:18px;padding-top:12px;font-size:13px;color:#333"><b>Rule results (from code, not AI)</b>, check-in {escape(c.date)}
+<ul style="margin:6px 0;padding-left:20px">{rows}</ul>{escape(missing)}
+<div>Patient's own words: {escape(c.symptoms or '(none)')}</div></div></div></div>"""
+    text = (f"{DISCLAIMER}\n\n{'URGENT ' if urgent else ''}{pid}{f', for {who}' if who else ''}\n" + "\n".join(lines) + "\n"
+            + (f"{note}\n" if note else "") + (f"\n{button}: {link}\n" if nurse else "")
+            + f"\nWhat changed: {summary['text']}\n({SOURCE_LABEL[summary['source']]}. {checks})\n\n"
+            f"Rule results, check-in {c.date}:\n" + "\n".join(f"- {a.text}" for a in result.alerts)
+            + (f"\n{missing}" if missing else "") + f"\nPatient's own words: {c.symptoms or '(none)'}\n")
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
     return msg

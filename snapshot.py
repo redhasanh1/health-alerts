@@ -32,7 +32,7 @@ def fix(html: str) -> str:
     html = html.replace('href="/static/style.css"', 'href="style.css"')
     for route, file in PAGES.items():
         html = re.sub(rf'href="{re.escape(route)}(#[^"]*)?"', lambda m: f'href="{file}{m.group(1) or ""}"', html)
-    html = re.sub(r'<a[^>]*href="/add"[^>]*>.*?</a>', "", html)
+    html = re.sub(r'<a[^>]*href="/(add|nurses)"[^>]*>.*?</a>', "", html)
     html = re.sub(r'<a[^>]*href="http://localhost:8025"[^>]*>.*?</a>', "", html)
     # These summaries come from the saved test run, not from an email sent just now.
     html = html.replace("emailed ", "written ").replace("Emailed summary:", "Summary:")
