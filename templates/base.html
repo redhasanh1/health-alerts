@@ -1,12 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Health Alerts</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
 <body><div class="disc">{{ DISCLAIMER }}</div>
-{% set ep = request.endpoint %}<header><a class="logo" href="{{ url_for('index') }}">Health<span>Alerts</span></a>
+{% set ep = request.endpoint %}<header><a class="logo" href="{{ url_for('index') }}">Health<span>Alerts</span></a><span class="staff">For the care team</span>
 {% if ep == 'nurse_screen' %}<nav><a href="{{ url_for('nurses') }}">All nurses</a></nav>
 {% else %}<nav>
-<a href="{{ url_for('index') }}" class="{{ 'on' if ep in ('index','patient') }}">Patients</a>
+<a href="{{ url_for('index') }}" class="{{ 'on' if ep in ('index','patient') }}">Who needs help</a>
 <a href="{{ url_for('nurses') }}" class="{{ 'on' if ep=='nurses' }}">Nurses</a>
-<a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">New check-in</a>
+<a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">Test a check-in</a>
 <a href="{{ MAILPIT_UI }}" target="_blank">Test inbox</a>
 <details class="more"><summary class="{{ 'on' if ep in ('working','levels','quality','fool') }}">More</summary><div>
 <a href="{{ url_for('working') }}">How it was worked out</a>

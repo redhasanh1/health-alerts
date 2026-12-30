@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
-<a href="{{ url_for('index') }}" class="small">&larr; Back to patients</a>
+<a href="{{ url_for('index') }}" class="small">&larr; Who needs help</a>
 <h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
 {% if card %}{% set last = p.alerts[-1] %}{% set ls = sent.get(key(p.id, last.checkin.date)) %}<div class="panel ph t{{ card.level }}">{{ pic.gauges(card) }}
 <div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else 'More than 1 alert' if card.level == 2 else '1 alert' }}</span>

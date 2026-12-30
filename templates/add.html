@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block body %}
-<h1>New check-in</h1>
+<h1>Test a check-in</h1><p class="sub">Patients send check-ins from another app. This page is for trying tricky cases.</p>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
 <div class="tiles">{% for x in presets %}<button class="panel" type="button" onclick='fill({{ x|tojson }})'><b class="num">{{ loop.index }}</b>{{ x.label }}</button>{% endfor %}</div>
 <form method="post" class="panel ask"><div class="two">

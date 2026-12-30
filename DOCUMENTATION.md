@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Clearer tab names
+- **What:** "Patients" is now "Who needs help", "New check-in" is now "Test a check-in", and the header says "For the care team".
+- **Why:** the old names made it look like patients use this tool. They don't. Only the care team does, and it has no login because the brief says sign-in can be skipped.
+- **Files:** `templates/base.html`, `add.html`, `patient.html`, `static/style.css`, `VIDEO_AND_NOTE.md`, `README.md`
+
 ### 2026-12-29 · Every tab uses circles and fewer words
 - **What:** Nurses, the nurse screen, New check-in, Test alert levels, AI quality, the patient page and "How it was worked out" now match the first page. Mood and pain are picked by tapping a circle, and "No answer" is its own choice. Alert levels are sliders. Long tables are closed until you open them. Nothing was removed.
 - **Not required by the brief:** the patient's side. It is on the brief's "What you can skip" list. New check-in is there to show the tricky cases.

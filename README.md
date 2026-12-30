@@ -111,7 +111,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - **Slow changes the rules miss:** 2+ check-ins in a row at two thirds of an alert level, for example P004's pain +2 for three days. Shown on the dashboard, never emailed.
 - **Test different alert levels:** see who would get an alert at other levels, with no emails sent.
 - **Try to fool the checker** (`/fool`): write a false summary and see it blocked, with the reasons.
-- **New check-in:** add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away. A second check-in on the same day, a bad date or an impossible number is refused with the reason.
+- **Test a check-in:** add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away. A second check-in on the same day, a bad date or an impossible number is refused with the reason.
 
 ## What doesn't work yet, or is mocked
 
