@@ -284,9 +284,10 @@ def nurse_tests() -> list[dict]:
             check("Patient side: shows the brief's alert rules (usual level, pain +3, mood -2, sleep -2.5 twice, emergency words)",
                   all(x in side for x in ("When is it an alert?", "3 or more points <b>above</b>", "2 or more points <b>below</b>",
                                           "2.5 or more hours", "&ldquo;chest pain&rdquo;")), True)
-            check("Patient side: every sample check-in is in the grid, each with what the rules will say",
-                  [side.count('class="cell k-'), side.count('class="cell k-emergency'), "sets usual level" in side], [69, 1, True])
-            # One at a time: start empty, send check-ins by clicking them.
+            check("Patient side: one card per patient (10), each with one colour: 6 red, 1 yellow, 3 green",
+                  [side.count('class="pcard c-'), side.count('class="pcard c-red'), side.count('class="pcard c-yellow'), side.count('class="pcard c-green')], [10, 6, 1, 3])
+            check("Patient side: each card shows the week average next to the usual level", "Week average of 7 check-ins" in side, True)
+            # Start empty, then patients send their weeks.
             emailed = []
             real_email = web._email
             web._email = lambda out, only=None: (emailed.append(only), (0, []))[1]
@@ -294,41 +295,39 @@ def nurse_tests() -> list[dict]:
             try:
                 ps = patient_site
                 empty = ps.get("/", base_url="http://localhost:5051").get_data(as_text=True)
-                check("One at a time: after Reset nothing has arrived, so the nurse dashboard needs no nurse",
-                      ["0 of 69 sent" in empty, "0 of 10 patients need a nurse" in n1.get("/").get_data(as_text=True)], [True, True])
-                r = ps.post("/arrive", data={"key": "P003|2026-12-02"}, base_url="http://localhost:5051")
-                check("One at a time: a patient's later check-in can't jump ahead of the first ones", "earlier+check-ins+first" in r.headers["Location"], True)
-                for d in ("01", "02", "03"):
-                    r = ps.post("/arrive", data={"key": f"P003|2026-12-{d}"}, base_url="http://localhost:5051")
-                check("Green: a clean check-in is saved, not emailed, and shows on the dashboard to acknowledge",
-                      ["Green: clean" in unquote_plus(r.headers["Location"]), list(emailed), "Acknowledge" in n1.get("/").get_data(as_text=True)], [True, [], True])
-                r = ps.post("/arrive", data={"key": "P003|2026-12-04"}, base_url="http://localhost:5051")
-                check("Yellow: pain 4, 2 above usual 2 (two thirds of the alert line 3) is a small change, not emailed",
-                      ["Yellow" in unquote_plus(r.headers["Location"]), list(emailed)], [True, []])
-                ps.post("/arrive", data={"key": "P003|2026-12-05"}, base_url="http://localhost:5051")
-                check("Red: the check-in that crosses the pain line (6, usual 2) is emailed", list(emailed), ["P003|2026-12-05"])
+                check("After Reset nothing has arrived, so the nurse dashboard needs no nurse",
+                      ["0 of 7 sent" in empty, "0 of 10 patients need a nurse" in n1.get("/").get_data(as_text=True)], [True, True])
+                r = ps.post("/arrive", data={"patient": "P001"}, base_url="http://localhost:5051")
                 home = n1.get("/").get_data(as_text=True)
-                ysec = home.split('id="yellow"')[1].split('id="green"')[0]
-                check("Red and yellow, same patient: the red alert is under Red, and the yellow check-in also shows under Yellow (\"Also red\")",
-                      ['href="/patient/P003"' in home.split('id="red"')[1].split('id="yellow"')[0], 'href="/patient/P003"' in ysec, "Also red" in ysec], [True, True, True])
-                for d in ("01", "02", "03", "04"):
-                    ps.post("/arrive", data={"key": f"P004|2026-12-{d}"}, base_url="http://localhost:5051")
+                check("Green: a clean week is not emailed and shows on the dashboard as one green card to acknowledge",
+                      ["Green: clean" in unquote_plus(r.headers["Location"]), list(emailed), 'href="/patient/P001"' in home.split('id="green"')[1]], [True, [], True])
+                r = ps.post("/arrive", data={"patient": "P004"}, base_url="http://localhost:5051")
+                check("Yellow: Patient 4 (pain 5, usual 3: two thirds of the way to the alert line) is yellow, not emailed",
+                      ["Yellow" in unquote_plus(r.headers["Location"]), list(emailed)], [True, []])
+                ps.post("/arrive", data={"patient": "P003"}, base_url="http://localhost:5051")
+                check("Red: Patient 3's two pain alerts (6, usual 2) are emailed", list(emailed), ["P003|2026-12-05", "P003|2026-12-06"])
+                home = n1.get("/").get_data(as_text=True)
+                secs = {k: home.split(f'id="{k}"')[1].split("</section>")[0] for k in ("red", "yellow", "green")}
+                check("One card per patient: Patient 3 (red and yellow check-ins) is only under Red",
+                      ['href="/patient/P003"' in secs["red"], 'href="/patient/P003"' in secs["yellow"]], [True, False])
                 r = n1.post("/patient/P004/accept", data={"nurse": "N1", "next": "/"})
                 check("Red first: a nurse can't take a yellow patient while a red patient has no nurse",
                       ["Red+first" in r.headers["Location"], st("P004")], [True, {"status": None, "nurse": None}])
                 n1.post("/patient/P003/accept", data={"nurse": "N1", "next": "/"})
-                r = n3.post("/patient/P004/accept", data={"nurse": "N3", "next": "/"})
+                n3.post("/patient/P004/accept", data={"nurse": "N3", "next": "/"})
                 check("Red first: once every red patient has a nurse, another nurse takes the yellow one",
                       [st("P003"), st("P004")], [{"status": "with", "nurse": "N1"}, {"status": "with", "nurse": "N3"}])
-                r = n3.post("/patient/P003/accept", data={"nurse": "N3", "next": "/"})
+                n3.post("/patient/P003/accept", data={"nurse": "N3", "next": "/"})
                 check("Still one nurse per patient and one patient per nurse", st("P003"), {"status": "with", "nurse": "N1"})
+                ack2 = web.app.test_client(); ack2.post("/who", data={"who": "N2"})
+                ack2.post("/ack", data={"key": [f"P001|2026-12-0{d}" for d in range(1, 8)]})
                 home = n1.get("/").get_data(as_text=True)
-                n1.post("/ack", data={"key": ["P001|2026-12-01"]})
-                check("Green: Acknowledge records who saw it, no nurse is taken", [web._acks().get("P001|2026-12-01", {}).get("by"), "Red: alert" in home], ["N1", True])
+                check("Green: Acknowledge records who saw it, takes no nurse, and the patient moves to Done today",
+                      [web._acks().get("P001|2026-12-01", {}).get("by"), st("P001"), "Acknowledged by Nurse 2" in home],
+                      ["N2", {"status": None, "nurse": None}, True])
                 waiting.clear()
-                day1 = [f"P0{i:02d}|2026-12-01" for i in range(1, 11) if i != 3]
-                r = ps.post("/arrive", data={"key": day1}, base_url="http://localhost:5051")
-                check("One at a time: Send all for a day sends every patient's next check-in", len(rules.arrived()), 5 + 4 + 8)
+                ps.post("/arrive", data={"patient": "all"}, base_url="http://localhost:5051")
+                check("Send all 10 weeks: every sample check-in arrives", len(rules.arrived()), 69)
             finally:
                 web._email = real_email
                 rules.set_arrived(None)
@@ -360,8 +359,8 @@ def nurse_tests() -> list[dict]:
             # Done before the email went out (the bug in the screenshot: Patient 10 stayed under Emergency).
             n1.post("/patient/P010/accept", data={"nurse": "N1", "next": "/"}); n1.post("/nurse/N1/done", data={"next": "/"})
             home = n1.get("/").get_data(as_text=True)
-            check("Done before the email: the patient moves to Already helped, not back under Emergency",
-                  [home.count("Take Patient 10"), 'class="chip0 hpc" href="/patient/P010"' in home], [0, True])
+            check("Done before the email: the patient leaves Red (not back under Emergency)",
+                  [home.count("Take Patient 10"), 'href="/patient/P010"' in home.split('id="red"')[1].split("</section>")[0]], [0, False])
             out_ = rules.run_all()
             check("Done before the email: sending the email later does not reopen the patient",
                   [waiting.assign_alert(out_, "P010", "2026-12-02"), st("P010")["status"]], ["N1", "done"])

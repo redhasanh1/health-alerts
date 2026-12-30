@@ -448,6 +448,15 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · One card per patient, everywhere
+- **What:**
+  - **Patient side:** the 69-button grid is replaced by **10 patient cards**. Each shows the patient's **week average** (mood, pain, sleep) next to their usual level, their **one colour** (red if any check-in is an alert, else yellow if any small change, else green), why, and their alert lines. **Send week** sends that patient's check-ins in date order; **Send all 10 weeks** sends everyone's. Red alerts are emailed as they arrive.
+  - **Nurse dashboard:** each patient appears **once**, in Red, Yellow or Green, using the **same card** with circles for all three (red: the alert values; yellow: the values that moved; green: usual → week average). Red cards keep their email link. Green cards have **Acknowledge** (no nurse taken). Below: *With a nurse now* and *Done today* (helped or acknowledged). "Other patients" is gone. The top circle counts patients per colour and names them.
+  - A nurse who helped a patient has seen their clean check-ins up to that visit (no need to acknowledge them again).
+- **Why the colour is not the average:** an average hides alerts (Patient 3's pain 6 averaged with 2s is about 3.4, no alert; Patient 10's "fainted" disappears), which would break the brief's step 3. So the week average is shown for reading, and the colour comes from the check-ins one by one, as the brief's rules say.
+- **Files:** `healthalerts/app.py`, `templates/add.html`, `templates/index.html`, `static/style.css`, `evaluate.py`
+- **Tests:** 106/106 (patient-side tests rewritten: 10 cards, 6 red / 1 yellow / 3 green; green and yellow weeks not emailed; Patient 3's two alerts emailed; one card per patient; red first; acknowledge).
+
 ### 2026-12-30 · The circle counts red and yellow check-ins; New check-ins is a plain list
 - **What:**
   - The circle at the top counts **check-ins**: every red alert, every yellow small change, and the green check-ins still to acknowledge. The middle number is red + yellow. Each line names the patients ("2 red alerts · Patient 3", "4 yellow small changes · Patient 3, Patient 4"). Yellow is now yellow in the circle (it was orange).

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30 00:20",
+  "at": "2026-12-30 00:29",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -1152,39 +1152,41 @@
         "ok": true
       },
       {
-        "name": "Patient side: every sample check-in is in the grid, each with what the rules will say",
+        "name": "Patient side: one card per patient (10), each with one colour: 6 red, 1 yellow, 3 green",
         "expected": [
-          69,
+          10,
+          6,
           1,
-          true
+          3
         ],
         "got": [
-          69,
+          10,
+          6,
           1,
-          true
+          3
         ],
         "ok": true
       },
       {
-        "name": "One at a time: after Reset nothing has arrived, so the nurse dashboard needs no nurse",
-        "expected": [
-          true,
-          true
-        ],
-        "got": [
-          true,
-          true
-        ],
-        "ok": true
-      },
-      {
-        "name": "One at a time: a patient's later check-in can't jump ahead of the first ones",
+        "name": "Patient side: each card shows the week average next to the usual level",
         "expected": true,
         "got": true,
         "ok": true
       },
       {
-        "name": "Green: a clean check-in is saved, not emailed, and shows on the dashboard to acknowledge",
+        "name": "After Reset nothing has arrived, so the nurse dashboard needs no nurse",
+        "expected": [
+          true,
+          true
+        ],
+        "got": [
+          true,
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Green: a clean week is not emailed and shows on the dashboard as one green card to acknowledge",
         "expected": [
           true,
           [],
@@ -1198,7 +1200,7 @@
         "ok": true
       },
       {
-        "name": "Yellow: pain 4, 2 above usual 2 (two thirds of the alert line 3) is a small change, not emailed",
+        "name": "Yellow: Patient 4 (pain 5, usual 3: two thirds of the way to the alert line) is yellow, not emailed",
         "expected": [
           true,
           []
@@ -1210,26 +1212,26 @@
         "ok": true
       },
       {
-        "name": "Red: the check-in that crosses the pain line (6, usual 2) is emailed",
+        "name": "Red: Patient 3's two pain alerts (6, usual 2) are emailed",
         "expected": [
-          "P003|2026-12-05"
+          "P003|2026-12-05",
+          "P003|2026-12-06"
         ],
         "got": [
-          "P003|2026-12-05"
+          "P003|2026-12-05",
+          "P003|2026-12-06"
         ],
         "ok": true
       },
       {
-        "name": "Red and yellow, same patient: the red alert is under Red, and the yellow check-in also shows under Yellow (\"Also red\")",
+        "name": "One card per patient: Patient 3 (red and yellow check-ins) is only under Red",
         "expected": [
           true,
-          true,
-          true
+          false
         ],
         "got": [
           true,
-          true,
-          true
+          false
         ],
         "ok": true
       },
@@ -1288,21 +1290,29 @@
         "ok": true
       },
       {
-        "name": "Green: Acknowledge records who saw it, no nurse is taken",
+        "name": "Green: Acknowledge records who saw it, takes no nurse, and the patient moves to Done today",
         "expected": [
-          "N1",
+          "N2",
+          {
+            "status": null,
+            "nurse": null
+          },
           true
         ],
         "got": [
-          "N1",
+          "N2",
+          {
+            "status": null,
+            "nurse": null
+          },
           true
         ],
         "ok": true
       },
       {
-        "name": "One at a time: Send all for a day sends every patient's next check-in",
-        "expected": 17,
-        "got": 17,
+        "name": "Send all 10 weeks: every sample check-in arrives",
+        "expected": 69,
+        "got": 69,
         "ok": true
       },
       {
@@ -1366,14 +1376,14 @@
         "ok": true
       },
       {
-        "name": "Done before the email: the patient moves to Already helped, not back under Emergency",
+        "name": "Done before the email: the patient leaves Red (not back under Emergency)",
         "expected": [
           0,
-          true
+          false
         ],
         "got": [
           0,
-          true
+          false
         ],
         "ok": true
       },
