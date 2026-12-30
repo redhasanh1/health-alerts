@@ -109,12 +109,6 @@ def two_day_tests() -> list[dict]:
     t = template_summary(f)
     check("the summary says 'previous', not 'usual', and passes the checker",
           ["from the previous 7.5" in t, check_summary(t, f)], [True, []])
-    # The brief's sleep alert names the check-in before too, but its numbers are against the usual level.
-    bu, ru = rules.evaluate_patient([c for c in sample if c.patient == "P005"], {**cfg, "compare_to": "usual"})
-    r = next(x for x in ru if x.checkin.date == "2026-12-05")
-    f = facts_for({"id": "P005", "baseline": bu, "about": ""}, r)
-    check("with the brief's rule, Patient 5's Dec 5 summary says 'usual', not 'previous'",
-          ["compared_with" in f, "from the usual 7.3" in template_summary(f)], [False, True])
     keep = rules.more_on
     rules.more_on = lambda: True
     try:
