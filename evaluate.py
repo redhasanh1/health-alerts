@@ -243,6 +243,13 @@ def nurse_tests() -> list[dict]:
             check("Three nurses press Take on the same patient at the same moment: exactly one gets them",
                   [st("P008")["status"], sum(not v["free"] for v in s_["nurses"].values())], ["with", 1])
             waiting.clear()
+            lead = web.app.test_client(); lead.post("/who", data={"who": "lead"})
+            for n, pid in (("N1", "P003"), ("N2", "P005"), ("N3", "P010")):
+                lead.post(f"/patient/{pid}/accept", data={"nurse": n})
+            n3page = n3.get("/patient/P007").get_data(as_text=True)
+            check("All nurses busy: the patient page says so, and lists who each nurse is with",
+                  all(x in n3page for x in ("All 3 nurses are busy", "N1: busy with P003", "N2: busy with P005", "N3: busy with P010")), True)
+            waiting.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)
             who = lambda n: waiting.nurse_case(st(), n)[0]

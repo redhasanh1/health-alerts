@@ -266,7 +266,7 @@ def patient(pid):
     read = [x for x in _to_read(p) if not _helped(state["cases"], x)]
     # Done, with nothing new since: nobody needs to accept this patient again.
     new = bool(read) or any(_key(pid, r.checkin.date) not in sent or r.checkin.date not in case.get("dates", []) for r in p["alerts"])
-    return render_template("patient.html", p=p, case=case, nurses=state["nurses"], can_accept=case.get("status") != "with" and
+    return render_template("patient.html", p=p, case=case, nurses=state["nurses"], helping={c["nurse"]: k for k, c in state["cases"].items() if c["status"] == "with"}, can_accept=case.get("status") != "with" and
                            (new or case.get("status") in ("waiting", "offered")), sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
                            monitor=monitor.look(pid), notes=_notes(p, out["cfg"]), read=read,
                            card=_alert_card(p, out["cfg"], sent, waiting.load(out["cfg"])["cases"].get(pid, {})) if p["alerts"] else None)

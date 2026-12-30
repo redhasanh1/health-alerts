@@ -448,6 +448,16 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Fixed: "N3 is busy" when all 3 nurses were busy, and the invisible "You are" name
+- **What:**
+  - The "Accept this patient" box on a patient page now says **"All 3 nurses are busy. P007 waits in line and goes to the first nurse who presses Done."** when nobody is free. Under it, every nurse's status in words: "N1: busy with P010 · N2: busy with P003 · N3: busy with P008".
+  - A busy nurse sees "You're busy with P008. Press Done first."
+  - The header's "You are N3" was dark text on the dark bar, so the name was invisible. It's now white.
+- **Why:** after "Who are you?", a nurse saw only their own button, so N3 saw "N3 is busy" and couldn't tell that everyone was busy.
+- **Files:** `templates/patient.html`, `healthalerts/app.py` (`helping` map for the patient page), `static/style.css`, `evaluate.py`
+- **Tests:** nurses 72/72 (new: with all 3 nurses busy, the page says so and lists who each nurse is with).
+- **Learn:** when you hide controls someone can't use, still **show the state** in words. Hiding the button removed the information too.
+
 ### 2026-12-29 · Nurse screen: every patient, Take button, live for several nurses
 - **What:**
   - After "Who are you?", the nurse's screen lists **every patient who needs a nurse** (the same patients as "Who needs help"), most urgent first, each with **Take P007**. Patients someone is with go to the bottom: "N1 is with them". While a nurse is with a patient, Take is greyed out until they press Done.

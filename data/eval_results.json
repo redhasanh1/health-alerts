@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 21:08",
+  "at": "2026-12-29 21:13",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 71,
-    "passed": 71,
+    "total": 72,
+    "passed": 72,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1031,6 +1031,12 @@
           "with",
           1
         ],
+        "ok": true
+      },
+      {
+        "name": "All nurses busy: the patient page says so, and lists who each nurse is with",
+        "expected": true,
+        "got": true,
         "ok": true
       },
       {
