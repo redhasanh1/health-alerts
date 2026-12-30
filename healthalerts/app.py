@@ -459,6 +459,15 @@ def reset():
     return redirect(url_for("index", msg="Reset: added check-ins, the sent log, the nurses and the pretend monitor were cleared."))
 
 
+@app.route("/more", methods=["POST"])
+def more():
+    """Turns the 20 extra made-up patients (P011 to P030) on or off. The brief's sample file is never changed."""
+    on = request.form.get("on") == "1"
+    rules.set_more(on)
+    return redirect(url_for("index", msg="20 more made-up patients added (Patient 11 to 30)." if on
+                            else "Back to the brief's 10 sample patients."))
+
+
 @app.route("/add", methods=["GET", "POST"])
 def add():
     out = rules.run_all()
@@ -491,7 +500,7 @@ def add():
         {"label": "Says \u201cI\u2019m dying\u201d", "patient": "P002", "date": "2026-12-08",
          "mood": "3", "pain": "", "sleep": "6.5", "symptoms": "I think I\u2019m dying"},
     ]
-    return render_template("add.html", patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
+    return render_template("add.html", more_on=rules.more_on(), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
                            presets=presets, entry=entry, problems=problems), 400 if problems else 200
 
 

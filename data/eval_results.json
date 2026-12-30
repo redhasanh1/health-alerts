@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 21:25",
+  "at": "2026-12-29 21:29",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 78,
-    "passed": 78,
+    "total": 82,
+    "passed": 82,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -785,6 +785,70 @@
         "name": "Card picture: every alert reaches the line",
         "expected": true,
         "got": true,
+        "ok": true
+      },
+      {
+        "name": "More patients on: 30 patients, 20 emails for 16 patients",
+        "expected": [
+          30,
+          20,
+          16
+        ],
+        "got": [
+          30,
+          20,
+          16
+        ],
+        "ok": true
+      },
+      {
+        "name": "More patients on: the 10 sample patients get exactly the same alerts",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "More patients: emergency + pain in one email (P027), sleep 2 in a row (P016), short sleep not in a row is no alert (P028)",
+        "expected": [
+          {
+            "2026-12-04": [
+              "emergency",
+              "pain"
+            ]
+          },
+          {
+            "2026-12-06": [
+              "sleep"
+            ]
+          },
+          {}
+        ],
+        "got": [
+          {
+            "2026-12-04": [
+              "emergency",
+              "pain"
+            ]
+          },
+          {
+            "2026-12-06": [
+              "sleep"
+            ]
+          },
+          {}
+        ],
+        "ok": true
+      },
+      {
+        "name": "More patients off: back to 10 patients and 8 emails",
+        "expected": [
+          10,
+          8
+        ],
+        "got": [
+          10,
+          8
+        ],
         "ok": true
       },
       {

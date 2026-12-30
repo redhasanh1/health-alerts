@@ -146,3 +146,6 @@ h1 code{font-size:14px}
 .pc-why{font-size:14px;color:var(--muted);margin:8px 0 0}.pc-why b{color:#12302f}
 .pc .st{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pc .st form{margin-left:auto}.pc .st .btn.go2{border:0;cursor:pointer;min-height:44px;font-family:inherit}.pc .st .btn.go2:disabled{background:#dfe7e6;color:#4a5d5c;cursor:not-allowed}
 .mine{display:flex;align-items:center;gap:16px;border:2px solid #0b7a75;margin:0 0 18px;font-size:17px}.mine form{margin-left:auto}.mine .nc{flex:none}
+
+/* Try a check-in: turn the extra made-up patients on or off */
+.more{display:flex;align-items:center;gap:18px;margin:0 0 18px}.more p{margin:4px 0 0}.more .btn{margin-left:auto;flex:none}

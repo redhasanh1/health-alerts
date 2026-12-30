@@ -22,6 +22,20 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 DATA_XLSX = ROOT / "data" / "sample_data.xlsx"
 EXTRA_JSON = ROOT / "data" / "extra_checkins.json"
+MORE_XLSX = ROOT / "data" / "more_data.xlsx"   # 20 more made-up patients (make_more_data.py)
+MORE_ON = ROOT / "data" / "more_on"            # this file exists = "More made-up patients" is turned on
+
+
+def more_on() -> bool:
+    return MORE_ON.exists() and MORE_XLSX.exists()
+
+
+def set_more(on: bool):
+    """Turns the extra made-up patients on or off. The brief's sample file is never changed."""
+    if on:
+        MORE_ON.write_text("on\n")
+    elif MORE_ON.exists():
+        MORE_ON.unlink()
 CONFIG_JSON = ROOT / "config.json"
 
 METRICS = ("mood", "pain", "sleep")
@@ -77,26 +91,29 @@ def _num(v):
 
 
 def load_data(xlsx: Path = DATA_XLSX, extra: Path = EXTRA_JSON):
-    """Returns (patients: {id: about}, checkins: [CheckIn], problems: [str])."""
-    wb = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)
+    """Returns (patients: {id: about}, checkins: [CheckIn], problems: [str]).
+    With "More made-up patients" on, the extra file is read too (only for the real sample file)."""
     patients: dict[str, str] = {}
-    for row in list(wb["Patients"].iter_rows(values_only=True))[1:]:
-        if row and row[0]:
-            patients[str(row[0]).strip()] = str(row[1] or "").strip()
-
     checkins: list[CheckIn] = []
     problems: list[str] = []
-    for i, row in enumerate(list(wb["Check-ins"].iter_rows(values_only=True))[1:], start=2):
-        if not row or not row[0]:
-            continue
-        pid, date, mood, pain, sleep, sym = (list(row) + [None] * 6)[:6]
-        pid = str(pid).strip()
-        date = str(date)[:10]
-        c = CheckIn(pid, date, _num(mood), _num(pain), _num(sleep), str(sym or "").strip())
-        for m in METRICS:
-            if c.value(m) is None:
-                problems.append(f"Row {i}: {pid} {date} has no {m} answer, left out (not counted as 0).")
-        checkins.append(c)
+    files = [xlsx] + ([MORE_XLSX] if xlsx == DATA_XLSX and more_on() else [])
+    for f in files:
+        wb = openpyxl.load_workbook(f, read_only=True, data_only=True)
+        where = "" if f == xlsx else f"{f.name} "
+        for row in list(wb["Patients"].iter_rows(values_only=True))[1:]:
+            if row and row[0]:
+                patients.setdefault(str(row[0]).strip(), str(row[1] or "").strip())
+        for i, row in enumerate(list(wb["Check-ins"].iter_rows(values_only=True))[1:], start=2):
+            if not row or not row[0]:
+                continue
+            pid, date, mood, pain, sleep, sym = (list(row) + [None] * 6)[:6]
+            pid = str(pid).strip()
+            date = str(date)[:10]
+            c = CheckIn(pid, date, _num(mood), _num(pain), _num(sleep), str(sym or "").strip())
+            for m in METRICS:
+                if c.value(m) is None:
+                    problems.append(f"{where}Row {i}: {pid} {date} has no {m} answer, left out (not counted as 0).")
+            checkins.append(c)
 
     if extra.exists():
         for d in json.loads(extra.read_text()):

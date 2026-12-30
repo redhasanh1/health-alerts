@@ -448,6 +448,28 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · More made-up patients (20 extra, on/off)
+- **What:**
+  - `data/more_data.xlsx` holds **20 more made-up patients** (P011 to P030, Dec 1 to 7), with the same layout as the sample. `make_more_data.py` builds it, and a comment on each patient says what it is meant to show.
+  - On **Try a check-in**, a button turns them on or off (`/more`). The setting is the file `data/more_on`, which is git-ignored. `rules.load_data()` reads the extra file only when it's on.
+  - What the new patients cover:
+    - 3 emergencies (P015 chest pain, P021 can't breathe, P027 fainted, with a pain alert in the same email)
+    - pain on 2 days (P029)
+    - pain and mood in one email (P018)
+    - mood on 2 days (P023)
+    - sleep two days in a row (P016)
+    - pain exactly on the alert level (P024)
+    - went quiet after Dec 4 (P019)
+    - "blacked out", which is not on the emergency list, so it lands in "Check these too" (P020)
+    - short sleep but not two days in a row, so no alert (P028)
+    - missed days (P017) and blank answers (P022)
+    - 8 patients who are fine
+- **Result:** on, 30 patients and 20 emails for 16 patients. Off, the brief's 10 patients and **8 emails for 6 patients**, unchanged.
+- **Why:** a busier ward makes the dashboard, the nurse queue and the "two nurses can't take the same patient" demo more convincing. Keeping it in a separate file means the brief's sample, which judges check, is never touched.
+- **Files:** `make_more_data.py` (new), `data/more_data.xlsx` (new), `healthalerts/rules.py` (`MORE_XLSX`, `more_on`, `set_more`), `healthalerts/app.py` (`/more`), `templates/add.html`, `static/style.css`, `.gitignore`, `evaluate.py`, `README.md`
+- **Tests:** 4 new tests. With extra patients on, there are 30 patients and 20 emails for 16 patients, and the 10 sample patients get exactly the same alerts as before. P027, P016 and P028 give the designed result. Turned off, it's 8 emails again. The tests always run on the sample only (`rules.MORE_ON` points to a temporary file).
+- **Learn:** **don't change the official test data, add next to it.** The same rules run on both files, so the new patients also test the rules: each one was designed to give a known answer, and the tool's output matched every one.
+
 ### 2026-12-29 · Fixed: a patient finished before their email was sent stayed on the dashboard
 - **What:**
   - A patient counts as **helped** once a nurse presses Done, if no new alert came in since (`_finished()` in `app.py`). Before, they also needed every alert email sent, so Patient 10 (emergency, Done, email never sent) stayed under "Emergency" while emailed patients moved to "Already helped".

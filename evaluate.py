@@ -19,6 +19,10 @@ from healthalerts import ai as ai_mod, app as web, monitor, rules, waiting  # no
 from healthalerts.ai import MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, summarize_all, template_summary  # noqa: E402
 from healthalerts.rules import CheckIn  # noqa: E402
 
+# The tests always use the brief's sample only, even if "More made-up patients" is on in the app.
+_MORE_TMP = tempfile.TemporaryDirectory()
+rules.MORE_ON = Path(_MORE_TMP.name) / "more_on"
+
 # Worked out by hand from the Alerts tab, before the code was run.
 EXPECTED = {
     "P001": {}, "P002": {}, "P004": {}, "P006": {},
@@ -160,6 +164,21 @@ def nurse_tests() -> list[dict]:
     check("Card picture: P007 pain is exactly on the line", (bars["P007", "pain"]["width"], bars["P007", "pain"]["past"]), (50, "exactly on the line"))
     check("Card picture: P003 pain is 1 past the line", bars["P003", "pain"]["past"], "1 past the line")
     check("Card picture: every alert reaches the line", all(b["width"] >= 50 for b in bars.values()), True)
+
+    # More made-up patients: on adds 20, off is the brief's sample again, unchanged
+    rules.set_more(True)
+    more = rules.run_all(cfg)["patients"]
+    alerts_by = {p["id"]: {r.checkin.date: sorted(a.kind for a in r.alerts) for r in p["alerts"]} for p in more}
+    check("More patients on: 30 patients, 20 emails for 16 patients",
+          [len(more), sum(len(p["alerts"]) for p in more), sum(bool(p["alerts"]) for p in more)], [30, 20, 16])
+    check("More patients on: the 10 sample patients get exactly the same alerts",
+          all(alerts_by[k] == {d: sorted(v) for d, v in e.items()} for k, e in EXPECTED.items()), True)
+    check("More patients: emergency + pain in one email (P027), sleep 2 in a row (P016), short sleep not in a row is no alert (P028)",
+          [alerts_by["P027"], alerts_by["P016"], alerts_by["P028"]],
+          [{"2026-12-04": ["emergency", "pain"]}, {"2026-12-06": ["sleep"]}, {}])
+    rules.set_more(False)
+    check("More patients off: back to 10 patients and 8 emails", [len(rules.run_all(cfg)["patients"]),
+          sum(len(p["alerts"]) for p in rules.run_all(cfg)["patients"])], [10, 8])
 
     # Friendly names: only the words people see change
     from healthalerts.names import friendly_page

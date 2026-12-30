@@ -1,5 +1,8 @@
 {% extends "base.html" %}{% block body %}
 <h1>Try a check-in</h1><p class="sub">Pretend to be a patient and see what the tool does.</p>
+<form class="panel more" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
+<p class="small muted">{{ '30 patients: the 10 from the brief plus 20 more we made up (Patient 11 to 30).' if more_on else "Only the brief's 10 sample patients. Turn on for a busier ward: 20 more made-up patients with emergencies, missed days, and a patient who went quiet." }}</p></div>
+<input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 20 more patients' }}</button></form>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
 <h2 class="part">1. Pick an example</h2>
 <div class="tiles">{% for x in presets %}<button class="panel" type="button" onclick='fill({{ x|tojson }})'><b class="num">{{ loop.index }}</b>{{ x.label }}</button>{% endfor %}</div>
