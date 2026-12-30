@@ -14,3 +14,4 @@ data/more_on
 data/summary_cache.json
 !.env.example
 data/arrived.json
+data/team.json
