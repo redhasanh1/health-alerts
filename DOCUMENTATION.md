@@ -447,6 +447,14 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Design plan cut to six jobs, nurse assignment added
+- **What:** the 21 "To add" items became six jobs: new dashboard look, better emails, assign a nurse, try to fool the checker, show the working, blind spot finder. Two more are "only if there is time". Seven moved to "What comes next": workload preview, flag patients who go quiet, engagement panel, inbox threading, alerts as JSON, apply levels with one click, mark as seen.
+- **New:** a "One nurse for every alert" section with a working mock-up. A checkbox marks each nurse as available, or busy handling a patient.
+- **No features were built.** Only the plan changed.
+- **Why:** 21 items is too many before the feature freeze. Naming one nurse per alert makes someone responsible for it.
+- **Files:** `design-plan.html`, `DOCUMENTATION.md`
+- **Learn:** check a rule against the scale it uses. P006's usual pain is 7.3, so an alert needs 10.3, but pain stops at 10. That alert can never happen.
+
 ### 2026-12-29 · Research on company value, and new ideas added to the design plan
 - **What:** pulled the teammate's latest `design-plan.html` (adds the Design tab), then added to its Plan tab:
   - a "Research" section: "Everyone can build with Claude. Here's why they'd pick ours", with 6 reasons
