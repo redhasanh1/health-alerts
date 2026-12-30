@@ -448,6 +448,10 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Project guide: tools and technology added, to-do list removed
+- **What:** a new part lists every tool, what it does here and why we picked it. The to-do list is gone and every part is green, because everything in the guide is built.
+- **Files:** `templates/guide.html`
+
 ### 2026-12-29 · Project guide: architecture, system design, computation method and logic
 - **What:** four technical parts added: an architecture diagram, the design choices and why, every formula with a real worked example (P005's sleep, worked out by the tool), and the alert, priority and nurse logic step by step. Removed the page list, the build history and repeats.
 - **Files:** `templates/guide.html`, `healthalerts/app.py`
@@ -475,7 +479,7 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 
 ### 2026-12-29 · Project guide with an index, at `/guide`
 - **What:** one page with the whole project: workflow, rules, AI, nurses, design, tests, what's done and what's left. Green = done, red = still to do, white = how it works. The index on the left follows you as you scroll.
-- **Stays true:** the alert levels, ten-patient results and test scores come from the tool. The text and the red list are typed by hand in `templates/guide.html`: when you finish a red item, delete it. `design-plan.html` is the older plan, kept for history.
+- **Stays true:** the alert levels, ten-patient results and test scores come from the tool. The text is typed by hand in `templates/guide.html`. `design-plan.html` is the older plan, kept for history.
 - **Files:** `templates/guide.html`, `healthalerts/app.py` (`guide()`), `evaluate.py`, `README.md`
 
 ### 2026-12-29 · Clean run of the four video steps, against the brief and its rules

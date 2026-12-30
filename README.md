@@ -8,7 +8,7 @@ Patry AI Hackathon, Project 5 (Mindstride). A tool that reads daily patient chec
 
 **Rules decide who gets an alert. AI writes what changed, and code checks every AI summary before it is sent.**
 
-**Project guide:** start the tool and open http://localhost:5050/guide for the whole workflow, the design and what's left to do.
+**Project guide:** start the tool and open http://localhost:5050/guide for the architecture, tools, workflow, logic and design.
 
 ## Run it
 
