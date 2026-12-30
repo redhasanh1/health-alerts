@@ -18,7 +18,7 @@ SENT = ROOT / "data" / "sent.json"
 MAILPIT_UI = "http://localhost:8025"
 NURSE_PORT, PATIENT_PORT = 5050, 5051
 NURSE_URL, PATIENT_URL = f"http://localhost:{NURSE_PORT}", f"http://localhost:{PATIENT_PORT}"
-PATIENT_PAGES = {"add", "more", "send_all", "reset", "static"}   # all the patient side has
+PATIENT_PAGES = {"add", "arrive", "more", "send_all", "reset", "static"}   # all the patient side has
 SENDING = threading.Lock()  # one batch of emails at a time, so no alert is sent twice
 
 app = Flask(__name__, template_folder=str(ROOT / "templates"), static_folder=str(ROOT / "static"))
@@ -233,14 +233,18 @@ def _new_checkins(out, sent):
     rows = []
     for p in out["patients"]:
         for r in p["results"]:
-            if r.checkin.source != "added":
+            if r.checkin.source not in ("added", "arrived"):
                 continue
             x = sent.get(_key(p["id"], r.checkin.date))
             look = any(y["date"] == r.checkin.date for y in p.get("read", []))
             rows.append({"id": p["id"], "date": r.checkin.date, "alert": r.alerted,
                          "what": " and ".join(LABEL_ALERT.get(a.kind, a.kind) for a in r.alerts),
                          "to": ("the lead nurse" if x["to"] == waiting.LEAD else x["to"]) if x else None, "look": look,
-                         "emergency": any(a.kind == "emergency" for a in r.alerts)})
+                         "emergency": any(a.kind == "emergency" for a in r.alerts),
+                         "added": r.checkin.source == "added"})
+    order = rules.arrived() or []
+    pos = {k: i for i, k in enumerate(order)}
+    rows.sort(key=lambda x: pos.get(("+" if x["added"] else "") + _key(x["id"], x["date"]), len(order)))
     return rows[::-1]
 
 
@@ -301,7 +305,8 @@ def index():
     need, helped, calm = [], [], []
     for p in out["patients"]:
         if not p["alerts"]:
-            calm.append({"id": p["id"], "notes": _notes(p, cfg, cases.get(p["id"], {}).get("status") != "done")})
+            calm.append({"id": p["id"], "notes": _notes(p, cfg, cases.get(p["id"], {}).get("status") != "done"),
+                         "none": not p["checkins"]})
             continue
         case = cases.get(p["id"], {})
         c = _alert_card(p, cfg, sent, case)
@@ -543,7 +548,8 @@ def reset():
     monitor.clear()
     if SENT.exists():
         SENT.unlink()
-    msg = "Reset: added check-ins, the sent log, the nurses and the pretend monitor were cleared."
+    rules.set_arrived([])
+    msg = "Reset: the nurse dashboard is empty. Send the sample check-ins one at a time on the patient side."
     return redirect(_back(url_for("index")) + "?msg=" + msg.replace(" ", "+"))
 
 
@@ -554,6 +560,99 @@ def more():
     rules.set_more(on)
     return redirect(url_for("index", msg="20 more made-up patients added (Patient 11 to 30)." if on
                             else "Back to the brief's 10 sample patients."))
+
+
+def _after_checkin(new, pid, date):
+    """A new check-in arrived. If it sets off an alert, email it straight away. Returns what happened, in words,
+    and whether it alerted."""
+    k = _key(pid, date)
+    hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
+    look = any(x["date"] == date for p in new["patients"] if p["id"] == pid for x in p["read"])
+    if hit:
+        n, errors = _email(new, k)
+        x = _sent().get(k)
+        to = "the lead nurse" if x and x["to"] == waiting.LEAD else (x or {}).get("to", "")
+        return (f"It set off an alert, so the tool emailed {to}: \u201c{x['summary']}\u201d" if x and not errors
+                else _mail_message(n, errors)), True
+    return ("No alert, so no email. It shows on the nurse dashboard under New check-ins, marked for a nurse to read."
+            if look else "Normal: no alert, so no email. It shows on the nurse dashboard under New check-ins."), False
+
+
+def _sample_plan(cfg):
+    """Every check-in in the sample file, one row per patient, with what the rules will say when it arrives.
+    Worked out from the whole file, so it is the same answer the tool gives when they arrive in order."""
+    people, checkins, _ = rules.load_data(extra=ROOT / "data" / "none.json", gate=False)
+    sent = rules.arrived()
+    sent = set(sent) if sent is not None else None
+    dates = sorted({c.date for c in checkins})
+    rows = []
+    for pid in sorted(people):
+        cs = [c for c in checkins if c.patient == pid]
+        base, results = rules.evaluate_patient(cs, cfg)
+        read = {x["date"] for x in rules.to_read(results, cfg)}
+        nxt = next((r.checkin.date for r in results if sent is not None and _key(pid, r.checkin.date) not in sent), None)
+        cells = {}
+        for r in results:
+            c = r.checkin
+            if r.alerted:
+                kind = "emergency" if any(a.kind == "emergency" for a in r.alerts) else "alert"
+                label = " + ".join(LABEL_ALERT[a.kind] for a in r.alerts)
+            elif r.is_baseline:
+                kind, label = "base", "Sets usual level"
+            elif c.date in read:
+                kind, label = "read", "Normal, read it"
+            else:
+                kind, label = "ok", "Normal"
+            why = [a.text for a in r.alerts] or (
+                [f"Check-in {r.index} of the first {cfg['baseline_checkins']}: these make the usual level, no number alert yet."]
+                if r.is_baseline else ["Every number is inside the alert levels."])
+            cells[c.date] = {"key": _key(pid, c.date), "c": c, "kind": kind, "label": label, "why": " ".join(why),
+                             "missing": r.missing, "sent": sent is None or _key(pid, c.date) in sent,
+                             "next": c.date == nxt}
+        f = rules.fmt
+        lines = {}
+        if base["pain"] is not None:
+            v = base["pain"] + cfg["pain_up"]
+            lines["pain"] = f"pain {f(v)} or more" if v <= 10 else f"pain can't alert ({f(v)} is over 10)"
+        if base["mood"] is not None:
+            v = base["mood"] - cfg["mood_down"]
+            lines["mood"] = f"mood {f(v)} or less" if v >= 1 else f"mood can't alert ({f(v)} is under 1)"
+        if base["sleep"] is not None:
+            lines["sleep"] = f"sleep {f(base['sleep'] - cfg['sleep_down'])} h or less, {cfg['sleep_in_a_row']} check-ins in a row"
+        rows.append({"id": pid, "about": people[pid], "base": base, "lines": lines, "cells": cells,
+                     "left": sum(1 for x in cells.values() if not x["sent"])})
+    days = [{"date": d, "send": [r["cells"][d]["key"] for r in rows if d in r["cells"] and r["cells"][d]["next"]],
+             "left": sum(1 for r in rows if d in r["cells"] and not r["cells"][d]["sent"])} for d in dates]
+    return {"dates": dates, "rows": rows, "days": days, "on": sent is not None,
+            "sent": sum(1 for r in rows for x in r["cells"].values() if x["sent"]),
+            "total": sum(len(r["cells"]) for r in rows)}
+
+
+@app.route("/arrive", methods=["POST"])
+def arrive():
+    """A patient sends one sample check-in (or every patient's next one for a day). Only each patient's next
+    check-in can be sent, so the first ones still make the usual level."""
+    cfg = rules.load_config()
+    plan = _sample_plan(cfg)
+    ok = {x["key"] for r in plan["rows"] for x in r["cells"].values() if x["next"]}
+    keys = [k for k in request.form.getlist("key") if k in ok]
+    if not plan["on"] or not keys:
+        return redirect(url_for("add", msg="That check-in can't be sent yet: send that patient's earlier check-ins first.") + "#grid")
+    with waiting.LOCK:
+        for k in keys:
+            rules.mark_arrived(k)
+        new = rules.run_all()
+        said = [(k, *_after_checkin(new, *k.split("|"))) for k in keys]
+    if len(said) == 1:
+        k, text, _ = said[0]
+        pid, date = k.split("|")
+        msg = f"{pid} sent the {date} check-in. {text}"
+    else:
+        alerts = [k.split("|")[0] for k, _, hit in said if hit]
+        msg = (f"{len(said)} patients sent their {keys[0].split('|')[1]} check-in. "
+               + (f"{len(alerts)} set off an alert and were emailed ({', '.join(alerts)}); the rest are normal."
+                  if alerts else "All normal: no alerts, no emails.") + " They show on the nurse dashboard under New check-ins.")
+    return redirect(url_for("add", msg=msg) + "#grid")
 
 
 @app.route("/add", methods=["GET", "POST"])
@@ -569,21 +668,9 @@ def add():
                                         [c for p in out["patients"] for c in p["checkins"]], out["cfg"])
         if not problems:
             rules.add_checkin(entry)
-            # A new check-in that sets off an alert is emailed straight away.
-            new = rules.run_all()
-            k = _key(entry["patient"], entry["date"])
-            hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
-            look = any(x["date"] == entry["date"] for p in new["patients"] if p["id"] == entry["patient"] for x in p["read"])
-            if hit:
-                n, errors = _email(new, k)
-                x = _sent().get(k)
-                to = "the lead nurse" if x and x["to"] == waiting.LEAD else (x or {}).get("to", "")
-                msg = (f"Saved. It set off an alert, so the tool emailed {to}: \u201c{x['summary']}\u201d" if x and not errors
-                       else _mail_message(n, errors))
-            else:
-                msg = ("Saved. No alert, so no email. It shows on the nurse dashboard under New check-ins, "
-                       "marked for a nurse to read." if look else
-                       "Saved. Normal: no alert, so no email. It shows on the nurse dashboard under New check-ins.")
+            rules.mark_arrived("+" + _key(entry["patient"], entry["date"]))
+            text, _ = _after_checkin(rules.run_all(), entry["patient"], entry["date"])
+            msg = "Saved. " + text
             return redirect(url_for("add", msg=msg))
     presets = [
         {"label": "Emergency, and skipped the pain question", "patient": "P001", "date": "2026-12-08",
@@ -595,7 +682,7 @@ def add():
         {"label": "Says \u201cI\u2019m dying\u201d", "patient": "P002", "date": "2026-12-08",
          "mood": "3", "pain": "", "sleep": "6.5", "symptoms": "I think I\u2019m dying"},
     ]
-    return render_template("add.html", more_on=rules.more_on(), play=_to_play(out), flash=request.args.get("msg"), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
+    return render_template("add.html", more_on=rules.more_on(), plan=_sample_plan(out["cfg"]), cfg=out["cfg"], flash=request.args.get("msg"), patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],
                            presets=presets, entry=entry, problems=problems), 400 if problems else 200
 
 
@@ -663,7 +750,7 @@ def guide():
     """The project guide. Its levels, results and test scores come from the tool, so they stay true.
     Always the brief's ten patients, without check-ins added in a demo."""
     cfg = rules.load_config()
-    people, checkins, _ = rules.load_data(extra=ROOT / "data" / "none.json")
+    people, checkins, _ = rules.load_data(extra=ROOT / "data" / "none.json", gate=False)
     ten = []
     for pid in sorted(people)[:10]:
         base, results = rules.evaluate_patient([c for c in checkins if c.patient == pid], cfg)

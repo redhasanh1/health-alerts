@@ -4,6 +4,7 @@ python evaluate.py          rules + checker tests, plus AI summaries if an API k
 python evaluate.py --no-ai  skip the AI calls
 Results go to data/eval_results.json and show on the "AI quality" page.
 """
+from urllib.parse import unquote_plus
 import json
 import sys
 import tempfile
@@ -22,6 +23,7 @@ from healthalerts.rules import CheckIn  # noqa: E402
 # The tests always use the brief's sample only, even if "More made-up patients" is on in the app.
 _MORE_TMP = tempfile.TemporaryDirectory()
 rules.MORE_ON = Path(_MORE_TMP.name) / "more_on"
+rules.ARRIVED = Path(_MORE_TMP.name) / "arrived.json"  # every sample check-in counts, unless a test says otherwise
 
 # Worked out by hand from the Alerts tab, before the code was run.
 EXPECTED = {
@@ -278,9 +280,35 @@ def nurse_tests() -> list[dict]:
             check("Two addresses: the patient side has only patient pages (the dashboard sends you back to check-in)",
                   [patient_site.get("/nurses", base_url="http://localhost:5051").headers.get("Location"), "Patient check-in" in side,
                    "Who needs help" in side], ["/", True, False])
-            keys = [x.split('"')[0] for x in side.split('data-key="')[1:]]
-            check("Patient side: Play lists all 8 sample alerts, the emergency first, each patient's first alert before later ones",
-                  [len(keys), keys[0], keys.index("P003|2026-12-05") < keys.index("P003|2026-12-06")], [8, "P010|2026-12-02", True])
+            check("Patient side: shows the brief's alert rules (usual level, pain +3, mood -2, sleep -2.5 twice, emergency words)",
+                  all(x in side for x in ("When is it an alert?", "3 or more points <b>above</b>", "2 or more points <b>below</b>",
+                                          "2.5 or more hours", "&ldquo;chest pain&rdquo;")), True)
+            check("Patient side: every sample check-in is in the grid, each with what the rules will say",
+                  [side.count('name="key" value="P0'), side.count("k-emergency sent"), "Sets usual level" in side], [69, 1, True])
+            # One at a time: start empty, send check-ins by clicking them.
+            emailed = []
+            real_email = web._email
+            web._email = lambda out, only=None: (emailed.append(only), (0, []))[1]
+            rules.set_arrived([])
+            try:
+                ps = patient_site
+                empty = ps.get("/", base_url="http://localhost:5051").get_data(as_text=True)
+                check("One at a time: after Reset nothing has arrived, so the nurse dashboard needs no nurse",
+                      ["0 of 69 sent" in empty, "0 of 10 patients need a nurse" in n1.get("/").get_data(as_text=True)], [True, True])
+                r = ps.post("/arrive", data={"key": "P003|2026-12-02"}, base_url="http://localhost:5051")
+                check("One at a time: a patient's later check-in can't jump ahead of the first ones", "earlier+check-ins+first" in r.headers["Location"], True)
+                for d in ("01", "02", "03", "04"):
+                    r = ps.post("/arrive", data={"key": f"P003|2026-12-{d}"}, base_url="http://localhost:5051")
+                check("One at a time: a normal check-in is saved, not emailed, and shows under New check-ins",
+                      ["Normal" in unquote_plus(r.headers["Location"]), emailed, "Patient 3" in n1.get("/").get_data(as_text=True)], [True, [], True])
+                ps.post("/arrive", data={"key": "P003|2026-12-05"}, base_url="http://localhost:5051")
+                check("One at a time: the check-in that crosses the pain line (6, usual 2) is emailed", emailed, ["P003|2026-12-05"])
+                day1 = [f"P0{i:02d}|2026-12-01" for i in range(1, 11) if i != 3]
+                r = ps.post("/arrive", data={"key": day1}, base_url="http://localhost:5051")
+                check("One at a time: Send all for a day sends every patient's next check-in", len(rules.arrived()), 5 + 9)
+            finally:
+                web._email = real_email
+                rules.set_arrived(None)
             check("Dashboard for a nurse: the You box names the next patient (the emergency first) with Take",
                   ["Your next patient" in team_box, "Take Patient 10" in team_box], [True, True])
             check("Dashboard for a nurse: every patient who needs a nurse has a Take button",
@@ -379,7 +407,7 @@ def nurse_tests() -> list[dict]:
 
 def main():
     load = rules.load_data
-    rules.load_data = lambda **_: load(extra=rules.ROOT / "data" / "none.json")  # not check-ins added in a demo
+    rules.load_data = lambda **k: load(**{**k, "extra": rules.ROOT / "data" / "none.json"})  # not check-ins added in a demo
     cfg = rules.load_config()
     out = rules.run_all(cfg)
     cases = []

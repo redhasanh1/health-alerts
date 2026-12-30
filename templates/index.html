@@ -48,7 +48,7 @@
 {% else %}<a class="go2" href="{{ url_for('patient', pid=c.id) }}">Open</a>{% endif %}{% endif %}</div></div>{% endfor %}</div></section>{% endfor %}</div>{% endif %}
 
 <h2 class="part">Everyone else <span>Orange = worth a look.</span></h2>
-<section class="panel rest"><div class="nn">{% for c in calm %}<a href="{{ url_for('patient', pid=c.id) }}" title="{{ c.notes|join(' ') or 'Nothing past the alert line' }}"><b class="pcirc {{ 'look' if c.notes }}">{{ c.id }}</b><span>{{ 'Take a look' if c.notes else 'Fine' }}</span></a>{% endfor %}</div></section>
+<section class="panel rest"><div class="nn">{% for c in calm %}<a href="{{ url_for('patient', pid=c.id) }}" title="{{ c.notes|join(' ') or 'Nothing past the alert line' }}"><b class="pcirc {{ 'look' if c.notes }}{{ ' none' if c.none }}">{{ c.id }}</b><span>{{ 'No check-in yet' if c.none else 'Take a look' if c.notes else 'Fine' }}</span></a>{% endfor %}</div></section>
 {% if helped %}<h2 class="part">Already helped</h2><section class="panel rest"><div class="nn">{% for c in helped %}<a href="{{ url_for('patient', pid=c.id) }}"><b class="pcirc seen">{{ c.id }}</b><span>Helped</span></a>{% endfor %}</div></section>{% endif %}
 </div>
 <!--tool-->{% include "_live.html" %}<!--/tool-->{% endblock %}

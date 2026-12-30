@@ -36,6 +36,30 @@ def set_more(on: bool):
         MORE_ON.write_text("on\n")
     elif MORE_ON.exists():
         MORE_ON.unlink()
+# This file exists = "one at a time" mode: a sample check-in only counts once it was sent on the patient
+# side. It lists the check-ins sent so far ("P005|2026-12-01"), in the order they arrived.
+ARRIVED = ROOT / "data" / "arrived.json"
+
+
+def arrived() -> list[str] | None:
+    """The sample check-ins sent so far, in order, or None when every sample check-in counts."""
+    return json.loads(ARRIVED.read_text()) if ARRIVED.exists() else None
+
+
+def set_arrived(keys: list[str] | None):
+    if keys is None:
+        if ARRIVED.exists():
+            ARRIVED.unlink()
+    else:
+        ARRIVED.write_text(json.dumps(keys, indent=1))
+
+
+def mark_arrived(key: str):
+    keys = arrived()
+    if keys is not None and key not in keys:
+        set_arrived(keys + [key])
+
+
 CONFIG_JSON = ROOT / "config.json"
 
 METRICS = ("mood", "pain", "sleep")
@@ -75,7 +99,7 @@ class CheckIn:
     pain: float | None
     sleep: float | None
     symptoms: str
-    source: str = "sample"  # "sample" or "added"
+    source: str = "sample"  # "sample", "arrived" (sent one at a time on the patient side) or "added"
 
     def value(self, m: str):
         return getattr(self, m)
@@ -90,9 +114,11 @@ def _num(v):
         return None
 
 
-def load_data(xlsx: Path = DATA_XLSX, extra: Path = EXTRA_JSON):
+def load_data(xlsx: Path = DATA_XLSX, extra: Path = EXTRA_JSON, gate: bool = True):
     """Returns (patients: {id: about}, checkins: [CheckIn], problems: [str]).
-    With "More made-up patients" on, the extra file is read too (only for the real sample file)."""
+    With "More made-up patients" on, the extra file is read too (only for the real sample file).
+    In "one at a time" mode (gate), a sample check-in is left out until it was sent on the patient side."""
+    sent = set(arrived() or []) if gate and xlsx == DATA_XLSX and arrived() is not None else None
     patients: dict[str, str] = {}
     checkins: list[CheckIn] = []
     problems: list[str] = []
@@ -109,7 +135,10 @@ def load_data(xlsx: Path = DATA_XLSX, extra: Path = EXTRA_JSON):
             pid, date, mood, pain, sleep, sym = (list(row) + [None] * 6)[:6]
             pid = str(pid).strip()
             date = str(date)[:10]
-            c = CheckIn(pid, date, _num(mood), _num(pain), _num(sleep), str(sym or "").strip())
+            if sent is not None and f"{pid}|{date}" not in sent:
+                continue
+            c = CheckIn(pid, date, _num(mood), _num(pain), _num(sleep), str(sym or "").strip(),
+                        "sample" if sent is None else "arrived")
             for m in METRICS:
                 if c.value(m) is None:
                     problems.append(f"{where}Row {i}: {pid} {date} has no {m} answer, left out (not counted as 0).")
@@ -394,7 +423,7 @@ def run_all(cfg: dict | None = None):
             "quiet": quiet_days(cs, newest),
             "read": to_read(results, cfg),
             "missed_days": [d for d in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
-                                        "2026-12-05", "2026-12-06", "2026-12-07") if d not in days],
+                                        "2026-12-05", "2026-12-06", "2026-12-07") if d not in days and d <= newest],
         })
     report.sort(key=lambda p: (-p["urgency"], p["id"]))
     return {"cfg": cfg, "patients": report, "problems": problems,

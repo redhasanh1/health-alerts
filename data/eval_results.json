@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 23:20",
+  "at": "2026-12-29 23:34",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 94,
-    "passed": 94,
+    "total": 100,
+    "passed": 100,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1146,17 +1146,73 @@
         "ok": true
       },
       {
-        "name": "Patient side: Play lists all 8 sample alerts, the emergency first, each patient's first alert before later ones",
+        "name": "Patient side: shows the brief's alert rules (usual level, pain +3, mood -2, sleep -2.5 twice, emergency words)",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "Patient side: every sample check-in is in the grid, each with what the rules will say",
         "expected": [
-          8,
-          "P010|2026-12-02",
+          69,
+          1,
           true
         ],
         "got": [
-          8,
-          "P010|2026-12-02",
+          69,
+          1,
           true
         ],
+        "ok": true
+      },
+      {
+        "name": "One at a time: after Reset nothing has arrived, so the nurse dashboard needs no nurse",
+        "expected": [
+          true,
+          true
+        ],
+        "got": [
+          true,
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "One at a time: a patient's later check-in can't jump ahead of the first ones",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "One at a time: a normal check-in is saved, not emailed, and shows under New check-ins",
+        "expected": [
+          true,
+          [],
+          true
+        ],
+        "got": [
+          true,
+          [
+            "P003|2026-12-05"
+          ],
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "One at a time: the check-in that crosses the pain line (6, usual 2) is emailed",
+        "expected": [
+          "P003|2026-12-05"
+        ],
+        "got": [
+          "P003|2026-12-05"
+        ],
+        "ok": true
+      },
+      {
+        "name": "One at a time: Send all for a day sends every patient's next check-in",
+        "expected": 14,
+        "got": 14,
         "ok": true
       },
       {

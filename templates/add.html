@@ -1,16 +1,30 @@
 {% extends "base.html" %}{% block body %}
-<h1>Patient side</h1><p class="sub">Pretend to be the patients. When a check-in sets off an alert, the tool emails one nurse by itself.</p>
+<h1>Patient side</h1><p class="sub">Pretend to be the patients. Every check-in is checked by the rules: a normal one shows on the nurse dashboard, an alert is also emailed to one nurse.</p>
 {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
-<section class="panel play" id="play"><h2>Play the sample check-ins</h2>
-<p>We have no live patients, only the made-up check-ins in the data file. This pretends they just arrived. Each one that sets off an alert is checked by the rules, summed up by AI, checked again, and <b>emailed to one free nurse</b> (or the lead nurse if everyone is busy). Most urgent first.</p>
-{% if play %}<form class="player" method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="next" value="{{ url_for('add') }}">
-<button class="btn go">Play {{ play|length }} check-in{{ 's' if play|length != 1 }} that set off an alert</button></form>
-<ol class="plays">{% for j in play %}<li data-key="{{ j.key }}"><b>{{ j.id }}</b> <span class="muted">{{ j.date }} &middot; {{ j.what }}</span><div class="pl-out"></div></li>{% endfor %}</ol>
-<p class="small muted">Then open <a href="{{ MAILPIT_UI }}" target="_blank">Emails</a> to see them arrive, or a nurse's dashboard to see who got which patient.</p>
-{% else %}<p class="pl-done"><b aria-hidden="true">&#10003;</b> Every sample alert has been emailed. <a href="{{ MAILPIT_UI }}" target="_blank">See the emails</a>.</p>
-<form method="post" action="{{ url_for('reset') }}"><input type="hidden" name="next" value="{{ url_for('add') }}"><button class="btn ghost">Reset the demo and play again</button>
-<span class="small muted">Clears the sent log, the nurses' patients and added check-ins. The test inbox keeps old emails.</span></form>{% endif %}
-</section>
+<section class="panel rulebox"><h2>When is it an alert? <span class="muted small">the brief's rules, from <code>config.json</code></span></h2>
+<p>Each patient's <b>usual level</b> = the average of their first {{ cfg.baseline_checkins }} check-ins. After that, a check-in is an <b>alert</b> if any of these is true. Anything else is a <b>normal check-in</b>.</p>
+<ul class="rl">
+<li><b class="k k-alert">Pain</b> <span>{{ cfg.pain_up }} or more points <b>above</b> usual</span></li>
+<li><b class="k k-alert">Mood</b> <span>{{ cfg.mood_down }} or more points <b>below</b> usual</span></li>
+<li><b class="k k-alert">Sleep</b> <span>{{ cfg.sleep_down }} or more hours <b>below</b> usual, {{ cfg.sleep_in_a_row }} check-ins in a row</span></li>
+<li><b class="k k-emergency">Emergency</b> <span>the patient writes {% for w in cfg.emergency_words %}&ldquo;{{ w }}&rdquo;{{ ', ' if not loop.last else '' }}{% endfor %} (any day, even the first)</span></li></ul>
+<p class="small muted">A blank answer is left out, never counted as 0. Every alert is emailed to one nurse (emergencies first, marked URGENT). A normal check-in is not emailed; it shows on the nurse dashboard.</p></section>
+
+<section class="panel grid-wrap" id="grid"><div class="gw-head"><div><h2>Sample check-ins: send them one at a time</h2>
+<p class="small muted">{% if plan.on %}{{ plan.sent }} of {{ plan.total }} sent. Click a patient's next check-in to send it: the tool checks it straight away. Each patient's check-ins go in date order, so the first {{ cfg.baseline_checkins }} make the usual level.{% else %}Every sample check-in is already loaded. Reset to start with an empty nurse dashboard and send them one at a time.{% endif %}</p></div>
+<form method="post" action="{{ url_for('reset') }}"><input type="hidden" name="next" value="{{ url_for('add') }}#grid"><button class="btn ghost">Reset: empty dashboard</button></form></div>
+<p class="legend small"><span class="k k-base">Sets usual level</span> <span class="k k-ok">Normal</span> <span class="k k-read">Normal, worrying words to read</span> <span class="k k-alert">Alert: emailed</span> <span class="k k-emergency">Emergency: emailed, URGENT</span> <span class="k k-sent">&#10003; sent</span></p>
+<div class="gscroll"><table class="sgrid"><thead><tr><th>Patient, usual level and alert levels</th>
+{% for d in plan.days %}<th>{{ d.date[5:] }}{% if plan.on and d.send|length > 1 %}<form method="post" action="{{ url_for('arrive') }}">{% for k in d.send %}<input type="hidden" name="key" value="{{ k }}">{% endfor %}<button class="dayall" title="Send every patient's {{ d.date }} check-in that is next">Send all {{ d.send|length }}</button></form>{% endif %}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in plan.rows %}<tr><th><b>{{ r.id }}</b> <span class="muted small">{{ r.about }}</span>
+<div class="usual small">Usual: mood {{ fmt(r.base.mood) }} &middot; pain {{ fmt(r.base.pain) }} &middot; sleep {{ fmt(r.base.sleep) }} h</div>
+<div class="lines small">Alert if {{ r.lines.values()|join('; ') }}</div></th>
+{% for d in plan.dates %}{% set x = r.cells.get(d) %}<td>{% if not x %}<div class="cell miss small">No check-in<br>(missed day)</div>
+{% else %}{% set c = x.c %}<form method="post" action="{{ url_for('arrive') }}"><input type="hidden" name="key" value="{{ x.key }}">
+<button class="cell k-{{ x.kind }}{{ ' sent' if x.sent }}{{ ' next' if x.next }}" {{ 'disabled' if not x.next }} title="{{ x.why }}{% if c.symptoms %} &mdash; &ldquo;{{ c.symptoms }}&rdquo;{% endif %}">
+<span class="nums">M {{ fmt(c.mood) if c.mood is not none else '&ndash;'|safe }} &middot; P {{ fmt(c.pain) if c.pain is not none else '&ndash;'|safe }} &middot; S {{ fmt(c.sleep) if c.sleep is not none else '&ndash;'|safe }}</span>
+<span class="lab">{{ '&#10003; '|safe if x.sent and plan.on }}{{ x.label }}</span>{% if c.symptoms %}<span class="sym">&ldquo;{{ c.symptoms|truncate(38) }}&rdquo;</span>{% endif %}{% if x.missing %}<span class="sym">blank: {{ x.missing|join(', ') }}</span>{% endif %}</button></form>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p class="small muted">M = mood (1 to 5), P = pain (0 to 10), S = hours of sleep. Point at a check-in to see why. Then open the <a href="{{ NURSE_URL }}/" target="_blank">nurse dashboard</a> or <a href="{{ MAILPIT_UI }}" target="_blank">Emails</a>.</p></section>
 <form class="panel moredata" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
 <p class="small muted">{{ '30 patients: the 10 from the brief plus 20 more we made up (Patient 11 to 30).' if more_on else "Only the brief's 10 sample patients. Turn on for a busier ward: 20 more made-up patients with emergencies, missed days, and a patient who went quiet." }}</p></div>
 <input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 20 more patients' }}</button></form>
