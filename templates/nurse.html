@@ -2,7 +2,7 @@
 <div class="one" id="live">
 <div class="one-top"><b>{{ nurse }}</b><span class="ns">{{ 'Busy' if card and card.status == 'with' else 'Free' }}</span></div>
 {% if card %}<div class="one-card t{{ card.level }} {{ 'urgent-card' if card.emergency }}">
-<p class="one-label">{% if card.status == 'with' %}You're with{% else %}Next{% endif %}{% if card.emergency %} <span class="em-tag">Emergency words</span>{% endif %}</p>
+<p class="one-label">{% if card.status == 'with' %}You're with{% else %}Next{% endif %}{% if card.emergency %} <span class="em-tag">Emergency</span>{% endif %}</p>
 <p class="one-id">{{ card.id }}</p>
 {{ pic.gauges(card) }}{% for x in card.ask %}<p class="one-line">{{ x }}</p>{% endfor %}
 {% if card.monitor != 'steady' %}<p class="one-mon">Pretend monitor: {{ card.monitor }}</p>{% endif %}

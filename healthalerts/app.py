@@ -186,17 +186,17 @@ def index():
     todo = [c for c in need if c["status"] != "with"]
     # The ring: every patient is in exactly one part.
     ring, at, total = [], 0, len(out["patients"])
-    for key, name, n in (("em", "Emergency words", sum(c["level"] == 1 for c in todo)),
-                         ("many", "More than 1 alert", sum(c["level"] == 2 for c in todo)),
+    for key, name, n in (("em", "Emergency", sum(c["level"] == 1 for c in todo)),
+                         ("many", "2 or more alerts", sum(c["level"] == 2 for c in todo)),
                          ("single", "1 alert", sum(c["level"] == 3 for c in todo)),
-                         ("seen", "Seen by a nurse", len(need) - len(todo) + len(helped)),
+                         ("seen", "With a nurse or helped", len(need) - len(todo) + len(helped)),
                          ("okay", "No alert", len(calm))):
         ring.append({"key": key, "name": name, "n": n, "at": round(at / total * 100, 2), "len": round(max(0, n / total * 100 - 1), 2)})
         at += n
-    groups = [{"key": "em", "name": "Emergency words", "about": "see first", "cards": [c for c in todo if c["level"] == 1]},
-              {"key": "many", "name": "More than 1 alert", "about": "see next", "cards": [c for c in todo if c["level"] == 2]},
+    groups = [{"key": "em", "name": "Emergency", "about": "see first", "cards": [c for c in todo if c["level"] == 1]},
+              {"key": "many", "name": "2 or more alerts", "about": "see next", "cards": [c for c in todo if c["level"] == 2]},
               {"key": "single", "name": "1 alert", "about": "then these", "cards": [c for c in todo if c["level"] == 3]},
-              {"key": "seen", "name": "With a nurse now", "about": "being helped", "cards": [c for c in need if c["status"] == "with"]}]
+              {"key": "seen", "name": "With a nurse now", "about": "", "cards": [c for c in need if c["status"] == "with"]}]
     team = [{"id": n, "busy": not v["free"] or cases.get(waiting.nurse_case(state, n)[0], {}).get("status") == "with"}
             for n, v in state["nurses"].items()]
     return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, groups=groups, total=total, team=team,
@@ -392,17 +392,17 @@ def add():
             hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
             look = any(x["date"] == entry["date"] for p in new["patients"] if p["id"] == entry["patient"] for x in p["read"])
             msg = (_mail_message(*_email(new, k)) if hit else
-                   "Saved. No alert, so no email. A nurse is asked to read it on the first page." if look else
+                   "Saved. No alert, so no email. It is shown on the first page for a nurse to check." if look else
                    "Saved. No alert, so no email.")
             return redirect(url_for("patient", pid=entry["patient"], msg=msg))
     presets = [
-        {"label": "Emergency words, no pain answer", "patient": "P001", "date": "2026-12-08",
+        {"label": "Emergency, and skipped the pain question", "patient": "P001", "date": "2026-12-08",
          "mood": "4", "pain": "", "sleep": "7", "symptoms": "Chest pain when climbing stairs"},
-        {"label": "\u201cNo chest pain\u201d still alerts, to be safe", "patient": "P002",
+        {"label": "Says \u201cno chest pain\u201d (still alerts, to be safe)", "patient": "P002",
          "date": "2026-12-08", "mood": "5", "pain": "2", "sleep": "7.5", "symptoms": "No chest pain today, feeling good"},
-        {"label": "Emergency words, curly apostrophe", "patient": "P006", "date": "2026-12-08",
+        {"label": "Can\u2019t breathe", "patient": "P006", "date": "2026-12-08",
          "mood": "2", "pain": "10", "sleep": "6", "symptoms": "Can\u2019t breathe properly when the pain spikes"},
-        {"label": "Worrying words that are not in the rules, no pain answer", "patient": "P002", "date": "2026-12-08",
+        {"label": "Says \u201cI\u2019m dying\u201d", "patient": "P002", "date": "2026-12-08",
          "mood": "3", "pain": "", "sleep": "6.5", "symptoms": "I think I\u2019m dying"},
     ]
     return render_template("add.html", patients=[p["id"] for p in sorted(out["patients"], key=lambda x: x["id"])],

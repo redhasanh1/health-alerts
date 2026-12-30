@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Plainer words on every page
+- **What:** new tab names: Who needs help, Who is free, Try a check-in, Emails, and under More: Show the working, Try other rules, Can we trust the AI?. The send button says "Email the nurses". The pretend monitor is closed until you open it. Older entries below use the old names.
+- **Why the button exists:** the 8 sample alerts are sent with one click so judges can watch. In real use emails would go out by themselves, as new check-ins already do.
+- **Files:** all page templates, `healthalerts/app.py`, `VIDEO_AND_NOTE.md`, `README.md`
+
 ### 2026-12-29 · Nurse board simplified: Assign button, no Available/Occupied switch
 - **What:**
   - **No switch.** A nurse is **busy only while helping a patient** and free again after **Done**. `waiting.load()` now works out "free" from the cases every time, so a nurse saved as "Occupied" by the old switch can't get stuck.
