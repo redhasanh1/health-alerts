@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
 <a href="{{ url_for('index') }}" class="small">&larr; Who needs help</a>
-<h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }}</span></h1>
+<h1>{{ p.id }} <span class="muted" style="font-weight:400;font-size:16px">{{ p.about }} &middot; <code>{{ p.id }}</code> in the file</span></h1>
 <!--tool-->{% if case.status == 'with' %}<div class="panel acc"><b class="nc busy">{{ case.nurse }}</b><strong>{{ case.nurse }} is helping</strong>{% if ME == case.nurse or ME == LEAD_ID %}<form method="post" action="{{ url_for('nurse_done', nurse=case.nurse) }}"><input type="hidden" name="next" value="{{ url_for('patient', pid=p.id) }}"><button class="btn">Done</button></form>{% endif %}</div>
 {% elif can_accept %}{% set nfree = nurses.values()|selectattr('free')|list|length %}<form class="panel acc" id="accept" method="post" action="{{ url_for('patient_accept', pid=p.id) }}"><strong>Accept this patient</strong>
 {% if not ME %}<a class="btn" href="{{ url_for('who') }}">Who are you?</a>

@@ -161,6 +161,16 @@ def nurse_tests() -> list[dict]:
     check("Card picture: P003 pain is 1 past the line", bars["P003", "pain"]["past"], "1 past the line")
     check("Card picture: every alert reaches the line", all(b["width"] >= 50 for b in bars.values()), True)
 
+    # Friendly names: only the words people see change
+    from healthalerts.names import friendly_page
+    check("Friendly names: words change, links and form values keep the real code",
+          friendly_page('<a href="/patient/P010" title="P010">P010</a><option value="N1">N1</option><code>P010</code>'),
+          '<a href="/patient/P010" title="Patient 10">Patient 10</a><option value="N1">Nurse 1</option><code>P010</code>')
+    p3 = next(p for p in rules.run_all(cfg)["patients"] if p["id"] == "P003")
+    mail = web.build(p3, p3["alerts"][0], {"text": GOOD, "source": "template", "checks": []}, "N1")
+    check("Friendly names: the email says Patient 3 and Nurse 1, and its link still works",
+          [mail["Subject"].startswith("Patient 3: "), "for Nurse 1" in mail["Subject"], "/nurse/N1" in mail.get_body().get_content()], [True, True, True])
+
     real, real_monitor = waiting.STATE, monitor.STATE
     with tempfile.TemporaryDirectory() as tmp:
         waiting.STATE = Path(tmp) / "nurses.json"
@@ -223,13 +233,13 @@ def nurse_tests() -> list[dict]:
             n1.post("/who", data={"who": "N1"}); n3.post("/who", data={"who": "N3"})
             screen = n1.get("/nurse/N1").get_data(as_text=True)
             check("Nurse screen: lists every patient who needs a nurse, each with Take",
-                  all(f"Take {x}" in screen for x in ("P003", "P005", "P007", "P008", "P009", "P010")), True)
+                  all(f"Take Patient {x}" in screen for x in (3, 5, 7, 8, 9, 10)), True)
             n1.post("/patient/P007/accept", data={"nurse": "N1", "next": "/nurse/N1"})
             r = n3.post("/patient/P007/accept", data={"nurse": "N3", "next": "/nurse/N3"})
             check("Two nurses, same patient: the second one is told it's too late", "Too+late" in r.headers["Location"] and "N1" in r.headers["Location"], True)
             check("Two nurses, same patient: the first nurse keeps the patient", st("P007"), {"status": "with", "nurse": "N1"})
             check("The other nurse's screen now shows who has the patient",
-                  "N1 is with them" in n3.get("/nurse/N3").get_data(as_text=True), True)
+                  "Nurse 1 is with them" in n3.get("/nurse/N3").get_data(as_text=True), True)
             waiting.clear()
             import threading
             n2 = web.app.test_client(); n2.post("/who", data={"who": "N2"})
@@ -248,7 +258,7 @@ def nurse_tests() -> list[dict]:
                 lead.post(f"/patient/{pid}/accept", data={"nurse": n})
             n3page = n3.get("/patient/P007").get_data(as_text=True)
             check("All nurses busy: the patient page says so, and lists who each nurse is with",
-                  all(x in n3page for x in ("All 3 nurses are busy", "N1: busy with P003", "N2: busy with P005", "N3: busy with P010")), True)
+                  all(x in n3page for x in ("All 3 nurses are busy", "Nurse 1: busy with Patient 3", "Nurse 2: busy with Patient 5", "Nurse 3: busy with Patient 10")), True)
             waiting.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)

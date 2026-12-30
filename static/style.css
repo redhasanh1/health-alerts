@@ -80,7 +80,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 .num,.count{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:38px;height:38px;padding:0 6px;border-radius:19px;background:var(--tone,#0b7a75);color:#fff;font-size:17px;font-weight:700}.t2 .num{color:#12302f}.count{margin-left:6px}
 .sec{font-size:20px;color:#073b3a;margin:26px 0 12px}.sub{font-size:17px}
 .nt{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.nt .panel{display:flex;align-items:center;gap:18px}.nt .nc{width:76px;height:76px;font-size:22px}.nt p{margin:8px 0 0}
-.wq{display:grid;grid-template-columns:auto 70px 1fr auto;gap:18px;align-items:center;margin-bottom:10px;border-left:6px solid var(--tone);color:var(--ink);padding:14px 20px}.wq:hover{text-decoration:none;box-shadow:0 6px 20px rgba(7,59,58,.18)}.wq strong{font-size:20px;color:#073b3a}
+.wq{display:grid;grid-template-columns:auto 104px 1fr auto;gap:18px;align-items:center;margin-bottom:10px;border-left:6px solid var(--tone);color:var(--ink);padding:14px 20px}.wq:hover{text-decoration:none;box-shadow:0 6px 20px rgba(7,59,58,.18)}.wq strong{font-size:20px;color:#073b3a}
 .hide{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(7,59,58,.12);margin:14px 0;padding:0 24px}.hide>summary{cursor:pointer;font-weight:600;padding:14px 0}.hide[open]{padding-bottom:16px;overflow-x:auto}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}.tiles button{display:flex;align-items:center;gap:14px;text-align:left;font-family:inherit;font-size:17px;font-weight:600;color:var(--ink);border:2px solid transparent;cursor:pointer}.tiles button:hover,.tiles button:focus-visible{border-color:#0b7a75;outline:0}
 .ask label,.ask legend{font-size:16px;font-weight:600;color:var(--ink);margin-bottom:6px;padding:0}.ask .muted{font-weight:400;font-size:14px}.two{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.ask fieldset{border:0;margin:20px 0;padding:0}.ask input,.ask select,.ask textarea{font-size:17px}
@@ -107,7 +107,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 
 /* Nurse board: status in words and an "Assign" picker on every waiting patient (no switch) */
 .ns{margin:0 0 8px;font-size:16px}.nt .btn{min-height:44px;font-size:15px}
-.wq2{grid-template-columns:auto 70px 1fr auto auto}.wq2 a strong{font-size:20px;color:#073b3a}
+.wq2{grid-template-columns:auto 104px 1fr auto auto}.wq2 a strong{font-size:20px;color:#073b3a}
 .asg{display:flex;gap:8px;align-items:center}.asg select{min-height:44px;font:inherit;font-size:15px;border:1.5px solid #5d6b6a;border-radius:8px;padding:0 10px;background:#fff;color:#12302f}.asg .btn{min-height:44px;font-size:15px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:760px){.wq2{grid-template-columns:auto 1fr}.wq2 span,.wq2 .asg{grid-column:1/-1}}
@@ -129,3 +129,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 .gs1{font-size:18px;font-weight:700;fill:#12302f}.gs2{font-size:34px;font-weight:800;fill:#fff}.t2 .gs2{fill:#12302f}
 .g p.chg{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:14px;background:var(--tint);color:var(--word);font-size:15px;font-weight:700}
 header .me a{color:#fff;text-decoration:underline}
+
+/* "Patient 5" and "Nurse 1" on two lines inside a circle */
+.nc,.pcirc{text-align:center;line-height:1.12;white-space:normal}.pcirc{font-size:15px}.team .nc{font-size:16px}.nt .nc{font-size:18px}.acc .nc{width:56px;height:56px;font-size:14px}
+h1 code{font-size:14px}
+.team .nc,.nt .nc,.acc .nc{padding:0 6px;box-sizing:border-box}.team .nc{padding:0 9px}.nt .nc{padding:0 10px}

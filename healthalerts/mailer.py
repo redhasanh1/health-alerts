@@ -7,6 +7,7 @@ from email.message import EmailMessage
 from html import escape
 
 from .ai import DISCLAIMER
+from .names import friendly, friendly_page
 from .rules import fmt
 from .waiting import LEAD, plain_words
 
@@ -50,7 +51,7 @@ def build(patient: dict, result, summary: dict, nurse: str | None = None) -> Ema
     lead = nurse == LEAD
     who = "the lead nurse" if lead else nurse
     msg = EmailMessage()
-    msg["Subject"] = subject(patient, result, nurse)
+    msg["Subject"] = friendly(subject(patient, result, nurse))
     msg["From"] = FROM
     msg["To"] = f"{nurse.lower()}@test.local" if nurse else TO
 
@@ -75,7 +76,7 @@ def build(patient: dict, result, summary: dict, nurse: str | None = None) -> Ema
 {f'<p style="margin:10px 0 0">{escape(note)}</p>' if note else ''}{go}
 <p style="font-size:15px;line-height:1.5;margin:16px 0 6px"><b>What changed</b><br>{escape(summary['text'])}</p>
 <div style="font-size:12px;color:#555">{escape(SOURCE_LABEL[summary['source']])}. {escape(checks)}</div>
-<div style="border-top:1px solid #dde6e5;margin-top:18px;padding-top:12px;font-size:13px;color:#333"><b>Rule results (from code, not AI)</b>, check-in {escape(c.date)}
+<div style="border-top:1px solid #dde6e5;margin-top:18px;padding-top:12px;font-size:13px;color:#333"><b>Rule results (from code, not AI)</b>, <code>{escape(pid)}</code>, check-in {escape(c.date)}
 <ul style="margin:6px 0;padding-left:20px">{rows}</ul>{escape(missing)}
 <div>Patient's own words: {escape(c.symptoms or '(none)')}</div></div></div></div>"""
     text = (f"{DISCLAIMER}\n\n{'URGENT ' if urgent else ''}{pid}{f', for {who}' if who else ''}\n" + "\n".join(lines) + "\n"
@@ -83,8 +84,8 @@ def build(patient: dict, result, summary: dict, nurse: str | None = None) -> Ema
             + f"\nWhat changed: {summary['text']}\n({SOURCE_LABEL[summary['source']]}. {checks})\n\n"
             f"Rule results, check-in {c.date}:\n" + "\n".join(f"- {a.text}" for a in result.alerts)
             + (f"\n{missing}" if missing else "") + f"\nPatient's own words: {c.symptoms or '(none)'}\n")
-    msg.set_content(text)
-    msg.add_alternative(html, subtype="html")
+    msg.set_content(friendly(text))
+    msg.add_alternative(friendly_page(html), subtype="html")
     return msg
 
 

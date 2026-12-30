@@ -11,6 +11,7 @@ from flask import Flask, jsonify, redirect, render_template, request, url_for
 from . import monitor, rules, waiting
 from .ai import DISCLAIMER, MODEL, broken_copies, check_summary, facts_for, have_ai, summarize_all, template_summary
 from .mailer import SOURCE_LABEL, build, send
+from .names import friendly_page
 
 ROOT = Path(__file__).resolve().parent.parent
 SENT = ROOT / "data" / "sent.json"
@@ -18,6 +19,14 @@ MAILPIT_UI = "http://localhost:8025"
 SENDING = threading.Lock()  # one batch of emails at a time, so no alert is sent twice
 
 app = Flask(__name__, template_folder=str(ROOT / "templates"), static_folder=str(ROOT / "static"))
+
+
+@app.after_request
+def _friendly_names(r):
+    """Every page says "Patient 5", not "P005". Not on "Try to fool the checker": it shows the AI's real text."""
+    if r.mimetype == "text/html" and request.endpoint != "fool":
+        r.set_data(friendly_page(r.get_data(as_text=True)))
+    return r
 
 
 def _sent():

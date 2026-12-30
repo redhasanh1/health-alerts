@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · "Patient 5" and "Nurse 1" instead of P005 and N1
+- **What:** every page and email shows friendly names. The data, rules, AI checker, links and forms still use the real codes. The patient page and the email also show the code once, to match the Excel file. "Try to fool the checker" keeps codes, because it shows the AI's real text.
+- **How:** one function in `healthalerts/names.py` changes the words just before a page or email goes out. Write `{{ p.id }}` in templates as before. To show the real code on purpose, put it in `<code>`.
+- **Files:** `healthalerts/names.py`, `app.py`, `mailer.py`, `templates/`, `static/style.css`, `evaluate.py`, `VIDEO_AND_NOTE.md`
+
 ### 2026-12-29 · Fixed: "N3 is busy" when all 3 nurses were busy, and the invisible "You are" name
 - **What:**
   - The "Accept this patient" box on a patient page now says **"All 3 nurses are busy. P007 waits in line and goes to the first nurse who presses Done."** when nobody is free. Under it, every nurse's status in words: "N1: busy with P010 · N2: busy with P003 · N3: busy with P008".
