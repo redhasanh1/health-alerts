@@ -204,6 +204,11 @@ def _pictures(p, rs, cfg):
             "quotes": list(dict.fromkeys(r.checkin.symptoms for r in rs if any(a.kind == "emergency" for a in r.alerts)))}
 
 
+def _finished(case, p):
+    """A nurse pressed Done on this patient, and every alert they have was part of that visit."""
+    return case.get("status") == "done" and all(r.checkin.date in case.get("dates", []) for r in p["alerts"])
+
+
 def _alert_card(p, cfg, sent, case):
     keys = [_key(p["id"], r.checkin.date) for r in p["alerts"]]
     c = waiting.describe(p, [r.checkin.date for r in p["alerts"]], cfg, case.get("since"))
@@ -226,7 +231,8 @@ def index():
             continue
         case = cases.get(p["id"], {})
         c = _alert_card(p, cfg, sent, case)
-        (helped if c["status"] == "done" and not c["unsent"] else need).append(c)
+        # Helped = a nurse pressed Done and no new alert came in since, even if the email was never sent.
+        (helped if _finished(case, p) else need).append(c)
     need.sort(key=lambda c: (c["status"] == "with", c["sort"]))  # patients who have a nurse go last
     calm.sort(key=lambda c: (not c["notes"], c["id"]))
     todo = [c for c in need if c["status"] != "with"]
@@ -248,7 +254,7 @@ def index():
     return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, groups=groups, total=total, team=team,
                            read=sorted(({**x, **{k: cases.get(x["id"], {}).get(k) for k in ("status", "nurse")}} for p in out["patients"]
                                         for x in _to_read(p) if not _helped(cases, x)), key=lambda x: (not x["urgent"], x["id"])),
-                           unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"),
+                           unsent=sum(c["unsent"] for c in need + helped), flash=request.args.get("msg"),
                            me_nurse=_me() in state["nurses"], me_busy=waiting.nurse_case(state, _me())[0] if _me() in state["nurses"]
                            and not state["nurses"][_me()]["free"] else None)
 
@@ -277,7 +283,8 @@ def patient(pid):
     case = state["cases"].get(pid, {})
     read = [x for x in _to_read(p) if not _helped(state["cases"], x)]
     # Done, with nothing new since: nobody needs to accept this patient again.
-    new = bool(read) or any(_key(pid, r.checkin.date) not in sent or r.checkin.date not in case.get("dates", []) for r in p["alerts"])
+    new = bool(read) or (not _finished(case, p) and any(_key(pid, r.checkin.date) not in sent
+                                                        or r.checkin.date not in case.get("dates", []) for r in p["alerts"]))
     return render_template("patient.html", p=p, case=case, nurses=state["nurses"], helping={c["nurse"]: k for k, c in state["cases"].items() if c["status"] == "with"}, can_accept=case.get("status") != "with" and
                            (new or case.get("status") in ("waiting", "offered")), sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
                            monitor=monitor.look(pid), notes=_notes(p, out["cfg"]), read=read,

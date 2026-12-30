@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 21:22",
+  "at": "2026-12-29 21:25",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 76,
-    "passed": 76,
+    "total": 78,
+    "passed": 78,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1062,6 +1062,30 @@
         "got": [
           "with",
           1
+        ],
+        "ok": true
+      },
+      {
+        "name": "Done before the email: the patient moves to Already helped, not back under Emergency",
+        "expected": [
+          0,
+          true
+        ],
+        "got": [
+          0,
+          true
+        ],
+        "ok": true
+      },
+      {
+        "name": "Done before the email: sending the email later does not reopen the patient",
+        "expected": [
+          "N1",
+          "done"
+        ],
+        "got": [
+          "N1",
+          "done"
         ],
         "ok": true
       },

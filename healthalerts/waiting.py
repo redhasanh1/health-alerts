@@ -189,6 +189,9 @@ def assign_alert(out, pid: str, date: str) -> str:
     with LOCK:
         s = load(out["cfg"])
         c = s["cases"].get(pid)
+        if c and c["status"] == "done" and date in c["dates"]:
+            # A nurse already finished this patient for this check-in (email sent late): don't reopen them.
+            return c.get("known_by") or LEAD
         if c and c["status"] != "done":
             if date not in c["dates"]:
                 c["dates"].append(date)

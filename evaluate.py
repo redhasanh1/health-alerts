@@ -257,6 +257,15 @@ def nurse_tests() -> list[dict]:
             check("Three nurses press Take on the same patient at the same moment: exactly one gets them",
                   [st("P008")["status"], sum(not v["free"] for v in s_["nurses"].values())], ["with", 1])
             waiting.clear()
+            # Done before the email went out (the bug in the screenshot: Patient 10 stayed under Emergency).
+            n1.post("/patient/P010/accept", data={"nurse": "N1", "next": "/"}); n1.post("/nurse/N1/done", data={"next": "/"})
+            home = n1.get("/").get_data(as_text=True)
+            check("Done before the email: the patient moves to Already helped, not back under Emergency",
+                  [home.split("Already helped")[0].count("Take Patient 10"), "Already helped" in home], [0, True])
+            out_ = rules.run_all()
+            check("Done before the email: sending the email later does not reopen the patient",
+                  [waiting.assign_alert(out_, "P010", "2026-12-02"), st("P010")["status"]], ["N1", "done"])
+            waiting.clear()
             lead = web.app.test_client(); lead.post("/who", data={"who": "lead"})
             for n, pid in (("N1", "P003"), ("N2", "P005"), ("N3", "P010")):
                 lead.post(f"/patient/{pid}/accept", data={"nurse": n})

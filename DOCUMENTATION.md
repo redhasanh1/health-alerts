@@ -448,6 +448,16 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Fixed: a patient finished before their email was sent stayed on the dashboard
+- **What:**
+  - A patient counts as **helped** once a nurse presses Done, if no new alert came in since (`_finished()` in `app.py`). Before, they also needed every alert email sent, so Patient 10 (emergency, Done, email never sent) stayed under "Emergency" while emailed patients moved to "Already helped".
+  - Sending that email later no longer **reopens** the patient. `waiting.assign_alert()` sees that the visit already covered that check-in, and the email goes to the nurse who helped.
+  - The patient page no longer offers "Accept" again for a finished patient. The "Email the nurses" count still includes helped patients' unsent alerts, so every alert still gets its one email.
+- **Why:** nurses could take patients before pressing "Email the nurses", which the dashboard didn't expect.
+- **Files:** `healthalerts/app.py`, `healthalerts/waiting.py`, `evaluate.py`
+- **Tests:** nurses 78/78 (new: Done before the email puts the patient in Already helped; the late email doesn't reopen them).
+- **Learn:** two separate facts ("was the email sent?" and "did a nurse finish?") were mixed into one question. Decide where a patient goes from the fact that matters to the nurse.
+
 ### 2026-12-29 · Summary types itself on the same page; nurses take patients from the dashboard
 - **What:**
   - **"Write summary and send"** no longer jumps to the home page. The button turns into "Writing the summary" with a blinking cursor, then the summary types out letter by letter, followed by "Written by AI, passed all checks · Emailed to Nurse 1". `static/typing.js` sends the form with `fetch`, and `/send` answers with JSON when it sees the `X-Typing` header. Without JavaScript, the form still works and now comes back to the same page.
