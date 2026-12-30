@@ -1,49 +1,45 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Health Alerts</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head>
 <body><div style="background:#0f1b2d;color:#fff;padding:8px 24px;font-size:12.5px">Read-only snapshot of the tool, made from its real results on the sample data. Buttons are turned off here. The working tool runs on your computer: see the <a style="color:#7fb0ff" href="https://github.com/redhasanh1/health-alerts#run-it">README</a>.</div><div class="disc">Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.</div>
-<header><div class="logo">Health<span>Alerts</span></div>
+<header><a class="logo" href="index.html">Health<span>Alerts</span></a><span class="staff">For the care team</span>
 <nav>
-<a href="index.html" class="">Dashboard</a>
+<a href="index.html" class="">Who needs help</a>
 
 
-<a href="levels.html" class="on">Test alert levels</a>
-<a href="quality.html" class="">AI quality</a>
-</nav>
-<div class="ai">AI summaries: claude-opus-5-6</div></header>
+
+<details class="more"><summary class="on">More</summary><div>
+<a href="working.html">How it was worked out</a>
+<a href="levels.html">Test alert levels</a>
+<a href="quality.html">AI quality</a></div></details></nav></header>
 <main>
-<h1>Test different alert levels</h1>
-<p class="sub">Change a level to see who would get an alert. Nothing is written from this page. To change the real levels, edit <span class="mono">config.json</span>.</p>
-
-<div class="card"><table><tr><th>Patient</th><th>Default levels</th><th>These levels</th><th>Difference</th></tr>
-<tr class=""><td><b>P001</b> <span class="small muted">Age 34, after knee surgery</span></td>
+<h1>Test alert levels</h1>
+<h2 class="part">Change the levels <span>Move a slider to make alerts easier or harder to set off.</span></h2>
+<div class="lv2">
+<div class="panel vs"><div><b class="bigc">8</b>emails with the<br>real levels</div><span aria-hidden="true">&rarr;</span><div><b class="bigc ">8</b>emails with<br>these levels</div></div></div>
+<h2 class="part">Who gets an alert with these levels <span>Orange means alert. Green means no alert.</span></h2>
+<div class="panel rest"><div class="nn"><a href="P001.html"><b class="pcirc ">P001</b><span>No alert</span></a><a href="P002.html"><b class="pcirc ">P002</b><span>No alert</span></a><a href="P003.html"><b class="pcirc hot">P003</b><span>Alert</span></a><a href="P004.html"><b class="pcirc ">P004</b><span>No alert</span></a><a href="P005.html"><b class="pcirc hot">P005</b><span>Alert</span></a><a href="P006.html"><b class="pcirc ">P006</b><span>No alert</span></a><a href="P007.html"><b class="pcirc hot">P007</b><span>Alert</span></a><a href="P008.html"><b class="pcirc hot">P008</b><span>Alert</span></a><a href="P009.html"><b class="pcirc hot">P009</b><span>Alert</span></a><a href="P010.html"><b class="pcirc hot">P010</b><span>Alert</span></a></div></div>
+<details class="hide"><summary>Show every alert</summary><table><tr><th>Patient</th><th>Real levels</th><th>These levels</th></tr>
+<tr><td><b>P001</b></td>
 <td><span class="chip c-ok">No alert</span></td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr><td><b>P002</b></td>
 <td><span class="chip c-ok">No alert</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P002</b> <span class="small muted">Age 61, back pain</span></td>
-<td><span class="chip c-ok">No alert</span></td>
-<td><span class="chip c-ok">No alert</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P003</b> <span class="small muted">Age 47, after an ankle fracture</span></td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr><td><b>P003</b></td>
 <td><span class="chip c-pain">12-05: pain</span><span class="chip c-pain">12-06: pain</span></td>
-<td><span class="chip c-pain">12-05: pain</span><span class="chip c-pain">12-06: pain</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P004</b> <span class="small muted">Age 29, migraines</span></td>
+<td><span class="chip c-pain">12-05: pain</span><span class="chip c-pain">12-06: pain</span></td></tr><tr><td><b>P004</b></td>
 <td><span class="chip c-ok">No alert</span></td>
-<td><span class="chip c-ok">No alert</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P005</b> <span class="small muted">Age 72, lives alone</span></td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr><td><b>P005</b></td>
 <td><span class="chip c-mood">12-05: mood + sleep</span><span class="chip c-mood">12-06: mood</span></td>
-<td><span class="chip c-mood">12-05: mood + sleep</span><span class="chip c-mood">12-06: mood</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P006</b> <span class="small muted">Age 55, long-term pain</span></td>
+<td><span class="chip c-mood">12-05: mood + sleep</span><span class="chip c-mood">12-06: mood</span></td></tr><tr><td><b>P006</b></td>
 <td><span class="chip c-ok">No alert</span></td>
-<td><span class="chip c-ok">No alert</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P007</b> <span class="small muted">Age 66, after hip surgery</span></td>
+<td><span class="chip c-ok">No alert</span></td></tr><tr><td><b>P007</b></td>
 <td><span class="chip c-pain">12-06: pain</span></td>
-<td><span class="chip c-pain">12-06: pain</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P008</b> <span class="small muted">Age 41, trouble sleeping</span></td>
+<td><span class="chip c-pain">12-06: pain</span></td></tr><tr><td><b>P008</b></td>
 <td><span class="chip c-sleep">12-06: sleep</span></td>
-<td><span class="chip c-sleep">12-06: sleep</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P009</b> <span class="small muted">Age 58, after a back injury</span></td>
+<td><span class="chip c-sleep">12-06: sleep</span></td></tr><tr><td><b>P009</b></td>
 <td><span class="chip c-mood">12-04: mood</span></td>
-<td><span class="chip c-mood">12-04: mood</span></td>
-<td class="small"></td></tr><tr class=""><td><b>P010</b> <span class="small muted">Age 37, after a concussion</span></td>
+<td><span class="chip c-mood">12-04: mood</span></td></tr><tr><td><b>P010</b></td>
 <td><span class="chip c-emergency">12-02: emergency</span></td>
-<td><span class="chip c-emergency">12-02: emergency</span></td>
-<td class="small"></td></tr></table></div>
-</main></body></html>
+<td><span class="chip c-emergency">12-02: emergency</span></td></tr></table></details>
+<p class="small muted">Only a test. Nothing is emailed. The real levels are in <span class="mono">config.json</span>.</p>
+</main>
+<footer>AI summaries: claude-opus-5-6</footer></body></html>
