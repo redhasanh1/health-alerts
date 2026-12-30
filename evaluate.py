@@ -225,6 +225,12 @@ def nurse_tests() -> list[dict]:
             page = web.app.test_client()
             where = lambda r: r.headers.get("Location", "").split("?")[0]
             check("Who are you: nobody picked yet goes to the \"Who are you?\" page", where(page.get("/nurse/N1")), "/who")
+            mail = web.app.test_client()   # a nurse clicks "I'm handling this" in an email, in a new browser
+            mail.get("/nurse/N3")
+            check("Email link: after Who are you?, the nurse goes on to the page the email linked to",
+                  where(mail.post("/who", data={"who": "N3", "next": "/nurse/N3"})), "/nurse/N3")
+            check("Email link: someone who picks another nurse doesn't land on that nurse's screen",
+                  where(web.app.test_client().post("/who", data={"who": "N2", "next": "/nurse/N3"})), "/")
             page.post("/who", data={"who": "N2"})
             check("Who are you: N2 opening N1's screen goes back to N2's own", where(page.get("/nurse/N1")), "/nurse/N2")
             check("Who are you: a nurse can't open the lead nurse's board", where(page.get("/nurses")), "/nurse/N2")
@@ -304,6 +310,21 @@ def nurse_tests() -> list[dict]:
             check("All nurses busy: the patient page says so, and lists who each nurse is with",
                   all(x in n3page for x in ("All 3 nurses are busy", "Nurse 1: busy with Patient 3", "Nurse 2: busy with Patient 5", "Nurse 3: busy with Patient 10")), True)
             waiting.clear()
+            out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"), F=words("chest pain"))
+            for x in "ABC":
+                waiting.assign_alert(out, x, "2026-12-04")
+            check("Emergency, every nurse only asked to see someone: it still goes to a nurse, not the lead",
+                  waiting.assign_alert(out, "E", "2026-12-04") in ("N1", "N2", "N3"), True)
+            bumped = [x for x in "ABC" if waiting.load(cfg)["cases"][x]["status"] == "waiting"]
+            check("That nurse's routine patient goes back in line (nobody is lost)", len(bumped), 1)
+            waiting.take(out, waiting.load(cfg)["cases"]["E"]["nurse"], "E")
+            for n in ("N1", "N2", "N3"):
+                pid_ = waiting.nurse_case(waiting.load(cfg), n)[0]
+                if pid_ and waiting.load(cfg)["cases"][pid_]["status"] == "offered":
+                    waiting.take(out, n, pid_)
+            check("A nurse who is with a patient is never taken away, even for an emergency",
+                  waiting.assign_alert(out, "F", "2026-12-04"), "lead")
+            waiting.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)
             who = lambda n: waiting.nurse_case(st(), n)[0]
@@ -313,16 +334,17 @@ def nurse_tests() -> list[dict]:
             check("Another nurse can't take the patient", waiting.take(out, "N1", "B"), False)
             waiting.take(out, "N1", "A")
             check("Taking a patient makes the nurse busy", waiting.busy(st(), "N1"), True)
-            check("An emergency with nobody free goes to the lead nurse", waiting.assign_alert(out, "E", "2026-12-04"), "lead")
+            check("An emergency with no nurse completely free goes to the nurse asked to see the least urgent patient (N3, C goes back in line)",
+                  [waiting.assign_alert(out, "E", "2026-12-04"), st()["cases"]["C"]["status"]], ["N3", "waiting"])
             waiting.done(out, "N1")
-            check("Done makes the nurse free and brings the most urgent waiting patient", [waiting.busy(st(), "N1"), who("N1")], [False, "E"])
+            check("Done makes the nurse free and brings the most urgent waiting patient (C waited longest)", [waiting.busy(st(), "N1"), who("N1")], [False, "C"])
             waiting.pass_on(out, "N3")
             check("\"Give to someone else\": the patient waits, never goes back to the same nurse",
-                  [[d["id"] for d in waiting.in_line(st(), out)], st()["cases"]["C"]["passed"]], [["C"], ["N3"]])
+                  [[d["id"] for d in waiting.in_line(st(), out)], st()["cases"]["E"]["passed"]], [["E"], ["N3"]])
             check("\"Give to someone else\": that nurse stays free and gets the next patient", who("N3"), "D")
             waiting.take(out, "N2", "B")
             waiting.done(out, "N2")
-            check("The passed patient goes to the next free nurse", who("N2"), "C")
+            check("The passed patient goes to the next free nurse", who("N2"), "E")
             check("Nobody is lost: every patient is done, with a nurse or in line",
                   sorted([p for p, c in st()["cases"].items() if c["status"] == "done"] + [who(n) for n in ("N1", "N2", "N3")]
                          + [d["id"] for d in waiting.in_line(st(), out)]), ["A", "B", "C", "D", "E"])

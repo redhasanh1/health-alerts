@@ -52,8 +52,8 @@ def _not_you(nurse):
     """None if this browser may act as `nurse` (that nurse, or the lead nurse). Otherwise a redirect:
     to "Who are you?" if nobody is picked, or to the person's own screen."""
     me = _me()
-    if me is None:
-        return redirect(url_for("who"))
+    if me is None:   # e.g. a nurse clicked the link in an alert email: ask who they are, then go on to that page
+        return redirect(url_for("who", next=request.path if request.method == "GET" else None))
     if me != LEAD_ID and me != nurse:
         return redirect(url_for("nurse_screen", nurse=me))
     return None
@@ -73,10 +73,15 @@ def who():
         me = request.form.get("who", "")
         if me != LEAD_ID and me not in rules.load_config()["nurses"]:
             return redirect(url_for("who"))
-        r = redirect(url_for("nurses") if me == LEAD_ID else url_for("index"))
+        nxt = request.form.get("next", "")
+        go = url_for("nurses") if me == LEAD_ID else url_for("index")
+        if nxt.startswith("/") and not nxt.startswith("//") and (me == LEAD_ID or not nxt.startswith("/nurse")
+                                                                   or nxt == url_for("nurse_screen", nurse=me)):
+            go = nxt   # the page they were going to, if it's theirs
+        r = redirect(go)
         r.set_cookie("me", me, max_age=12 * 3600, samesite="Lax")   # one shift
         return r
-    return render_template("who.html", nurses=rules.load_config()["nurses"])
+    return render_template("who.html", nurses=rules.load_config()["nurses"], next=request.args.get("next", ""))
 
 
 COLORS = {"pain": "#e07b00", "mood": "#5b2bb5", "sleep": "#1f4bbf"}

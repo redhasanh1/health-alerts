@@ -200,11 +200,36 @@ def assign_alert(out, pid: str, date: str) -> str:
                  "known_by": (c or {}).get("known_by")}
             s["cases"][pid] = c
         if c["nurse"] is None:
-            n = _pick(s, pid)
+            n = _pick(s, pid) or _bump_for_emergency(s, out, pid)
             if n:
                 c.update(status="offered", nurse=n)
         save(s)
         return c["nurse"] or LEAD
+
+
+def _is_emergency(out, pid, dates) -> bool:
+    p = next((x for x in out["patients"] if x["id"] == pid), None)
+    return bool(p) and describe(p, dates, out["cfg"])["emergency"]
+
+
+def _bump_for_emergency(s, out, pid):
+    """No nurse is completely free. If this is an emergency, take a nurse who was only *asked* to see a
+    patient without emergency words (never one who is with a patient). That patient goes back in line,
+    and keeps their place by waiting time. Returns the nurse, or None."""
+    c = s["cases"][pid]
+    if not _is_emergency(out, pid, c["dates"]):
+        return None
+    passed = c.get("passed", [])
+    asked = [(n, other_pid, other) for n in s["nurses"] if n not in passed
+             for other_pid, other in [nurse_case(s, n)] if other and other["status"] == "offered"
+             and not _is_emergency(out, other_pid, other["dates"])]
+    if not asked:
+        return None
+    ps = {p["id"]: p for p in out["patients"]}
+    # The nurse whose patient is least urgent gives way.
+    n, _, other = max(asked, key=lambda x: describe(ps[x[1]], x[2]["dates"], out["cfg"])["sort"] if x[1] in ps else ())
+    other.update(status="waiting", nurse=None)
+    return n
 
 
 def undo_alert(out, before: dict):

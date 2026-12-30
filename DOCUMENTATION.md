@@ -448,6 +448,27 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Clean run of the four video steps, against the brief and its rules
+- **The run:** reset, test inbox emptied, extra patients off, then each video step as a judge would see it.
+  1. **Loading:** "Show the working" shows 69 check-ins loaded, the 2 blank answers left out (not counted as 0) and Patient 8's missed day. ✓
+  2. **Usual level and what changed:** Patient 5's page has the first 3 check-ins marked "usual level" and every later change ("Mood 2, usual 4 (down 2)"). ✓
+  3. **Who gets an alert, all 10:** a table with all 10 patients, 6 alerted and 4 not, matching the Alerts tab worked out by hand. ✓
+  4. **Emails:** Play sent 8 emails (one per alerting check-in, Patient 5's mood and sleep in one email), all written by AI and passing every check, numbers matching the rule results. ✓
+  - **Tricky case:** Patient 1, "chest pain", pain left blank. It was emailed straight away as URGENT and said "pain (left out, not counted as 0)". ✓
+- **Rules checked on the real output:**
+  - SMTP goes only to 127.0.0.1:1025 (Mailpit), to `@test.local` addresses.
+  - The disclaimer is on all 11 pages and in every email (text and HTML).
+  - No diagnosis or treatment words in any of the 9 summaries.
+  - Made-up data only.
+  - Results come from the tool.
+  - Changing one alert level in `config.json` changes the results, which finalists will be asked to do.
+- **Two fixes found by the run:**
+  - **Email link:** a nurse clicking "I'm handling this" in a new browser got "Who are you?" and then landed on the dashboard. Now "Who are you?" remembers the page and goes on to it, but only if it's that nurse's own screen.
+  - **Emergency routing:** the emergency went to the lead nurse with "No nurse is free" while all 3 nurses had only been *asked* to see routine patients. Now an emergency takes a nurse who was only asked to see a non-emergency patient (the least urgent one), and that patient goes back to the front of the line. A nurse who is with a patient is never interrupted (`_bump_for_emergency()` in `waiting.py`). Which patients get an alert is unchanged: that's the brief's rules. This only changes which nurse gets it.
+- **Files:** `healthalerts/app.py`, `healthalerts/waiting.py`, `templates/who.html`, `evaluate.py`, `README.md`
+- **Tests:** nurses 91/91. New tests cover the email link, the emergency taking an asked-only nurse with the bumped patient back in line, and a nurse who is with a patient never being taken. One older test story was updated to the new rule; it still tests the same behaviours.
+- **Learn:** run the product the way the judges will. Both bugs passed every unit test and only showed up in the real flow.
+
 ### 2026-12-29 · Sending alerts moved to the Patient side; nurses only receive them
 - **What:**
   - The "Email the nurses" button is gone from the nurse dashboard. A lead nurse who isn't signed in as a nurse sees a small link instead: "8 check-ins not played yet → Patient side".

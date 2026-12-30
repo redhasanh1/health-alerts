@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 23:03",
+  "at": "2026-12-29 23:10",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 86,
-    "passed": 86,
+    "total": 91,
+    "passed": 91,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -998,6 +998,18 @@
         "ok": true
       },
       {
+        "name": "Email link: after Who are you?, the nurse goes on to the page the email linked to",
+        "expected": "/nurse/N3",
+        "got": "/nurse/N3",
+        "ok": true
+      },
+      {
+        "name": "Email link: someone who picks another nurse doesn't land on that nurse's screen",
+        "expected": "/",
+        "got": "/",
+        "ok": true
+      },
+      {
         "name": "Who are you: N2 opening N1's screen goes back to N2's own",
         "expected": "/nurse/N2",
         "got": "/nurse/N2",
@@ -1206,6 +1218,24 @@
         "ok": true
       },
       {
+        "name": "Emergency, every nurse only asked to see someone: it still goes to a nurse, not the lead",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "That nurse's routine patient goes back in line (nobody is lost)",
+        "expected": 1,
+        "got": 1,
+        "ok": true
+      },
+      {
+        "name": "A nurse who is with a patient is never taken away, even for an emergency",
+        "expected": "lead",
+        "got": "lead",
+        "ok": true
+      },
+      {
         "name": "Each alert goes to one free nurse, then to the lead nurse",
         "expected": [
           "N1",
@@ -1240,20 +1270,26 @@
         "ok": true
       },
       {
-        "name": "An emergency with nobody free goes to the lead nurse",
-        "expected": "lead",
-        "got": "lead",
+        "name": "An emergency with no nurse completely free goes to the nurse asked to see the least urgent patient (N3, C goes back in line)",
+        "expected": [
+          "N3",
+          "waiting"
+        ],
+        "got": [
+          "N3",
+          "waiting"
+        ],
         "ok": true
       },
       {
-        "name": "Done makes the nurse free and brings the most urgent waiting patient",
+        "name": "Done makes the nurse free and brings the most urgent waiting patient (C waited longest)",
         "expected": [
           false,
-          "E"
+          "C"
         ],
         "got": [
           false,
-          "E"
+          "C"
         ],
         "ok": true
       },
@@ -1261,7 +1297,7 @@
         "name": "\"Give to someone else\": the patient waits, never goes back to the same nurse",
         "expected": [
           [
-            "C"
+            "E"
           ],
           [
             "N3"
@@ -1269,7 +1305,7 @@
         ],
         "got": [
           [
-            "C"
+            "E"
           ],
           [
             "N3"
@@ -1285,8 +1321,8 @@
       },
       {
         "name": "The passed patient goes to the next free nurse",
-        "expected": "C",
-        "got": "C",
+        "expected": "E",
+        "got": "E",
         "ok": true
       },
       {
