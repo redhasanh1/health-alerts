@@ -11,14 +11,14 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
-from healthalerts import app as web, rules  # noqa: E402
+from healthalerts import app as web, rules, waiting  # noqa: E402
 from healthalerts.ai import check_summary, facts_for  # noqa: E402
 
 app = web.app
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs"
-PAGES = {"/": "index.html", "/levels": "levels.html", "/quality": "quality.html"}
+PAGES = {"/": "index.html", "/working": "working.html", "/levels": "levels.html", "/quality": "quality.html"}
 PAGES.update({f"/patient/P0{i:02d}": f"P0{i:02d}.html" for i in range(1, 11)})
 
 BANNER = ('<div style="background:#0f1b2d;color:#fff;padding:8px 24px;font-size:12.5px">'
@@ -62,6 +62,7 @@ def saved_summaries() -> dict:
 def main():
     load = rules.load_data
     rules.load_data = lambda: load(extra=ROOT / "data" / "none.json")  # sample data only
+    waiting.STATE = ROOT / "data" / "none.json"  # not the nurses from a demo
     saved = saved_summaries()
     web._sent = lambda: saved
     web.have_ai = lambda: bool(saved)

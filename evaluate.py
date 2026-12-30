@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from healthalerts import monitor, rules, waiting  # noqa: E402
+from healthalerts import app as web, monitor, rules, waiting  # noqa: E402
 from healthalerts.ai import MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, template_summary  # noqa: E402
 from healthalerts.rules import CheckIn  # noqa: E402
 
@@ -121,6 +121,13 @@ def nurse_tests() -> list[dict]:
     q["patients"][1]["quiet"] = 2
     check("An alert patient who went quiet goes first inside a step", order(q, {"A": 5, "B": 0}), ["B", "A"])
     check("Going quiet is shown as a reason", "Went quiet: no check-in for 2 days" in waiting.describe(out["patients"][0], ["2026-12-04"], cfg)["why"], True)
+
+    # The picture on each patient card: 50 is the alert line
+    bars = {(p["id"], a.kind): web._bar(p, a, cfg, r.checkin.date) for p in rules.run_all(cfg)["patients"]
+            for r in p["alerts"] for a in r.alerts if a.kind != "emergency"}
+    check("Card picture: P007 pain is exactly on the line", (bars["P007", "pain"]["width"], bars["P007", "pain"]["past"]), (50, "exactly on the line"))
+    check("Card picture: P003 pain is 1 past the line", bars["P003", "pain"]["past"], "1 past the line")
+    check("Card picture: every alert reaches the line", all(b["width"] >= 50 for b in bars.values()), True)
 
     real, real_monitor = waiting.STATE, monitor.STATE
     with tempfile.TemporaryDirectory() as tmp:

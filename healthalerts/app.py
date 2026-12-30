@@ -107,8 +107,57 @@ def _cfg_from_args(args):
     return cfg
 
 
+def _bar(p, a, cfg, date):
+    """One alert as a picture: 0 is the patient's usual, 50 is the alert line, 100 is twice as far."""
+    m = a.kind
+    level = {"pain": cfg["pain_up"], "mood": cfg["mood_down"], "sleep": cfg["sleep_down"]}[m]
+    usual = p["baseline"][m]
+    moved = abs(a.value - usual)
+    past = moved - level
+    u = " h" if m == "sleep" else ""
+    return {"metric": m, "day": f"Dec {int(date[-2:])}" if date[5:7] == "12" else date, "value": rules.fmt(a.value) + u, "usual": rules.fmt(usual) + u,
+            "line": rules.fmt(usual + level if m == "pain" else usual - level) + u,
+            "width": round(min(1.0, moved / level / 2) * 100),
+            "past": "exactly on the line" if past < 0.05 else f"{rules.fmt(past)}{u} past the line"}
+
+
+def _notes(p, cfg):
+    """Why a patient without an alert is still worth a look."""
+    out = [f"{rules.LABELS[w['metric']]} has been close to the alert line for {w['count']} check-ins." for w in p["watch"]]
+    out += [f"A {b['metric']} alert can never happen: usual {b['metric']} is already {rules.fmt(b['usual'])}." for b in p["blind"]]
+    if p["quiet"] >= cfg["quiet_days"]:
+        out.append(f"No check-in for {p['quiet']} days.")
+    return out
+
+
 @app.route("/")
 def index():
+    """The calm page: who needs a nurse, most urgent first. The tables are on /working."""
+    out, sent = rules.run_all(), _sent()
+    cfg = out["cfg"]
+    cases = waiting.load(cfg)["cases"]
+    need, helped, calm = [], [], []
+    for p in out["patients"]:
+        if not p["alerts"]:
+            calm.append({"id": p["id"], "notes": _notes(p, cfg)})
+            continue
+        case = cases.get(p["id"], {})
+        keys = [_key(p["id"], r.checkin.date) for r in p["alerts"]]
+        c = waiting.describe(p, [r.checkin.date for r in p["alerts"]], cfg, case.get("since"))
+        latest = {a.kind: (a, r.checkin.date) for r in p["alerts"] for a in r.alerts if a.kind != "emergency"}
+        c.update(status=case.get("status"), nurse=case.get("nurse"), unsent=sum(k not in sent for k in keys),
+                 sent=[sent[k] for k in keys if k in sent], bars=[_bar(p, a, cfg, d) for a, d in latest.values()],
+                 quotes=list(dict.fromkeys(r.checkin.symptoms for r in p["alerts"]
+                                           if any(a.kind == "emergency" for a in r.alerts))))
+        (helped if c["status"] == "done" and not c["unsent"] else need).append(c)
+    need.sort(key=lambda c: (c["status"] == "with", c["sort"]))  # patients who have a nurse go last
+    calm.sort(key=lambda c: (not c["notes"], c["id"]))
+    return render_template("index.html", need=need, helped=helped, todo=[c for c in need if c["status"] != "with"], calm=calm, unsent=sum(c["unsent"] for c in need),
+                           flash=request.args.get("msg"))
+
+
+@app.route("/working")
+def working():
     out = rules.run_all()
     sent = _sent()
     alert_rows = []
@@ -117,7 +166,7 @@ def index():
             alert_rows.append({"p": p, "r": r, "sent": sent.get(_key(p["id"], r.checkin.date))})
     alert_rows.sort(key=lambda x: (-max(100 if a.kind == "emergency" else 10 + abs(a.change or 0)
                                         for a in x["r"].alerts), x["r"].checkin.date))
-    return render_template("index.html", out=out, alert_rows=alert_rows, flash=request.args.get("msg"))
+    return render_template("working.html", out=out, alert_rows=alert_rows, flash=request.args.get("msg"))
 
 
 @app.route("/patient/<pid>")

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 20:14",
+  "at": "2026-12-29 20:22",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 29,
-    "passed": 29,
+    "total": 32,
+    "passed": 32,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -559,6 +559,30 @@
       },
       {
         "name": "Going quiet is shown as a reason",
+        "expected": true,
+        "got": true,
+        "ok": true
+      },
+      {
+        "name": "Card picture: P007 pain is exactly on the line",
+        "expected": [
+          50,
+          "exactly on the line"
+        ],
+        "got": [
+          50,
+          "exactly on the line"
+        ],
+        "ok": true
+      },
+      {
+        "name": "Card picture: P003 pain is 1 past the line",
+        "expected": "1 past the line",
+        "got": "1 past the line",
+        "ok": true
+      },
+      {
+        "name": "Card picture: every alert reaches the line",
         "expected": true,
         "got": true,
         "ok": true

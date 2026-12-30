@@ -448,6 +448,15 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Built: calm dashboard with less to read
+- **What:** the first page is now one headline, one button and one card per patient, most urgent first. Every card uses the same picture: a bar from the patient's usual, with a black mark for the alert line. This also builds the "on the line" idea. Colour only means how urgent: red for emergency words, amber for more than one alert, blue for one. Each colour also has a label.
+- **The old tables moved** to `/working` ("How it was worked out", under More). Nothing was removed. Reset demo is at the bottom of that page.
+- **Nurse screens** no longer show the menu.
+- **Why:** tired nurses should not have to search. A [review of clinical dashboards](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6002673/) reported lower mental load and fewer errors. In a [simulation with ICU nurses](https://repository.arizona.edu/handle/10150/679151), a better organised record screen cut task time and workload. Neither tested our tool.
+- **The alert rules did not change.**
+- **Files:** `templates/index.html`, `working.html`, `base.html`, `static/style.css`, `healthalerts/app.py`, `snapshot.py`, `evaluate.py`
+- **Learn:** make every card answer the same question in the same place, so the reader learns it once.
+
 ### 2026-12-29 · Design plan published on the GitHub Pages site
 - **What:** `snapshot.py` now also copies `design-plan.html` into `docs/`. Rebuilt the site and pushed, so the plan is at `https://redhasanh1.github.io/health-alerts/design-plan.html`. The dashboard pages were already up to date.
 - **Why:** the team wanted everything on the GitHub link. The site only serves `docs/`, and `snapshot.py` wipes `docs/` on every run, so a hand-copied file would vanish on the next rebuild.
