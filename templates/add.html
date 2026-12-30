@@ -1,7 +1,9 @@
 {% extends "base.html" %}{% block body %}
 <h1>Test a check-in</h1><p class="sub">Patients send check-ins from another app. This page is for trying tricky cases.</p>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
+<h2 class="part">Quick tests <span>Pick one and it fills in the form.</span></h2>
 <div class="tiles">{% for x in presets %}<button class="panel" type="button" onclick='fill({{ x|tojson }})'><b class="num">{{ loop.index }}</b>{{ x.label }}</button>{% endfor %}</div>
+<h2 class="part">The check-in <span>Change anything you like, then add it.</span></h2>
 <form method="post" class="panel ask"><div class="two">
 <div><label for="patient">Patient</label><select name="patient" id="patient">{% for p in patients %}<option>{{ p }}</option>{% endfor %}</select></div>
 <div><label for="date">Date</label><input name="date" id="date" type="date" value="2026-12-08" required></div>

@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 <h1>AI quality</h1><p class="sub">AI only writes the summary. Code checks every one before it is sent.</p>
-{% if res %}<div class="panel scores">{% if res.attack %}{{ pic.score(res.attack.caught, res.attack.total, 'Broken summaries caught') }}{% endif %}
+{% if res %}<h2 class="part">Test scores <span>A full green circle means every test passed.</span></h2>
+<div class="panel scores">{% if res.attack %}{{ pic.score(res.attack.caught, res.attack.total, 'Broken summaries caught') }}{% endif %}
 {{ pic.score(res.checker.passed, res.checker.total, 'Checker tests') }}{{ pic.score(res.ai.first_try, res.ai.total, 'AI passed first try') }}{{ pic.score(res.rules.passed, res.rules.total, 'Alert rule tests') }}</div>
-<!--tool--><p><a class="btn big wide" href="{{ url_for('fool') }}">Try to fool the checker</a></p><!--/tool-->
+<!--tool--><h2 class="part">Try it yourself</h2>
+<p><a class="btn big wide" href="{{ url_for('fool') }}">Try to fool the checker</a></p><!--/tool-->
+<h2 class="part">The proof <span>Open one to see every test.</span></h2>
 <p class="small muted">Last run {{ res.at }} with <span class="mono">python evaluate.py</span>. AI summaries written {{ res.ai.at or res.at }} by {{ res.ai.model }}, checked by the current checker.</p>
 {% if res.attack %}<details class="hide"><summary>We attacked our own checker: caught {{ res.attack.caught }} of {{ res.attack.total }} broken summaries</summary>
 <p class="small muted" style="margin-top:-4px">Code takes {{ res.attack.sources }} true summaries and breaks each one in many ways. The checker has to block every one. The first run let 7 of 748 through, so we fixed the checker.</p>

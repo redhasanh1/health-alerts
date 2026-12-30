@@ -19,7 +19,7 @@ APP_URL = "http://localhost:5050"
 SOURCE_LABEL = {
     "ai": "Written by AI, passed all checks",
     "ai_retry": "Written by AI, passed all checks on the second try",
-    "template": "AI summary unavailable or failed checks, plain template used",
+    "template": "Plain template summary, not written by AI",
 }
 
 

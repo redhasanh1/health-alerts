@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Every page split into named parts
+- **What:** each page now has titled parts with one short line on what they show. On the first page the ring says "6 of 10 patients need a nurse", and the cards sit in coloured groups: emergency words, more than 1 alert, 1 alert, with a nurse now.
+- **Why:** a number with no label means nothing to someone new.
+- **Files:** all page templates, `static/style.css`, `healthalerts/app.py`
+
 ### 2026-12-29 · Clearer tab names
 - **What:** "Patients" is now "Who needs help", "New check-in" is now "Test a check-in", and the header says "For the care team".
 - **Why:** the old names made it look like patients use this tool. They don't. Only the care team does, and it has no login because the brief says sign-in can be skipped.
