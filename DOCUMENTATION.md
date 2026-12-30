@@ -463,6 +463,10 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Files:** `config.json`, `healthalerts/rules.py`, `healthalerts/waiting.py`, `healthalerts/app.py`, `templates/index.html`, `templates/add.html`, `static/style.css`, `evaluate.py`, `README.md`
 - **Learn:** the brief's alert rules stay exactly as given (red); yellow and green are extra information on top, never a second set of alert rules.
 
+### 2026-12-30 · Project guide: formulas removed
+- **What:** "Logic and maths" is now "Alert logic". It explains the rules with one example in plain words. The rules themselves did not change.
+- **Files:** `templates/guide.html`
+
 ### 2026-12-29 · Nurse dashboard fully built but starts empty; the patient side sends the check-ins
 - **What:**
   - **Reset empties the nurse dashboard again**, but now every part is still there. "Needs a nurse" always shows its three boxes (Emergency, 2 or more alerts, 1 alert), each with a line saying what lands there, e.g. "No emergency right now. A check-in with emergency words … lands here first and is emailed as URGENT." Patients with nothing sent yet show "No check-in yet" in dashed circles.
@@ -473,6 +477,10 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Why:** the user wants a complete nurse dashboard that starts empty and fills up from the patient side, the way the brief describes: the rules decide who gets an alert, and alerts are emailed.
 - **Files:** `healthalerts/app.py`, `templates/index.html`, `templates/add.html`, `static/style.css`
 - **Learn:** an empty screen should still show its structure and say what will appear there. Then "empty" reads as "waiting", not "broken".
+
+### 2026-12-29 · Project guide: overview follows the brief
+- **What:** the overview now shows the problem, who it's for, the alert rules, the four must-haves with links, tricky cases, extras and the four scoring areas. On a computer with the private `data/team.json`, the Team page comes first.
+- **Files:** `templates/guide.html`, `healthalerts/app.py`
 
 ### 2026-12-29 · Nurse dashboard keeps all the sample data; patient side tests any sample check-in
 - **What:** the previous change emptied the nurse dashboard after Reset, which made it look like it was gone. Now:
