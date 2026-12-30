@@ -28,10 +28,46 @@ def _key(pid, date):
     return f"{pid}|{date}"
 
 
+LEAD_ID = "lead"
+
+
+def _me():
+    """Who is using this browser: a nurse ID, "lead", or None. Picked once on the "Who are you?" page
+    and kept in a cookie. Not a sign-in (the brief lets us skip that): it stops nurses pressing each
+    other's buttons by mistake, it doesn't stop someone who picks another name on purpose."""
+    who = request.cookies.get("me", "")
+    return who if who == LEAD_ID or who in rules.load_config()["nurses"] else None
+
+
+def _not_you(nurse):
+    """None if this browser may act as `nurse` (that nurse, or the lead nurse). Otherwise a redirect:
+    to "Who are you?" if nobody is picked, or to the person's own screen."""
+    me = _me()
+    if me is None:
+        return redirect(url_for("who"))
+    if me != LEAD_ID and me != nurse:
+        return redirect(url_for("nurse_screen", nurse=me))
+    return None
+
+
 @app.context_processor
 def inject():
     return {"DISCLAIMER": DISCLAIMER, "fmt": rules.fmt, "LABELS": rules.LABELS, "METRICS": rules.METRICS,
-            "MAILPIT_UI": MAILPIT_UI, "have_ai": have_ai(), "MODEL": MODEL, "SOURCE_LABEL": SOURCE_LABEL}
+            "MAILPIT_UI": MAILPIT_UI, "have_ai": have_ai(), "MODEL": MODEL, "SOURCE_LABEL": SOURCE_LABEL,
+            "ME": _me(), "LEAD_ID": LEAD_ID}
+
+
+@app.route("/who", methods=["GET", "POST"])
+def who():
+    """Three big buttons (one per nurse) and one for the lead nurse. Nothing else."""
+    if request.method == "POST":
+        me = request.form.get("who", "")
+        if me != LEAD_ID and me not in rules.load_config()["nurses"]:
+            return redirect(url_for("who"))
+        r = redirect(url_for("nurses") if me == LEAD_ID else url_for("nurse_screen", nurse=me))
+        r.set_cookie("me", me, max_age=12 * 3600, samesite="Lax")   # one shift
+        return r
+    return render_template("who.html", nurses=rules.load_config()["nurses"])
 
 
 COLORS = {"pain": "#e07b00", "mood": "#5b2bb5", "sleep": "#1f4bbf"}
@@ -307,6 +343,8 @@ def _card(out, s, pid, now=None):
 
 @app.route("/nurse/<nurse>")
 def nurse_screen(nurse):
+    if (away := _not_you(nurse)):
+        return away
     out = rules.run_all()
     s = waiting.load(out["cfg"])
     if nurse not in s["nurses"]:
@@ -318,6 +356,8 @@ def nurse_screen(nurse):
 
 @app.route("/nurses")
 def nurses():
+    if (away := _not_you(LEAD_ID)):   # the board is for the lead nurse; a nurse goes to their own screen
+        return away
     out = rules.run_all()
     s = waiting.load(out["cfg"])
     team = [{"id": n, "free": v["free"], "helped": v["helped"], "card": _card(out, s, waiting.nurse_case(s, n)[0])}
@@ -330,6 +370,8 @@ def nurses():
 @app.route("/patient/<pid>/accept", methods=["POST"])
 def patient_accept(pid):
     nurse = request.form.get("nurse", "")
+    if (away := _not_you(nurse)):   # a nurse can accept only for themselves; the lead nurse can assign anyone
+        return away
     ok = waiting.accept(rules.run_all(), nurse, pid)
     if request.form.get("next") == "/nurses":   # "Assign to" on the nurse board
         msg = f"{pid} assigned to {nurse}." if ok else f"Not assigned. {nurse or 'That nurse'} is busy, or someone is already helping {pid}."
@@ -341,6 +383,8 @@ def patient_accept(pid):
 
 @app.route("/nurse/<nurse>/take", methods=["POST"])
 def nurse_take(nurse):
+    if (away := _not_you(nurse)):
+        return away
     waiting.take(rules.run_all(), nurse, request.form.get("patient", ""))
     return redirect(url_for("nurse_screen", nurse=nurse))
 
@@ -353,12 +397,16 @@ def _back(default):
 
 @app.route("/nurse/<nurse>/done", methods=["POST"])
 def nurse_done(nurse):
+    if (away := _not_you(nurse)):
+        return away
     waiting.done(rules.run_all(), nurse)
     return redirect(_back(url_for("nurse_screen", nurse=nurse)))
 
 
 @app.route("/nurse/<nurse>/pass", methods=["POST"])
 def nurse_pass(nurse):
+    if (away := _not_you(nurse)):
+        return away
     waiting.pass_on(rules.run_all(), nurse)
     return redirect(_back(url_for("nurse_screen", nurse=nurse)))
 

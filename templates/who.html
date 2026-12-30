@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<div class="who">
+<h1>Who are you?</h1>
+<p class="sub">Tap your name. This browser remembers it for your shift.</p>
+<form method="post" action="{{ url_for('who') }}" class="who-btns">
+{% for n in nurses %}<button class="btn go" name="who" value="{{ n }}">{{ n }}</button>{% endfor %}
+<button class="btn go lead" name="who" value="{{ LEAD_ID }}">Lead nurse</button>
+</form>
+<p class="who-note">Prototype: no passwords (the brief lets us skip sign-in). Each nurse sees only their own patient. The lead nurse sees everyone and can assign patients.</p>
+</div>
+{% endblock %}

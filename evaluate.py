@@ -193,13 +193,28 @@ def nurse_tests() -> list[dict]:
             check("The patient that nurse was asked to see goes to the next free nurse", st("A"), {"status": "offered", "nurse": "N3"})
             waiting.clear()
             page = web.app.test_client()
+            where = lambda r: r.headers.get("Location", "").split("?")[0]
+            check("Who are you: nobody picked yet goes to the \"Who are you?\" page", where(page.get("/nurse/N1")), "/who")
+            page.post("/who", data={"who": "N2"})
+            check("Who are you: N2 opening N1's screen goes back to N2's own", where(page.get("/nurse/N1")), "/nurse/N2")
+            check("Who are you: a nurse can't open the lead nurse's board", where(page.get("/nurses")), "/nurse/N2")
             page.post("/patient/P010/accept", data={"nurse": "N1"})
+            check("Who are you: N2 can't accept a patient for N1", st("P010"), {"status": None, "nurse": None})
+            page.post("/who", data={"who": "lead"})   # the lead nurse can act for anyone
+            page.post("/patient/P010/accept", data={"nurse": "N1"})
+            page.post("/who", data={"who": "N2"})
+            page.post("/nurse/N1/done")
+            check("Who are you: N2 can't press N1's Done", st("P010"), {"status": "with", "nurse": "N1"})
+            page.post("/who", data={"who": "N1"})
             page.post("/nurse/N1/pass")
             check("\"Give to someone else\" does not finish a patient the nurse is with", st("P010"), {"status": "with", "nurse": "N1"})
             check("The old switch address is gone", page.post("/nurse/N1/status", data={"free": "1"}).status_code, 404)
             page.post("/nurse/N1/done")
             check("Only the Done button finishes the patient, and the nurse is free again",
                   [st("P010")["status"], waiting.load(cfg)["nurses"]["N1"]["free"]], ["done", True])
+            check("Who are you: a nurse can't assign from the board (it sends them to their own screen)",
+                  where(page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"})), "/nurse/N1")
+            page.post("/who", data={"who": "lead"})
             check("Assign on the nurse board goes back to the board",
                   page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"}).headers["Location"].split("?")[0].endswith("/nurses"), True)
             waiting.clear()

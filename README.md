@@ -74,6 +74,7 @@ The rules decide who gets an alert. Plain code (`healthalerts/waiting.py`, no AI
 Inside each step: waiting too long first, then getting worse before getting better, then the longest wait. "Getting worse" compares the last two check-ins with the patient's own usual level.
 
 - Each alert email goes to **one nurse who is free**, or to the lead nurse if nobody is. It is still one email per check-in. A second alert goes to the nurse who already has the patient.
+- **Who are you?** (`/who`): four big buttons, N1, N2, N3 and Lead nurse. The browser remembers the choice for a shift. A nurse sees only their own screen and can press only their own buttons. The lead nurse sees the board and can assign anyone. No passwords: the brief lets us skip sign-in, so this prevents mistakes, not misuse.
 - **Nurse screen** (`/nurse/N1`): one patient, one button. "I'm handling this" makes the nurse busy. "Done" makes them free and brings the next patient. "Give to someone else" passes the patient to the next free nurse (never back to the same one). There is no switch: a nurse is busy only while helping someone.
 - **Nurse board** (`/nurses`), for the lead nurse: each nurse's status in words (free, asked to see, or busy with a patient, with a Done button), and the waiting list with an **Assign** picker on every patient. Busy nurses are greyed out.
 - A new check-in that sets off an alert is emailed straight away.

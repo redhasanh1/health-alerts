@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 20:59",
+  "at": "2026-12-29 21:04",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 60,
-    "passed": 60,
+    "total": 66,
+    "passed": 66,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -908,6 +908,48 @@
         "ok": true
       },
       {
+        "name": "Who are you: nobody picked yet goes to the \"Who are you?\" page",
+        "expected": "/who",
+        "got": "/who",
+        "ok": true
+      },
+      {
+        "name": "Who are you: N2 opening N1's screen goes back to N2's own",
+        "expected": "/nurse/N2",
+        "got": "/nurse/N2",
+        "ok": true
+      },
+      {
+        "name": "Who are you: a nurse can't open the lead nurse's board",
+        "expected": "/nurse/N2",
+        "got": "/nurse/N2",
+        "ok": true
+      },
+      {
+        "name": "Who are you: N2 can't accept a patient for N1",
+        "expected": {
+          "status": null,
+          "nurse": null
+        },
+        "got": {
+          "status": null,
+          "nurse": null
+        },
+        "ok": true
+      },
+      {
+        "name": "Who are you: N2 can't press N1's Done",
+        "expected": {
+          "status": "with",
+          "nurse": "N1"
+        },
+        "got": {
+          "status": "with",
+          "nurse": "N1"
+        },
+        "ok": true
+      },
+      {
         "name": "\"Give to someone else\" does not finish a patient the nurse is with",
         "expected": {
           "status": "with",
@@ -935,6 +977,12 @@
           "done",
           true
         ],
+        "ok": true
+      },
+      {
+        "name": "Who are you: a nurse can't assign from the board (it sends them to their own screen)",
+        "expected": "/nurse/N1",
+        "got": "/nurse/N1",
         "ok": true
       },
       {

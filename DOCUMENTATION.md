@@ -448,6 +448,19 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · "Who are you?" page: nurses can't use each other's screens
+- **What:**
+  - A new page, `/who`, with four big buttons: **N1, N2, N3, Lead nurse**. The choice is saved in a browser cookie (`me`) for 12 hours, one shift.
+  - **A nurse** opening another nurse's screen, or the nurse board, is sent back to their own screen, and can't press another nurse's buttons. Take, Done, Give to someone else and Accept all check `_not_you()`.
+  - **The lead nurse** sees the board and can assign anyone.
+  - With nobody picked, nurse pages send you to "Who are you?".
+  - The header shows "You are N1 · Change". For a nurse, "Nurse board" in the menu becomes "My screen". On a patient page a nurse sees only "I'm N1"; the lead sees "Give to N1/N2/N3".
+- **Why:** without sign-in, any nurse could open `/nurse/N2` and press N2's Done. The brief lets us skip sign-in, so this is the simplest fix that stops mistakes.
+- **Honest limit:** anyone can pick another name on purpose. It prevents mistakes, not misuse. A real tool needs real sign-in.
+- **Files:** `healthalerts/app.py` (`_me`, `_not_you`, `/who`), `templates/who.html` (new), `base.html`, `patient.html`, `static/style.css`, `evaluate.py`, `README.md`
+- **Tests:** nurses 66/66. New tests cover a redirect when nobody is picked, N2 sent back from N1's screen and from the board, N2 unable to accept for N1 or press N1's Done, a nurse unable to assign from the board, and the lead able to assign.
+- **Learn:** a **cookie** is a small value the browser sends back with every request, which lets the server remember a choice without a login. **Identifying** someone (who do you say you are?) is different from **authenticating** them (prove it). This page only identifies.
+
 ### 2026-12-29 · Nurse board simplified: Assign button, no Available/Occupied switch
 - **What:**
   - **No switch.** A nurse is **busy only while helping a patient** and free again after **Done**. `waiting.load()` now works out "free" from the cases every time, so a nurse saved as "Occupied" by the old switch can't get stuck.
