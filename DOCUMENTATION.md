@@ -459,6 +459,10 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Files:** `healthalerts/app.py`, `templates/index.html`, `templates/add.html`, `static/style.css`
 - **Learn:** an empty screen should still show its structure and say what will appear there. Then "empty" reads as "waiting", not "broken".
 
+### 2026-12-29 · Project guide: overview follows the brief
+- **What:** the overview now shows the problem, who it's for, the alert rules, the four must-haves with links, tricky cases, extras and the four scoring areas. On a computer with the private `data/team.json`, the Team page comes first.
+- **Files:** `templates/guide.html`, `healthalerts/app.py`
+
 ### 2026-12-29 · Nurse dashboard keeps all the sample data; patient side tests any sample check-in
 - **What:** the previous change emptied the nurse dashboard after Reset, which made it look like it was gone. Now:
   - The **nurse dashboard (5050)** always shows every sample patient, as before (6 of 10 need a nurse).
