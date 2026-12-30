@@ -11,15 +11,15 @@
 <form method="post" action="{{ url_for('reset') }}"><input type="hidden" name="next" value="{{ url_for('add') }}"><button class="btn ghost">Reset the demo and play again</button>
 <span class="small muted">Clears the sent log, the nurses' patients and added check-ins. The test inbox keeps old emails.</span></form>{% endif %}
 </section>
-<h2 class="part">Or add one check-in yourself</h2>
-<form class="panel more" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
+<form class="panel moredata" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
 <p class="small muted">{{ '30 patients: the 10 from the brief plus 20 more we made up (Patient 11 to 30).' if more_on else "Only the brief's 10 sample patients. Turn on for a busier ward: 20 more made-up patients with emergencies, missed days, and a patient who went quiet." }}</p></div>
 <input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 20 more patients' }}</button></form>
+<h2 class="part">Or add one check-in yourself</h2>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
 <h3>1. Pick an example</h3>
 <div class="tiles">{% for x in presets %}<button class="panel" type="button" onclick='fill({{ x|tojson }})'><b class="num">{{ loop.index }}</b>{{ x.label }}</button>{% endfor %}</div>
 <h3>2. Or fill it in yourself</h3>
-<form method="post" class="panel ask"><div class="two">
+<form method="post" action="{{ url_for('add') }}" class="panel ask"><div class="two">
 <div><label for="patient">Patient</label><select name="patient" id="patient">{% for p in patients %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select></div>
 <div><label for="date">Date</label><input name="date" id="date" type="date" value="2026-12-08" required></div>
 <div><label for="sleep">Hours of sleep</label><input name="sleep" id="sleep" type="number" min="0" max="24" step="0.5" placeholder="No answer"></div></div>

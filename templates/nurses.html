@@ -3,7 +3,7 @@
 <h1>Who is free</h1>
 <p class="sub">See which nurses are free and which patient is next.</p>
 <h2 class="part">Nurses</h2>
-<div class="nt">{% for n in team %}<div class="panel"><a href="{{ url_for('nurse_screen', nurse=n.id) }}" aria-label="Open {{ n.id }}'s screen"><b class="nc {{ 'busy' if n.card and n.card.status == 'with' }}">{{ n.id }}</b></a>
+<div class="nt">{% for n in team %}<div class="panel"><span><b class="nc {{ 'busy' if n.card and n.card.status == 'with' }}">{{ n.id }}</b></span>
 <div>{% if n.card and n.card.status == 'with' %}<p class="ns">Busy, with <b>{{ n.card.id }}</b></p>
 <form method="post" action="{{ url_for('nurse_done', nurse=n.id) }}"><input type="hidden" name="next" value="/nurses"><button class="btn">Done with {{ n.card.id }}</button></form>
 {% elif n.card %}<p class="ns">Emailed about <b>{{ n.card.id }}</b>{% if n.card.overdue %} <span class="late">{{ n.card.wait }} min</span>{% endif %}</p>

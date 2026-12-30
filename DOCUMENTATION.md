@@ -448,6 +448,27 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Patient side on its own address; the dashboard is every nurse's home; Mailpit on the dashboard; UI fixes
+- **What:**
+  - **Two addresses, one tool.** `run.py` starts the same app on two ports: **5050 = nurse dashboard**, **5051 = patient side**. A `before_request` hook (`_split_sites()` in `app.py`) uses the port. On 5051, `/` is the check-in page and only patient pages exist (check-in, Play, Reset, More patients); anything else goes back to `/`. On 5050, patient pages redirect to 5051. Both share the same data files and the same lock, so a check-in on 5051 shows on 5050 straight away.
+  - **Patient side does the checking.** After a check-in it says what happened: "Normal: no alert, so no email. It shows on the nurse dashboard under New check-ins", or "It set off an alert, so the tool emailed Nurse 1:" followed by the summary. Every alert is emailed (pain, mood, sleep and emergency words), as the brief requires, not only emergencies.
+  - **No "My screen".** A nurse's home is the dashboard. The old `/nurse/N1` address (used in alert emails) asks who you are once, then opens the dashboard. `templates/nurse.html` was deleted. The email button now says "Open your dashboard".
+  - **Mailpit connected to the dashboard.** A new **Your alert emails** panel reads the nurse's own emails from Mailpit's API (`_inbox()`, search `to:n1@test.local`), newest first, with URGENT in red, unread dots, local times, and a link that opens each email in Mailpit. The lead nurse sees the whole team's. If Mailpit isn't running, the panel says so.
+  - **New check-ins panel:** every check-in sent on the patient side, newest first: Normal, worrying words to read, or Alert (what, and which nurse it was emailed to).
+  - **Sending lives on the patient side only.** The "Write summary and send" buttons on the patient page and on "Show the working" now point to the patient side.
+- **UI fixes found with real screenshots (headless Chrome, as Nurse 1, as the lead nurse and as a new visitor):**
+  - "Nurse 3" spilled out of the small circles on the patient cards. The status is now words: "Emailed to Nurse 3", "Nurse 2 is helping", "Waiting · 3 min".
+  - "Patient 4" spilled out of the circles under Everyone else and Already helped. The circles are bigger with smaller text.
+  - The You box said "Emergency Emergency words…". The level is now a coloured pill, with no repeated word.
+  - "▶ More" in the menu sat higher than the other links. Now "More ▾", aligned.
+  - The alert groups had mismatched widths (two half rows and one full row). Every group is now a full row with up to 3 cards.
+  - On the patient side, the "More made-up patients" text floated over the example tiles, because it shared the class name `more` with the menu dropdown. Renamed to `moredata` and moved above "Or add one check-in yourself".
+  - The top row of the dashboard ended short of the row below. Fixed.
+- **Why:** the user wanted the patient side separate from the nurses, the dashboard as the nurse's only screen, and the test inbox visible from it. Screenshots showed the layout bugs the user had seen.
+- **Files:** `run.py`, `healthalerts/app.py`, `healthalerts/mailer.py`, `templates/base.html`, `index.html`, `add.html`, `patient.html`, `working.html`, `nurses.html`, `who.html`, `templates/nurse.html` (deleted), `static/style.css`, `evaluate.py`, `README.md`, `VIDEO_AND_NOTE.md`
+- **Tests:** nurses 93/93. New tests: the nurse site sends Patient side to port 5051, and the patient side has only patient pages. Tests that expected the old "My screen" redirects now expect the dashboard.
+- **Learn:** one app can serve two **sites** by checking which port a request came in on. They share code and data with no syncing, and each site only shows its own pages. Also: **look at the real page.** Every one of these layout bugs passed the tests; only a screenshot showed them.
+
 ### 2026-12-29 · Clean run of the four video steps, against the brief and its rules
 - **The run:** reset, test inbox emptied, extra patients off, then each video step as a judge would see it.
   1. **Loading:** "Show the working" shows 69 check-ins loaded, the 2 blank answers left out (not counted as 0) and Patient 8's missed day. ✓

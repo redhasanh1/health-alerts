@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 23:10",
+  "at": "2026-12-29 23:20",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 91,
-    "passed": 91,
+    "total": 93,
+    "passed": 93,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1010,15 +1010,15 @@
         "ok": true
       },
       {
-        "name": "Who are you: N2 opening N1's screen goes back to N2's own",
-        "expected": "/nurse/N2",
-        "got": "/nurse/N2",
+        "name": "Who are you: N2 opening N1's old screen address goes to N2's own dashboard",
+        "expected": "/",
+        "got": "/",
         "ok": true
       },
       {
-        "name": "Who are you: a nurse can't open the lead nurse's board",
-        "expected": "/nurse/N2",
-        "got": "/nurse/N2",
+        "name": "Who are you: a nurse can't open the lead nurse's board (back to their dashboard)",
+        "expected": "/",
+        "got": "/",
         "ok": true
       },
       {
@@ -1076,9 +1076,15 @@
         "ok": true
       },
       {
-        "name": "Who are you: a nurse can't assign from the board (it sends them to their own screen)",
-        "expected": "/nurse/N1",
-        "got": "/nurse/N1",
+        "name": "Who are you: a nurse can't assign for another nurse from the board (back to their dashboard)",
+        "expected": [
+          "/",
+          null
+        ],
+        "got": [
+          "/",
+          null
+        ],
         "ok": true
       },
       {
@@ -1111,6 +1117,26 @@
         "name": "Dashboard for a nurse: no button to send emails (nurses receive alerts, they don't send them)",
         "expected": false,
         "got": false,
+        "ok": true
+      },
+      {
+        "name": "Two addresses: the nurse site sends Patient side links to its own address (port 5051)",
+        "expected": "http://localhost:5051/",
+        "got": "http://localhost:5051/",
+        "ok": true
+      },
+      {
+        "name": "Two addresses: the patient side has only patient pages (the dashboard sends you back to check-in)",
+        "expected": [
+          "/",
+          true,
+          false
+        ],
+        "got": [
+          "/",
+          true,
+          false
+        ],
         "ok": true
       },
       {

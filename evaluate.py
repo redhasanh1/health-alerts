@@ -232,8 +232,8 @@ def nurse_tests() -> list[dict]:
             check("Email link: someone who picks another nurse doesn't land on that nurse's screen",
                   where(web.app.test_client().post("/who", data={"who": "N2", "next": "/nurse/N3"})), "/")
             page.post("/who", data={"who": "N2"})
-            check("Who are you: N2 opening N1's screen goes back to N2's own", where(page.get("/nurse/N1")), "/nurse/N2")
-            check("Who are you: a nurse can't open the lead nurse's board", where(page.get("/nurses")), "/nurse/N2")
+            check("Who are you: N2 opening N1's old screen address goes to N2's own dashboard", where(page.get("/nurse/N1")), "/")
+            check("Who are you: a nurse can't open the lead nurse's board (back to their dashboard)", where(page.get("/nurses")), "/")
             page.post("/patient/P010/accept", data={"nurse": "N1"})
             check("Who are you: N2 can't accept a patient for N1", st("P010"), {"status": None, "nurse": None})
             page.post("/who", data={"who": "lead"})   # the lead nurse can act for anyone
@@ -248,8 +248,8 @@ def nurse_tests() -> list[dict]:
             page.post("/nurse/N1/done")
             check("Only the Done button finishes the patient, and the nurse is free again",
                   [st("P010")["status"], waiting.load(cfg)["nurses"]["N1"]["free"]], ["done", True])
-            check("Who are you: a nurse can't assign from the board (it sends them to their own screen)",
-                  where(page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"})), "/nurse/N1")
+            check("Who are you: a nurse can't assign for another nurse from the board (back to their dashboard)",
+                  [where(page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"})), st("P003")["status"]], ["/", None])
             page.post("/who", data={"who": "lead"})
             check("Assign on the nurse board goes back to the board",
                   page.post("/patient/P003/accept", data={"nurse": "N2", "next": "/nurses"}).headers["Location"].split("?")[0].endswith("/nurses"), True)
@@ -265,7 +265,13 @@ def nurse_tests() -> list[dict]:
                   ["Nurse 1" in team_box, "Nurse 2" in team_box, "Nurse 3" in team_box], [True, False, False])
             check("Dashboard for a nurse: no button to send emails (nurses receive alerts, they don't send them)",
                   'action="/send"' in screen, False)
-            side = n1.get("/add").get_data(as_text=True)
+            check("Two addresses: the nurse site sends Patient side links to its own address (port 5051)",
+                  n1.get("/add").headers["Location"], "http://localhost:5051/")
+            patient_site = web.app.test_client()
+            side = patient_site.get("/", base_url="http://localhost:5051").get_data(as_text=True)
+            check("Two addresses: the patient side has only patient pages (the dashboard sends you back to check-in)",
+                  [patient_site.get("/nurses", base_url="http://localhost:5051").headers.get("Location"), "Patient check-in" in side,
+                   "Who needs help" in side], ["/", True, False])
             keys = [x.split('"')[0] for x in side.split('data-key="')[1:]]
             check("Patient side: Play lists all 8 sample alerts, the emergency first, each patient's first alert before later ones",
                   [len(keys), keys[0], keys.index("P003|2026-12-05") < keys.index("P003|2026-12-06")], [8, "P010|2026-12-02", True])
@@ -278,7 +284,7 @@ def nurse_tests() -> list[dict]:
             check("Two nurses, same patient: the second one is told it's too late", "Too+late" in r.headers["Location"] and "N1" in r.headers["Location"], True)
             check("Two nurses, same patient: the first nurse keeps the patient", st("P007"), {"status": "with", "nurse": "N1"})
             check("The other nurse's dashboard now shows who has the patient",
-                  'Nurse 1</b>Helping' in n3.get("/").get_data(as_text=True), True)
+                  'Nurse 1 is helping' in n3.get("/").get_data(as_text=True), True)
             check("The nurse who took the patient sees \"You're with\" and a Done button on the dashboard",
                   all(x in n1.get("/").get_data(as_text=True) for x in ("You're with", "Done with Patient 7")), True)
             waiting.clear()

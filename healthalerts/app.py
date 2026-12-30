@@ -16,6 +16,9 @@ from .names import friendly, friendly_page
 ROOT = Path(__file__).resolve().parent.parent
 SENT = ROOT / "data" / "sent.json"
 MAILPIT_UI = "http://localhost:8025"
+NURSE_PORT, PATIENT_PORT = 5050, 5051
+NURSE_URL, PATIENT_URL = f"http://localhost:{NURSE_PORT}", f"http://localhost:{PATIENT_PORT}"
+PATIENT_PAGES = {"add", "more", "send_all", "reset", "static"}   # all the patient side has
 SENDING = threading.Lock()  # one batch of emails at a time, so no alert is sent twice
 
 app = Flask(__name__, template_folder=str(ROOT / "templates"), static_folder=str(ROOT / "static"))
@@ -55,15 +58,31 @@ def _not_you(nurse):
     if me is None:   # e.g. a nurse clicked the link in an alert email: ask who they are, then go on to that page
         return redirect(url_for("who", next=request.path if request.method == "GET" else None))
     if me != LEAD_ID and me != nurse:
-        return redirect(url_for("nurse_screen", nurse=me))
+        return redirect(url_for("index"))
     return None
+
+
+def _patient_site() -> bool:
+    """The patient side runs on its own address (port 5051). Same tool, same data, only the patient pages."""
+    return str(request.environ.get("SERVER_PORT")) == str(PATIENT_PORT)
+
+
+@app.before_request
+def _split_sites():
+    if _patient_site():
+        if request.endpoint == "index":
+            return add()          # the patient side's home page is the check-in page
+        if request.endpoint not in PATIENT_PAGES:
+            return redirect("/")
+    elif request.endpoint in ("add", "more"):
+        return redirect(PATIENT_URL + "/")   # the nurse site links to the patient side, it doesn't host it
 
 
 @app.context_processor
 def inject():
     return {"DISCLAIMER": DISCLAIMER, "fmt": rules.fmt, "LABELS": rules.LABELS, "METRICS": rules.METRICS,
             "MAILPIT_UI": MAILPIT_UI, "have_ai": have_ai(), "MODEL": MODEL, "SOURCE_LABEL": SOURCE_LABEL,
-            "ME": _me(), "LEAD_ID": LEAD_ID}
+            "ME": _me(), "LEAD_ID": LEAD_ID, "PATIENT_SITE": _patient_site(), "PATIENT_URL": PATIENT_URL, "NURSE_URL": NURSE_URL}
 
 
 @app.route("/who", methods=["GET", "POST"])
@@ -76,7 +95,7 @@ def who():
         nxt = request.form.get("next", "")
         go = url_for("nurses") if me == LEAD_ID else url_for("index")
         if nxt.startswith("/") and not nxt.startswith("//") and (me == LEAD_ID or not nxt.startswith("/nurse")
-                                                                   or nxt == url_for("nurse_screen", nurse=me)):
+                                                                   or nxt == f"/nurse/{me}"):
             go = nxt   # the page they were going to, if it's theirs
         r = redirect(go)
         r.set_cookie("me", me, max_age=12 * 3600, samesite="Lax")   # one shift
@@ -209,6 +228,50 @@ def _pictures(p, rs, cfg):
             "quotes": list(dict.fromkeys(r.checkin.symptoms for r in rs if any(a.kind == "emergency" for a in r.alerts)))}
 
 
+def _new_checkins(out, sent):
+    """Check-ins sent in on the patient side, newest first, with what the tool did with each."""
+    rows = []
+    for p in out["patients"]:
+        for r in p["results"]:
+            if r.checkin.source != "added":
+                continue
+            x = sent.get(_key(p["id"], r.checkin.date))
+            look = any(y["date"] == r.checkin.date for y in p.get("read", []))
+            rows.append({"id": p["id"], "date": r.checkin.date, "alert": r.alerted,
+                         "what": " and ".join(LABEL_ALERT.get(a.kind, a.kind) for a in r.alerts),
+                         "to": ("the lead nurse" if x["to"] == waiting.LEAD else x["to"]) if x else None, "look": look,
+                         "emergency": any(a.kind == "emergency" for a in r.alerts)})
+    return rows[::-1]
+
+
+def _local_time(iso: str) -> str:
+    """Mailpit gives times in UTC: show them in this computer's time, like 23:18."""
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone().strftime("%H:%M")
+    except ValueError:
+        return ""
+
+
+def _inbox(me, nurses):
+    """The alert emails in the test inbox (Mailpit) for this nurse, newest first. The lead nurse, or
+    nobody picked, sees the whole team's. None if the test inbox isn't running."""
+    import urllib.parse
+    import urllib.request
+    addr = f"{me.lower()}@test.local" if me in nurses else None
+    url = (f"{MAILPIT_UI}/api/v1/search?limit=6&query=" + urllib.parse.quote(f"to:{addr}") if addr
+           else f"{MAILPIT_UI}/api/v1/messages?limit=6")
+    try:
+        with urllib.request.urlopen(url, timeout=0.6) as r:
+            d = json.loads(r.read())
+    except (OSError, ValueError):
+        return None
+    return {"total": d.get("messages_count", d.get("total", 0)), "mine": bool(addr),
+            "list": [{"subject": m["Subject"], "to": ", ".join(t["Address"] for t in m.get("To") or []),
+                      "at": _local_time(m.get("Created") or ""), "url": f"{MAILPIT_UI}/view/{m['ID']}",
+                      "urgent": m["Subject"].startswith("URGENT"), "read": m.get("Read", False)}
+                     for m in d.get("messages", [])]}
+
+
 def _next_for(me, todo):
     """The patient this nurse should take next: one emailed to them, else the most urgent waiting."""
     mine = [c for c in todo if c["status"] == "offered" and c["nurse"] == me]
@@ -266,7 +329,7 @@ def index():
                            read=sorted(({**x, **{k: cases.get(x["id"], {}).get(k) for k in ("status", "nurse")}} for p in out["patients"]
                                         for x in _to_read(p) if not _helped(cases, x)), key=lambda x: (not x["urgent"], x["id"])),
                            unsent=sum(c["unsent"] for c in need + helped), flash=request.args.get("msg"),
-                           me_next=_next_for(_me(), todo), me_helped=state["nurses"].get(_me(), {}).get("helped", 0),
+                           me_next=_next_for(_me(), todo), new=_new_checkins(out, sent), inbox=_inbox(_me(), state["nurses"]), me_helped=state["nurses"].get(_me(), {}).get("helped", 0),
                            me_nurse=_me() in state["nurses"], me_busy=waiting.nurse_case(state, _me())[0] if _me() in state["nurses"]
                            and not state["nurses"][_me()]["free"] else None)
 
@@ -400,15 +463,10 @@ def _card(out, s, pid, now=None):
 
 @app.route("/nurse/<nurse>")
 def nurse_screen(nurse):
+    """Old link from alert emails: each nurse's home is now the dashboard."""
     if (away := _not_you(nurse)):
         return away
-    out = rules.run_all()
-    s = waiting.load(out["cfg"])
-    if nurse not in s["nurses"]:
-        return redirect(url_for("nurses"))
-    pid, _ = waiting.nurse_case(s, nurse)
-    return render_template("nurse.html", nurse=nurse, me=s["nurses"][nurse], card=_card(out, s, pid) if pid else None,
-                           line=len(waiting.in_line(s, out)), flash=request.args.get("msg"))
+    return redirect(url_for("index"))
 
 
 
@@ -439,12 +497,12 @@ def patient_accept(pid):
         return redirect(url_for("index", msg=f"You took {pid}." if ok else f"Too late: {c['nurse']} already took {pid}."
                                 if c.get("status") == "with" and c.get("nurse") != nurse else "Finish your patient first: press Done, then take the next one."))
     if ok:
-        return redirect(url_for("nurse_screen", nurse=nurse, msg=f"You took {pid}." if request.form.get("next") else None))
+        return redirect(url_for("index", msg=f"You took {pid}."))
     if request.form.get("next", "").startswith("/nurse/"):   # "Take" on a nurse's own list
         c = waiting.load(rules.load_config())["cases"].get(pid) or {}
         msg = (f"Too late: {c['nurse']} already took {pid}." if c.get("status") == "with" and c.get("nurse") != nurse
                else "Finish your patient first: press Done, then take the next one.")
-        return redirect(url_for("nurse_screen", nurse=nurse, msg=msg))
+        return redirect(url_for("index", msg=msg))
     return redirect(url_for("patient", pid=pid, msg="Not accepted. That nurse is busy, or someone is already helping."))
 
 
@@ -453,7 +511,7 @@ def nurse_take(nurse):
     if (away := _not_you(nurse)):
         return away
     waiting.take(rules.run_all(), nurse, request.form.get("patient", ""))
-    return redirect(url_for("nurse_screen", nurse=nurse))
+    return redirect(url_for("index"))
 
 
 def _back(default):
@@ -467,7 +525,7 @@ def nurse_done(nurse):
     if (away := _not_you(nurse)):
         return away
     waiting.done(rules.run_all(), nurse)
-    return redirect(_back(url_for("nurse_screen", nurse=nurse)))
+    return redirect(_back(url_for("index")))
 
 
 @app.route("/nurse/<nurse>/pass", methods=["POST"])
@@ -475,7 +533,7 @@ def nurse_pass(nurse):
     if (away := _not_you(nurse)):
         return away
     waiting.pass_on(rules.run_all(), nurse)
-    return redirect(_back(url_for("nurse_screen", nurse=nurse)))
+    return redirect(_back(url_for("index")))
 
 
 @app.route("/reset", methods=["POST"])
@@ -516,10 +574,17 @@ def add():
             k = _key(entry["patient"], entry["date"])
             hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
             look = any(x["date"] == entry["date"] for p in new["patients"] if p["id"] == entry["patient"] for x in p["read"])
-            msg = (_mail_message(*_email(new, k)) if hit else
-                   "Saved. No alert, so no email. It is shown on the first page for a nurse to check." if look else
-                   "Saved. No alert, so no email.")
-            return redirect(url_for("patient", pid=entry["patient"], msg=msg))
+            if hit:
+                n, errors = _email(new, k)
+                x = _sent().get(k)
+                to = "the lead nurse" if x and x["to"] == waiting.LEAD else (x or {}).get("to", "")
+                msg = (f"Saved. It set off an alert, so the tool emailed {to}: \u201c{x['summary']}\u201d" if x and not errors
+                       else _mail_message(n, errors))
+            else:
+                msg = ("Saved. No alert, so no email. It shows on the nurse dashboard under New check-ins, "
+                       "marked for a nurse to read." if look else
+                       "Saved. Normal: no alert, so no email. It shows on the nurse dashboard under New check-ins.")
+            return redirect(url_for("add", msg=msg))
     presets = [
         {"label": "Emergency, and skipped the pain question", "patient": "P001", "date": "2026-12-08",
          "mood": "4", "pain": "", "sleep": "7", "symptoms": "Chest pain when climbing stairs"},

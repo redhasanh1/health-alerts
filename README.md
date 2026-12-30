@@ -21,7 +21,7 @@ mailpit                         # test inbox at http://localhost:8025
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # add ANTHROPIC_API_KEY for AI summaries (optional)
-python run.py                   # dashboard at http://localhost:5050
+python run.py                   # nurse dashboard http://localhost:5050, patient side http://localhost:5051
 python evaluate.py              # test set, results on the "AI quality" page
 ```
 
@@ -33,7 +33,7 @@ Download `mailpit-windows-amd64.zip` from the [Mailpit releases](https://github.
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 copy .env.example .env          # add ANTHROPIC_API_KEY for AI summaries (optional)
-.venv\Scripts\python run.py     # dashboard at http://localhost:5050
+.venv\Scripts\python run.py     # nurse dashboard :5050, patient side :5051
 .venv\Scripts\python evaluate.py
 ```
 
@@ -74,9 +74,8 @@ The rules decide who gets an alert. Plain code (`healthalerts/waiting.py`, no AI
 Inside each step: waiting too long first, then getting worse before getting better, then the longest wait. "Getting worse" compares the last two check-ins with the patient's own usual level.
 
 - Each alert email goes to **one nurse who is free**, or to the lead nurse if nobody is. **An emergency never waits behind a routine alert:** if no nurse is completely free, it goes to a nurse who was only *asked* to see a patient without emergency words, and that patient goes back to the front of the line. A nurse who is already with a patient is never taken away. It is still one email per check-in. A second alert goes to the nurse who already has the patient.
-- **Who are you?** (`/who`): four big buttons, N1, N2, N3 and Lead nurse. The browser remembers the choice for a shift. A nurse sees only their own screen and can press only their own buttons. The lead nurse sees the board and can assign anyone. No passwords: the brief lets us skip sign-in, so this prevents mistakes, not misuse.
-- **Nurse screen** (`/nurse/N1`): every patient who needs a nurse, most urgent first, each with a **Take** button. It updates by itself every 2 seconds, so when one nurse takes a patient, the others see "N1 is with them" straight away. If two nurses press Take at the same moment, only the first gets the patient; the other sees "Too late: N1 already took P007." To use it from two computers on the same Wi-Fi: `HOST=0.0.0.0 python run.py`, then open `http://<this computer's IP>:5050`.
-- At the top of the nurse screen: one patient, one button. "I'm handling this" makes the nurse busy. "Done" makes them free and brings the next patient. "Give to someone else" passes the patient to the next free nurse (never back to the same one). There is no switch: a nurse is busy only while helping someone.
+- **Who are you?** (`/who`): four big buttons, N1, N2, N3 and Lead nurse. The browser remembers the choice for a shift. A nurse's home is the dashboard; they can only take patients for themselves and only see their own alert emails. The lead nurse sees every nurse and can assign anyone. No passwords: the brief lets us skip sign-in, so this prevents mistakes, not misuse.
+- **Nurse dashboard** (`http://localhost:5050`, "Who needs help"): every patient who needs a nurse, grouped Emergency → 2 or more alerts → 1 alert, each card with the numbers, the reasons and a **Take** button. The **You** box says what to do next (your next patient, or Done with the one you're with). **Your alert emails** lists this nurse's emails, read live from the test inbox (Mailpit), with links to open each one. **New check-ins** lists every check-in sent on the patient side, normal ones too, and what the tool did with it. It updates by itself every 5 seconds; two nurses can never take the same patient (the second sees "Too late: N1 already took P007"). To use it from two computers on the same Wi-Fi: `HOST=0.0.0.0 python run.py`.
 - **Who is free** (`/nurses`), for the lead nurse: each nurse's status in words (free, asked to see, or busy with a patient, with a Done button), and the waiting list with an **Assign** picker on every patient. Busy nurses are greyed out.
 - A new check-in that sets off an alert is emailed straight away.
 - The nurse IDs are made up. The steps and minutes are our own choices for this prototype, not medical rules. They are in `config.json`.
@@ -115,7 +114,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - **Test different alert levels:** see who would get an alert at other levels, with no emails sent.
 - **Try to fool the checker** (`/fool`): write a false summary and see it blocked, with the reasons.
 - **More made-up patients** (button on *Patient side*): adds 20 extra made-up patients (P011 to P030, `data/more_data.xlsx`, built by `python make_more_data.py`) for a busier ward: 3 emergencies, two alerts in one email, sleep two days in a row, a value exactly on the alert level, missed days, blank answers, a patient who went quiet, worrying words not on the list, and short sleep that is *not* two days in a row (no alert). With it on: 20 emails for 16 patients. The brief's sample file is never changed. Turn it off and the result is the sample's 8 emails for 6 patients again, and the tests always use the sample only.
-- **Patient side** (`/add`): the patient half of the demo. **Play the sample check-ins** pretends the data file's check-ins just arrived: each alert is shown one at a time, most urgent first, with the AI summary typing out and the nurse it was emailed to. (In real use this happens by itself when a check-in arrives; we have no live patients.) Nurses never send emails, so the nurse dashboard has no send button.
+- **Patient side** (its own address, `http://localhost:5051`): the patient half of the demo, separate from the nurse dashboard. A check-in with no alert is saved and shows on the nurse dashboard under New check-ins; a check-in that sets off an alert is also emailed to one nurse straight away. **Play the sample check-ins** pretends the data file's check-ins just arrived: each alert is shown one at a time, most urgent first, with the AI summary typing out and the nurse it was emailed to. (In real use this happens by itself when a check-in arrives; we have no live patients.) Nurses never send emails, so the nurse dashboard has no send button.
 - **Add one check-in yourself** (also on Patient side): add a made-up check-in with emergency words, a blank answer and so on, and see the result straight away. A second check-in on the same day, a bad date or an impossible number is refused with the reason.
 
 ## What doesn't work yet, or is mocked

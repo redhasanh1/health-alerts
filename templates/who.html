@@ -6,6 +6,6 @@
 {% for n in nurses %}<button class="btn go" name="who" value="{{ n }}">{{ n }}</button>{% endfor %}
 <button class="btn go lead" name="who" value="{{ LEAD_ID }}">Lead nurse</button>
 </form>
-<p class="who-note">Prototype: no passwords (the brief lets us skip sign-in). Each nurse sees only their own patient. The lead nurse sees everyone and can assign patients.</p>
+<p class="who-note">Prototype: no passwords (the brief lets us skip sign-in). Each nurse takes patients for themselves and sees their own alert emails. The lead nurse sees every nurse and can assign patients.</p>
 </div>
 {% endblock %}

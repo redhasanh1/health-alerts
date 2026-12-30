@@ -56,8 +56,8 @@ def build(patient: dict, result, summary: dict, nurse: str | None = None) -> Ema
     msg["To"] = f"{nurse.lower()}@test.local" if nurse else TO
 
     lines = plain_words(patient, c.date)
-    link = f"{APP_URL}/nurses" if lead else f"{APP_URL}/nurse/{nurse}"
-    button = "Open the waiting list" if lead else "I'm handling this"
+    link = f"{APP_URL}/nurses" if lead else f"{APP_URL}/nurse/{nurse}"   # asks who they are once, then opens their dashboard
+    button = "Open the waiting list" if lead else "Open your dashboard"
     note = "No nurse is free right now, so this came to you." if lead else ""
     missing = f"Not given in this check-in: {', '.join(result.missing)} (left out, not counted as 0)." if result.missing else ""
     checks = ("Summary checked: the numbers match, every alert is named, no diagnosis or advice words."

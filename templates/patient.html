@@ -15,7 +15,7 @@
 {% if card %}{% set last = p.alerts[-1] %}{% set ls = sent.get(key(p.id, last.checkin.date)) %}<div class="panel ph t{{ card.level }}">{{ pic.gauges(card) }}
 <div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else '2 or more alerts' if card.level == 2 else '1 alert' }}</span>
 {% if ls %}<p>{{ ls.summary }}</p><span class="small muted">{{ SOURCE_LABEL[ls.source] }}</span>
-{% else %}<form class="typer" method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="only" value="{{ p.id }}|{{ last.checkin.date }}"><button class="btn">Write summary and send</button></form>{% endif %}</div></div>
+{% else %}<span class="small muted">Not emailed yet: it's emailed when this check-in arrives on the <a href="{{ PATIENT_URL }}/" target="_blank">patient side</a>.</span>{% endif %}</div></div>
 {% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'Nothing is much worse than usual.' }}</p></div>{% endif %}
 <h2 class="part">The week <span>Grey = this patient's normal. Red dot = alert.</span></h2>
 <div class="grid g3">{% for m in METRICS %}<div class="card"><h2>{{ LABELS[m] }} <span class="muted small" style="font-weight:400">usual {{ fmt(p.baseline[m]) }}{{ ' h' if m=='sleep' }}{% if p.baseline[m~'_n'] < cfg.baseline_checkins %} (from {{ p.baseline[m~'_n'] }} answers, 1 blank){% endif %}</span></h2>
@@ -43,6 +43,6 @@ tick();setInterval(tick,2000)}</script></details><!--/tool-->
 <td class="small">{% if r.is_baseline %}<span class="muted">usual level</span>{% endif %}
 {% for a in r.alerts %}<div><span class="chip c-{{ a.kind }}">{{ a.kind|capitalize }}</span> {{ a.text }}</div>{% endfor %}
 {% if r.alerted %}{% set s = sent.get(key(p.id, c.date)) %}{% if s %}<div class="summary" style="font-size:13px;margin-top:6px"><b>Emailed summary:</b> {{ s.summary }}</div><span class="chip {{ 'c-ai' if s.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[s.source] }}</span>
-{% else %}<form class="typer" method="post" action="{{ url_for('send_all') }}" style="margin-top:6px"><input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="only" value="{{ p.id }}|{{ c.date }}"><button class="btn small">Write summary and send</button></form>{% endif %}{% endif %}
+{% else %}<span class="small muted">Not emailed yet: it's emailed when this check-in arrives on the <a href="{{ PATIENT_URL }}/" target="_blank">patient side</a>.</span>{% endif %}{% endif %}
 {% if not r.is_baseline and not r.alerted %}<span class="muted">no alert</span>{% endif %}</td></tr>{% endfor %}</table></details>
 {% endblock %}

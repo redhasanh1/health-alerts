@@ -27,7 +27,7 @@
 {% else %}<span class="chip c-ok">No alert</span>{% endif %}{% for w in p.watch %}<span class="chip c-watch">watch: {{ w.metric }}</span>{% endfor %}</td></tr>{% endfor %}</table></div>
 
 <div class="card" id="alerts"><div class="row" style="justify-content:space-between"><h2 style="margin:0">4. Alerts, most urgent first</h2>
-<div class="row"><form method="post" action="{{ url_for('send_all') }}"><button class="btn">Send all alerts to test inbox</button></form>
+<div class="row"><a class="btn" href="{{ PATIENT_URL }}/#play" target="_blank">Play the check-ins on the patient side &#8599;</a>
 <a class="btn ghost" target="_blank" href="{{ MAILPIT_UI }}">Open test inbox</a></div></div>
 <table style="margin-top:10px"><tr><th>Patient</th><th>Check-in</th><th>Alert</th><th>Rule result (code)</th><th>Summary (AI, checked)</th></tr>
 {% for x in alert_rows %}{% set r = x.r %}<tr class="{{ 'urgent' if r.alerts|selectattr('kind','equalto','emergency')|list }}">
@@ -37,7 +37,7 @@
 <td class="small">{% for a in r.alerts %}<div>{{ a.text }}</div>{% endfor %}</td>
 <td class="small">{% if x.sent %}<div class="summary" style="font-size:13px">{{ x.sent.summary }}</div>
 <span class="chip {{ 'c-ai' if x.sent.source!='template' else 'c-tpl' }}">{{ SOURCE_LABEL[x.sent.source] }}</span> <span class="muted">emailed {{ x.sent.at }}{% if x.sent.to %} to {{ 'the lead nurse' if x.sent.to == 'lead' else x.sent.to }}{% endif %}</span>
-{% else %}<form class="typer" method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="only" value="{{ x.p.id }}|{{ r.checkin.date }}"><button class="btn small ghost">Write summary and send</button></form>{% endif %}</td></tr>
+{% else %}<span class="small muted">Not emailed yet: it's emailed when this check-in arrives on the <a href="{{ PATIENT_URL }}/" target="_blank">patient side</a>.</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="5">No alerts.</td></tr>{% endfor %}</table></div>
 
 {% for p in out.patients if p.blind %}{% if loop.first %}<div class="card note" id="blind"><h2>Blind spots: rules that can't work for a patient</h2>{% endif %}
