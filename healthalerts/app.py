@@ -670,10 +670,20 @@ def guide():
         ten.append({"id": pid, "base": base, "hits": [(_day(r.checkin.date), " and ".join("emergency words" if a.kind == "emergency" else a.kind
                                                       for a in r.alerts)) for r in results if r.alerted]})
     ids = {p["id"] for p in ten}
+    # The worked example: P005's sleep, from the first check-ins to the one that set off the alert.
+    f, mine = rules.fmt, [c for c in checkins if c.patient == "P005"]
+    base, results = rules.evaluate_patient(mine, cfg)
+    r = next((r for r in results if any(a.kind == "sleep" for a in r.alerts)), results[4])
+    drop = base["sleep"] - r.checkin.sleep
+    lows = [x for x in results[:r.index] if x.changes.get("sleep", 0) <= -cfg["sleep_down"] + 1e-9]
+    eg = {"first": [f(c.sleep) for c in mine[:cfg["baseline_checkins"]] if c.sleep is not None], "usual": f(base["sleep"]),
+          "today": f(r.checkin.sleep), "change": f(-drop).replace("-", "\u2212"), "drop": f(drop), "over": drop >= cfg["sleep_down"] - 1e-9,
+          "streak": ", ".join(f"{_day(x.checkin.date)}: {f(x.checkin.sleep)} h" for x in lows)
+                    + f" = {len(lows)} low in a row, " + ("ALERT" if any(a.kind == "sleep" for a in r.alerts) else "no alert")}
     path = ROOT / "data" / "eval_results.json"
     res = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     summary = next((c["text"] for c in (res or {}).get("ai", {}).get("cases", []) if c["key"] == "P005 2026-12-05"), "")
-    return render_template("guide.html", cfg=cfg, ten=ten, res=res, summary=summary,
+    return render_template("guide.html", cfg=cfg, ten=ten, res=res, summary=summary, eg=eg,
                            n_checkins=sum(c.patient in ids for c in checkins),
                            n_alerts=sum(len(p["hits"]) for p in ten), n_people=sum(bool(p["hits"]) for p in ten))
 

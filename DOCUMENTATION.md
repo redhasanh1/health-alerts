@@ -448,6 +448,10 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Project guide: architecture, system design, computation method and logic
+- **What:** four technical parts added: an architecture diagram, the design choices and why, every formula with a real worked example (P005's sleep, worked out by the tool), and the alert, priority and nurse logic step by step. Removed the page list, the build history and repeats.
+- **Files:** `templates/guide.html`, `healthalerts/app.py`
+
 ### 2026-12-29 · Patient side on its own address; the dashboard is every nurse's home; Mailpit on the dashboard; UI fixes
 - **What:**
   - **Two addresses, one tool.** `run.py` starts the same app on two ports: **5050 = nurse dashboard**, **5051 = patient side**. A `before_request` hook (`_split_sites()` in `app.py`) uses the port. On 5051, `/` is the check-in page and only patient pages exist (check-in, Play, Reset, More patients); anything else goes back to `/`. On 5050, patient pages redirect to 5051. Both share the same data files and the same lock, so a check-in on 5051 shows on 5050 straight away.
@@ -471,7 +475,7 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 
 ### 2026-12-29 · Project guide with an index, at `/guide`
 - **What:** one page with the whole project: workflow, rules, AI, nurses, design, tests, what's done and what's left. Green = done, red = still to do, white = how it works. The index on the left follows you as you scroll.
-- **Stays true:** the alert levels, ten-patient results and test scores come from the tool. The text and the red list are typed by hand in `templates/guide.html`: when you finish a red item, move it to section 14. `design-plan.html` is the older plan, kept for history.
+- **Stays true:** the alert levels, ten-patient results and test scores come from the tool. The text and the red list are typed by hand in `templates/guide.html`: when you finish a red item, delete it. `design-plan.html` is the older plan, kept for history.
 - **Files:** `templates/guide.html`, `healthalerts/app.py` (`guide()`), `evaluate.py`, `README.md`
 
 ### 2026-12-29 · Clean run of the four video steps, against the brief and its rules
