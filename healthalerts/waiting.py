@@ -92,10 +92,13 @@ def describe(p: dict, dates: list[str], cfg: dict, since: float | None = None, n
     elif len(alerts) > 1:
         level = 2
         why.append(f"{len(alerts)} alerts at the same time")
+    elif not alerts:  # no official alert: a nurse chose this patient from "Please read these"
+        level = 1 if any(x["urgent"] for x in p.get("read", []) if x["date"] in dates) else 3
+        why.append("No official alert, but a nurse should read the message" if level == 1 else "No official alert: a question was skipped")
     else:
         level = 3
         why.append("One alert")
-    if level == 3 and wait >= cfg["raise_after_min"]:
+    if alerts and level == 3 and wait >= cfg["raise_after_min"]:
         level = 2
         why.append(f"Moved up after waiting {cfg['raise_after_min']} minutes")
     overdue = wait >= (cfg["overdue_emergency_min"] if emergency else cfg["overdue_min"])
@@ -205,6 +208,30 @@ def take(out, nurse: str, pid: str) -> bool:
             return False
         c.update(status="with", known_by=nurse)
         s["nurses"][nurse]["free"] = False
+        save(s)
+        return True
+
+
+def accept(out, nurse: str, pid: str) -> bool:
+    """A nurse picks a patient, from the patient's page. Works before the email is sent, and for
+    "Please read these" patients. Not if the nurse is busy or another nurse is already helping."""
+    p = next((x for x in out["patients"] if x["id"] == pid), None)
+    with LOCK:
+        s = load(out["cfg"])
+        if not p or nurse not in s["nurses"] or not s["nurses"][nurse]["free"]:
+            return False
+        dates = [r.checkin.date for r in p["alerts"]] + [x["date"] for x in p.get("read", [])]
+        c = s["cases"].get(pid)
+        if not dates or (c and c["status"] == "with"):
+            return False
+        _, other = nurse_case(s, nurse)
+        if other and other is not c:   # this nurse was asked to see someone else: that patient goes back in line
+            other.update(status="waiting", nurse=None)
+        if not c or c["status"] == "done":
+            c = s["cases"][pid] = {"dates": [], "since": time.time()}
+        c.update(dates=sorted({*c["dates"], *dates}), status="with", nurse=nurse, known_by=nurse)
+        s["nurses"][nurse]["free"] = False
+        _fill(s, out)
         save(s)
         return True
 

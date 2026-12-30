@@ -180,6 +180,18 @@ def nurse_tests() -> list[dict]:
             check("Pretend monitor never beats emergency words", order(make(A=words("fainted"), B=two()), {"A": 0, "B": 5}), ["A", "B"])
             check("Pretend monitor never creates an alert", len(make(A=pain(7), B=base())["patients"][1]["alerts"]), 0)
             monitor.clear()
+            waiting.clear()
+            out = make(A=pain(9), B=pain(7), C=pain(7))
+            out["patients"][2].update(alerts=[], read=[{"date": "2026-12-04", "urgent": True, "said": "im dead"}])
+            st = lambda pid: {k: waiting.load(cfg)["cases"].get(pid, {}).get(k) for k in ("status", "nurse")}
+            check("Accept works before any email is sent", [waiting.accept(out, "N1", "B"), st("B")], [True, {"status": "with", "nurse": "N1"}])
+            check("The email then goes to the nurse who accepted", waiting.assign_alert(out, "B", "2026-12-04"), "N1")
+            check("A busy nurse can't accept a second patient", waiting.accept(out, "N1", "A"), False)
+            check("Two nurses can't accept the same patient", waiting.accept(out, "N2", "B"), False)
+            waiting.assign_alert(out, "A", "2026-12-04")   # A is offered to N2
+            check("A nurse can pick a \"please read\" patient instead", [waiting.accept(out, "N2", "C"), st("C")], [True, {"status": "with", "nurse": "N2"}])
+            check("The patient that nurse was asked to see goes to the next free nurse", st("A"), {"status": "offered", "nurse": "N3"})
+            waiting.clear()
             out = make(A=pain(7), B=pain(7, 7), C=pain(7), D=pain(7), E=words("fainted"))
             st = lambda: waiting.load(cfg)
             who = lambda n: waiting.nurse_case(st(), n)[0]

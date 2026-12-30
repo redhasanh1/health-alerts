@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block body %}<div id="live">
-<h1>Nurses</h1>
+<h1>Nurse board</h1>
+<p class="sub">For the lead nurse: who is free, who is busy, and which patient is next.</p>
 <h2 class="part">Who is free <span>Each alert goes to one free nurse. Flip the switch if a nurse is busy.</span></h2>
 <div class="nt">{% for n in team %}<div class="panel"><a href="{{ url_for('nurse_screen', nurse=n.id) }}" aria-label="Open {{ n.id }}'s screen"><b class="nc {{ 'busy' if not n.free or (n.card and n.card.status == 'with') }}">{{ n.id }}</b></a>
 <div><form method="post" action="{{ url_for('nurse_status', nurse=n.id) }}"><input type="hidden" name="back" value="nurses"><input type="hidden" name="free" value="{{ 0 if n.free else 1 }}">

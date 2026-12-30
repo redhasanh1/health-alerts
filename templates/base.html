@@ -5,7 +5,7 @@
 {% if ep == 'nurse_screen' %}<nav><a href="{{ url_for('nurses') }}">All nurses</a></nav>
 {% else %}<nav>
 <a href="{{ url_for('index') }}" class="{{ 'on' if ep in ('index','patient') }}">Who needs help</a>
-<a href="{{ url_for('nurses') }}" class="{{ 'on' if ep=='nurses' }}">Nurses</a>
+<a href="{{ url_for('nurses') }}" class="{{ 'on' if ep=='nurses' }}">Nurse board</a>
 <a href="{{ url_for('add') }}" class="{{ 'on' if ep=='add' }}">Test a check-in</a>
 <a href="{{ MAILPIT_UI }}" target="_blank">Test inbox</a>
 <details class="more"><summary class="{{ 'on' if ep in ('working','levels','quality','fool') }}">More</summary><div>

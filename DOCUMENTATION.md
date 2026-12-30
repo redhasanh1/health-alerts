@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Accept button on every patient who needs someone
+- **What:** the patient page has "Accept this patient" with a button for each nurse. It works before the emails are sent, and for "Please read these" patients. A busy nurse, or a patient someone is already helping, can't be picked. If the nurse had been asked to see someone else, that patient goes to the next free nurse.
+- **Why:** the only button was on the nurse's own screen, and possible emergencies had none.
+- **Files:** `healthalerts/waiting.py` (`accept`), `app.py`, `templates/patient.html`, `index.html`, `nurse.html`, `evaluate.py`
+
 ### 2026-12-29 · "Could be an emergency" is now red and hard to miss
 - **What:** more worrying words, and a check-in that skips every question but has a message is always marked red, whatever the words are. It shows near the top of the first page and on the patient's page. Still no official alert and no email.
 - **Why:** "im dead" with every question skipped was shown in orange with no quote, because "dead" was not on the list.

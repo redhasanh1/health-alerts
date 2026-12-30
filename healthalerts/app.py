@@ -121,14 +121,19 @@ def _bar(p, a, cfg, date):
             "past": "exactly on the line" if past < 0.05 else f"{rules.fmt(past)}{u} past the line"}
 
 
-def _notes(p, cfg):
+def _notes(p, cfg, read=True):
     """Why a patient without an alert is still worth a look."""
     out = [f"{rules.LABELS[w['metric']]} has been close to the alert line for {w['count']} check-ins." for w in p["watch"]]
     out += [f"A {b['metric']} alert can never happen: usual {b['metric']} is already {rules.fmt(b['usual'])}." for b in p["blind"]]
     if p["quiet"] >= cfg["quiet_days"]:
         out.append(f"No check-in for {p['quiet']} days.")
-    out += [x["text"] for x in _to_read(p)]
+    out += [x["text"] for x in _to_read(p)] if read else []
     return out
+
+
+def _helped(cases, x):
+    c = cases.get(x["id"], {})
+    return c.get("status") == "done" and x["date"] in c["dates"]
 
 
 def _day(date):
@@ -142,7 +147,7 @@ def _to_read(p):
         ask = ("" if not x["skipped"] else "Skipped every question." if len(x["skipped"]) == len(rules.METRICS)
                else f"{' and '.join(x['skipped']).capitalize()} not answered.")
         text = " ".join(t for t in (f"Wrote \u201c{x['said']}\u201d" + ("" if x["said"].endswith((".", "!", "?")) else ".") if x["said"] else "", ask) if t)
-        out.append({"id": p["id"], "day": _day(x["date"]), "urgent": x["urgent"], "text": text})
+        out.append({"id": p["id"], "date": x["date"], "said": x["said"], "day": _day(x["date"]), "urgent": x["urgent"], "text": text})
     return out
 
 
@@ -171,7 +176,7 @@ def index():
     need, helped, calm = [], [], []
     for p in out["patients"]:
         if not p["alerts"]:
-            calm.append({"id": p["id"], "notes": _notes(p, cfg)})
+            calm.append({"id": p["id"], "notes": _notes(p, cfg, cases.get(p["id"], {}).get("status") != "done")})
             continue
         case = cases.get(p["id"], {})
         c = _alert_card(p, cfg, sent, case)
@@ -195,7 +200,8 @@ def index():
     team = [{"id": n, "busy": not v["free"] or cases.get(waiting.nurse_case(state, n)[0], {}).get("status") == "with"}
             for n, v in state["nurses"].items()]
     return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, groups=groups, total=total, team=team,
-                           read=sorted((x for p in out["patients"] for x in _to_read(p)), key=lambda x: (not x["urgent"], x["id"])),
+                           read=sorted(({**x, **{k: cases.get(x["id"], {}).get(k) for k in ("status", "nurse")}} for p in out["patients"]
+                                        for x in _to_read(p) if not _helped(cases, x)), key=lambda x: (not x["urgent"], x["id"])),
                            unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"))
 
 
@@ -219,8 +225,14 @@ def patient(pid):
     if not p:
         return redirect(url_for("index"))
     sent = _sent()
-    return render_template("patient.html", p=p, sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
-                           monitor=monitor.look(pid), notes=_notes(p, out["cfg"]), read=_to_read(p),
+    state = waiting.load(out["cfg"])
+    case = state["cases"].get(pid, {})
+    read = [x for x in _to_read(p) if not _helped(state["cases"], x)]
+    # Done, with nothing new since: nobody needs to accept this patient again.
+    new = bool(read) or any(_key(pid, r.checkin.date) not in sent or r.checkin.date not in case.get("dates", []) for r in p["alerts"])
+    return render_template("patient.html", p=p, case=case, nurses=state["nurses"], can_accept=case.get("status") != "with" and
+                           (new or case.get("status") in ("waiting", "offered")), sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
+                           monitor=monitor.look(pid), notes=_notes(p, out["cfg"]), read=read,
                            card=_alert_card(p, out["cfg"], sent, waiting.load(out["cfg"])["cases"].get(pid, {})) if p["alerts"] else None)
 
 
@@ -285,6 +297,9 @@ def _card(out, s, pid, now=None):
     d["date"] = d["emergency_date"] or max(c["dates"])   # an emergency always stays on top
     d["lines"] = waiting.plain_words(p, d["date"])
     d.update(_pictures(p, [r for r in p["alerts"] if r.checkin.date == d["date"]], out["cfg"]))
+    said = [x["said"] or x["text"] for x in _to_read(p) if x["date"] in c["dates"] and x["urgent"]]
+    d["quotes"] = d["quotes"] or said
+    d["ask"] = [x["text"] for x in _to_read(p) if x["date"] in c["dates"] and not x["urgent"]]
     d["status"], d["nurse"] = c["status"], c["nurse"]
     d["monitor"] = monitor.way(pid)
     return d
@@ -310,6 +325,14 @@ def nurses():
     line = [_card(out, s, d["id"]) for d in waiting.in_line(s, out)]
     return render_template("nurses.html", team=team, line=line, cfg=out["cfg"],
                            done=[pid for pid, c in s["cases"].items() if c["status"] == "done"])
+
+
+@app.route("/patient/<pid>/accept", methods=["POST"])
+def patient_accept(pid):
+    nurse = request.form.get("nurse", "")
+    if waiting.accept(rules.run_all(), nurse, pid):
+        return redirect(url_for("nurse_screen", nurse=nurse))
+    return redirect(url_for("patient", pid=pid, msg="Not accepted. That nurse is busy, or someone is already helping."))
 
 
 @app.route("/nurse/<nurse>/take", methods=["POST"])
