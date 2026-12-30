@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Project guide rebuilt: six short pages
+- **What:** the long page is now Overview, Workflow, Architecture, Logic and maths, Results, and Technology, shown one at a time. Each idea has a plain sentence with the formula or file beside it. Repeats are gone.
+- **Private page:** a computer with `data/team.json` (git-ignored) also shows a Team page. Never push that file: the brief says to leave names out of everything.
+- **Files:** `templates/guide.html`, `healthalerts/app.py`, `.gitignore`, `evaluate.py`
+
 ### 2026-12-29 · Project guide: tools and technology added, to-do list removed
 - **What:** a new part lists every tool, what it does here and why we picked it. The to-do list is gone and every part is green, because everything in the guide is built.
 - **Files:** `templates/guide.html`
