@@ -449,7 +449,7 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
 ### 2026-12-30 · New video script, and a wording fix in sleep alerts
-- **What:** `VIDEO_AND_NOTE.md` has a new script for three speakers, 2:52 long. It uses the brief's own rules (`"compare_to": "usual"`).
+- **What:** `VIDEO_AND_NOTE.md` has a new script for three speakers, 2:56 long. It uses the brief's own rules (`"compare_to": "usual"`).
 - **Fixed:** with the brief's rules, emails for sleep alerts (Patients 5 and 8) said "previous" where they meant "usual". A new test covers it.
 - **Filming link:** `/guide?film=1` never shows the private Team page.
 - **Files:** `VIDEO_AND_NOTE.md`, `healthalerts/ai.py`, `healthalerts/mailer.py`, `healthalerts/app.py`, `evaluate.py`
