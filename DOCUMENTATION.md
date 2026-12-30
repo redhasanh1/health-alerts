@@ -447,6 +447,23 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · "Five ideas most teams won't think of" added to the design plan
+- **What:** added a new section to the Plan tab of `design-plan.html`, before "One nurse for every alert". It has a callout and five "Standout" idea cards. The callout says **4 of the 9 alerts sit exactly on the alert level**: P005 mood on Dec 5 and Dec 6, P007 pain, P009 mood. The cards:
+  1. The AI never types a number
+  2. Attack our own checker ("caught N of N")
+  3. Play the week
+  4. "On the line" badge
+  5. Blind reader check
+  
+  **No features were built.** The team will pick.
+- **Why:** to find ideas that make our tool provably better than "rules decide, AI writes", which every team will build.
+- **How the callout was found:** ran `rules.run_all()` and computed each alert's margin = |change| − alert level.
+- **Files:** `design-plan.html`
+- **Learn:**
+  - **Correct by construction:** design the system so a mistake can't happen (the AI writes slots, code fills the numbers), instead of catching the mistake afterwards.
+  - **Mutation testing:** deliberately break good outputs in many small ways and check that your tests catch every break. The catch rate measures how strong your tests are.
+  - **Boundary cases:** "3 or more" vs "more than 3" is the classic off-by-one bug, and the sample data has 4 alerts that test it.
+
 ### 2026-12-29 · Nurse toggle and one-nurse emails added to the design plan
 - **What:** the nurse checkbox became a toggle on the webpage: Available, or Occupied with a patient ID. Both tabs have a working mock-up beside the email it leads to. Each alert email goes to one available nurse only, or to the lead nurse if nobody is available. **Nothing is built in the tool yet.**
 - **Why:** an email can't change after it is sent, so availability has to live on the webpage. One recipient makes one person responsible.
