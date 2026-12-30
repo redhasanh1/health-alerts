@@ -10,7 +10,8 @@
 {% for s in ring if s.n %}<circle cx="90" cy="90" r="76" pathLength="100" stroke="var(--{{ s.key }})" stroke-dasharray="{{ s.len }} {{ 100 - s.len }}" stroke-dashoffset="-{{ s.at }}"/>{% endfor %}</g>
 <text x="90" y="95" text-anchor="middle" class="dn">{{ todo|length }}</text><text x="90" y="119" text-anchor="middle" class="du">of {{ total }} patients</text></svg>
 <div><h1>{{ todo|length }} of {{ total }} patients {{ 'needs' if todo|length == 1 else 'need' }} a nurse</h1><ul class="keys">{% for s in ring if s.n %}<li><i style="background:var(--{{ s.key }})">{{ s.n }}</i>patient{{ 's' if s.n != 1 }}: <b>{{ s.name }}</b></li>{% endfor %}</ul></div></div>
-<div class="panel team"><h2>Nurses</h2><div class="nn">{% for n in team %}<a href="{{ url_for('nurse_screen', nurse=n.id) }}"><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></a>{% endfor %}</div></div>
+{% if me_nurse %}<div class="panel team"><h2>You</h2><div class="nn">{% for n in team if n.id == ME %}<a href="{{ url_for('nurse_screen', nurse=n.id) }}"><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></a>{% endfor %}</div></div>
+{% else %}<div class="panel team"><h2>Nurses</h2><div class="nn">{% for n in team %}<a href="{{ url_for('nurse_screen', nurse=n.id) }}"><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></a>{% endfor %}</div></div>{% endif %}
 {% if unsent %}<form class="act" method="post" action="{{ url_for('send_all') }}"><button class="btn big"><b>{{ unsent }}</b>alert{{ 's' if unsent != 1 }} ready<span>Email the nurses</span></button></form>
 {% elif need %}<div class="act sent"><b aria-hidden="true">&#10003;</b>Nurses emailed</div>{% endif %}</section>
 

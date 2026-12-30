@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 21:29",
+  "at": "2026-12-29 22:44",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 82,
-    "passed": 82,
+    "total": 83,
+    "passed": 83,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1079,6 +1079,20 @@
         "name": "Who are you: picking a nurse goes straight to the dashboard",
         "expected": "/",
         "got": "/",
+        "ok": true
+      },
+      {
+        "name": "Dashboard for a nurse: the top box shows only that nurse, not the other two",
+        "expected": [
+          true,
+          false,
+          false
+        ],
+        "got": [
+          true,
+          false,
+          false
+        ],
         "ok": true
       },
       {

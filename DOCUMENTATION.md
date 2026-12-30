@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · A nurse's dashboard shows only their own circle
+- **What:** the box at the top of "Who needs help" says **You** and shows only the signed-in nurse (Free or Busy). The lead nurse, or nobody picked, still sees all three nurses.
+- **Why:** Nurse 1 saw Nurse 2 and Nurse 3 as circles that looked like options to click, though they only lead back to Nurse 1's own screen.
+- **Files:** `templates/index.html`, `evaluate.py` (new test: Nurse 1's box has no Nurse 2 or 3).
+
 ### 2026-12-29 · More made-up patients (20 extra, on/off)
 - **What:**
   - `data/more_data.xlsx` holds **20 more made-up patients** (P011 to P030, Dec 1 to 7), with the same layout as the sample. `make_more_data.py` builds it, and a comment on each patient says what it is meant to show.

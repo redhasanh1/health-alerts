@@ -253,6 +253,9 @@ def nurse_tests() -> list[dict]:
                   n1.post("/who", data={"who": "N1"}).headers["Location"].split("?")[0], "/")
             n3.post("/who", data={"who": "N3"})
             screen = n1.get("/").get_data(as_text=True)
+            team_box = screen.split('class="panel team"')[1].split("</div></div>")[0]
+            check("Dashboard for a nurse: the top box shows only that nurse, not the other two",
+                  ["Nurse 1" in team_box, "Nurse 2" in team_box, "Nurse 3" in team_box], [True, False, False])
             check("Dashboard for a nurse: every patient who needs a nurse has a Take button",
                   all(f"Take Patient {x}" in screen for x in (3, 5, 7, 8, 9, 10)), True)
             n1.post("/patient/P007/accept", data={"nurse": "N1", "next": "/"})
