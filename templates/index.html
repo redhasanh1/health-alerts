@@ -2,17 +2,19 @@
 {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
 <div id="live">
 <h2 class="part">Today</h2>
-<section class="top"><div class="panel ov">
-<svg class="donut" viewBox="0 0 180 180" role="img" aria-label="{{ need_n }} of {{ total }} patients need a nurse"><g transform="rotate(-90 90 90)" fill="none" stroke-width="20">
+{% set n_ry = ring[0].n + ring[1].n %}<section class="top"><div class="panel ov">
+<svg class="donut" viewBox="0 0 180 180" role="img" aria-label="{{ ring[0].n }} red alerts, {{ ring[1].n }} yellow, {{ ring[2].n }} green to acknowledge"><g transform="rotate(-90 90 90)" fill="none" stroke-width="20">
+<circle cx="90" cy="90" r="76" stroke="#e3ecea"/>
 {% for s in ring if s.n %}<circle cx="90" cy="90" r="76" pathLength="100" stroke="var(--{{ s.key }})" stroke-dasharray="{{ s.len }} {{ 100 - s.len }}" stroke-dashoffset="-{{ s.at }}"/>{% endfor %}</g>
-<text x="90" y="95" text-anchor="middle" class="dn">{{ need_n }}</text><text x="90" y="119" text-anchor="middle" class="du">of {{ total }} patients</text></svg>
-<div><h1>{{ need_n }} of {{ total }} patients {{ 'needs' if need_n == 1 else 'need' }} a nurse</h1><ul class="keys">{% for s in ring if s.n %}<li><i style="background:var(--{{ s.key }})">{{ s.n }}</i>patient{{ 's' if s.n != 1 }}: <b>{{ s.name }}</b></li>{% endfor %}</ul>
-{% if green %}<p class="small"><a href="#green"><b>{{ green|length }}</b> clean check-in{{ 's' if green|length != 1 }} to acknowledge</a></p>{% endif %}</div></div>
+<text x="90" y="95" text-anchor="middle" class="dn">{{ n_ry }}</text><text x="90" y="119" text-anchor="middle" class="du">red + yellow</text></svg>
+<div><h1>{{ need_n }} of {{ total }} patients {{ 'needs' if need_n == 1 else 'need' }} a nurse</h1><ul class="keys rk">
+{% for s in ring %}<li class="{{ 'zero' if not s.n }}"><i style="background:var(--{{ s.key }})">{{ s.n }}</i><span><b>{{ s.name }}{{ 's' if s.n != 1 and s.key != 'okay' }}</b>{% if s.who %} <span class="muted">&middot; {{ s.who|join(', ') }}</span>{% endif %}</span></li>{% endfor %}</ul>
+<p class="small muted">The circle counts check-ins. Red is taken first, then yellow; green is only acknowledged.</p></div></div>
 {% if me_nurse %}<div class="panel team you"><h2>You: {{ ME }} &middot; {{ 'Busy' if me_busy else 'Free' }}</h2>
 {% if me_busy %}<p class="you-l">You're with</p><a class="you-p" href="{{ url_for('patient', pid=me_busy) }}">{{ me_busy }}</a>
 <form method="post" action="{{ url_for('nurse_done', nurse=ME) }}"><input type="hidden" name="next" value="/"><button class="btn go">Done with {{ me_busy }}</button></form>
 <p class="small muted">Press Done when you've finished. Then your next patient shows here.</p>
-{% elif me_next %}{% set yel = me_next.level is not defined %}<p class="you-l">{{ 'Emailed to you' if me_next.status == 'offered' and me_next.nurse == ME else 'Your next patient' }}</p>
+{% elif me_next %}{% set yel = me_next.level is not defined %}<p class="you-l">{{ 'Emailed to you' if me_next.status == 'offered' and me_next.nurse == ME else 'Your next patient' }} &middot; top priority</p>
 <a class="you-p" href="{{ url_for('patient', pid=me_next.id) }}">{{ me_next.id }}</a>
 <p class="you-why">{% if yel %}<span class="pill t3y">Yellow: small change</span> {{ me_next.why[0] }}{% else %}<span class="pill t1">Red: {{ 'emergency' if me_next.level == 1 else 'alert' }}</span> {{ (me_next.why[1:] if me_next.level == 1 else me_next.why)|join(' · ') or me_next.why|join(' · ') }}{% endif %}</p>
 <form method="post" action="{{ url_for('patient_accept', pid=me_next.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go">Take {{ me_next.id }}</button></form>
@@ -28,7 +30,7 @@
 {% else %}<ul>{% for m in inbox.list %}<li class="{{ 'urgent' if m.urgent }} {{ 'unread' if not m.read }}"><a href="{{ m.url }}" target="_blank"><span class="m-s">{{ m.subject }}</span><span class="m-t">{{ m.at }}</span></a></li>{% endfor %}</ul>
 <a class="small" href="{{ MAILPIT_UI }}" target="_blank">Open the test inbox &#8599;{% if inbox.total > inbox.list|length %} ({{ inbox.total }} emails){% endif %}</a>{% endif %}</div>
 <div class="panel newci"><h2>New check-ins <span>from the patient side</span></h2>
-{% if new %}<ul>{% for x in new[:6] %}<li><a href="{{ url_for('patient', pid=x.id) }}"><b>{{ x.id }}</b> <span class="muted">{{ x.date }}</span></a>
+{% if new %}<ul>{% for x in new[:8] %}<li><span><b>{{ x.id }}</b> <span class="muted">{{ x.date }}</span></span>
 {% if x.colour == 'red' %}<span class="pill t1">Red: {{ x.what }}</span><span class="muted small">{{ 'emailed to ' ~ x.to if x.to else 'not emailed yet' }}</span>
 {% elif x.colour == 'yellow' %}<span class="pill t3y">Yellow: small change</span><span class="muted small">no email</span>{% else %}<span class="pill ok">Green: clean</span>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">None yet. When a patient sends a check-in on the <a href="{{ PATIENT_URL }}/" target="_blank">patient side</a>, it shows here.</p>{% endif %}</div>

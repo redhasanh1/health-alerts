@@ -334,7 +334,7 @@ def _alert_card(p, cfg, sent, case):
     keys = [_key(p["id"], r.checkin.date) for r in p["alerts"]]
     c = waiting.describe(p, [r.checkin.date for r in p["alerts"]], cfg, case.get("since"))
     c.update(_pictures(p, p["alerts"], cfg), status=case.get("status"), nurse=case.get("nurse"),
-             unsent=sum(k not in sent for k in keys))
+             unsent=sum(k not in sent for k in keys), dates=[r.checkin.date for r in p["alerts"]])
     return c
 
 
@@ -384,12 +384,18 @@ def index():
     yellow_todo = [c for c in yellow if c["status"] != "with"]
     with_now = [c for c in red + yellow if c["status"] == "with" and not c.get("also_red")]
     total = len(out["patients"])
+    # The circle counts check-ins, not patients: every red alert, every yellow small change, and the green
+    # check-ins still to acknowledge.
+    red_ci = [(c["id"], d) for c in red for d in c["dates"]]
+    yel_ci = [(c["id"], d) for c in yellow for d in c["dates"]]
+    parts = [("em", "red alert", red_ci), ("yel", "yellow small change", yel_ci),
+             ("okay", "green to acknowledge", [(g["id"], g["date"]) for g in green_new])]
+    n_all = sum(len(x) for _, _, x in parts) or 1
     ring, at = [], 0
-    for key, name, n in (("em", "Red: alert", len(red_todo)), ("many", "Yellow: small change", sum(not c.get("also_red") for c in yellow_todo)),
-                         ("seen", "With a nurse or helped", len(with_now) + len(helped)),
-                         ("okay", "Green: clean", sum(r["how"] == "clear" for r in rest)),
-                         ("none", "No check-in yet", sum(r["how"] == "none" for r in rest))):
-        ring.append({"key": key, "name": name, "n": n, "at": round(at / total * 100, 2), "len": round(max(0, n / total * 100 - 1), 2)})
+    for key, name, xs in parts:
+        n = len(xs)
+        ring.append({"key": key, "name": name, "n": n, "who": sorted({pid for pid, _ in xs}),
+                     "at": round(at / n_all * 100, 2), "len": round(max(0, n / n_all * 100 - 1), 2)})
         at += n
     me = _me()
     me_nurse = me in state["nurses"]
@@ -444,11 +450,13 @@ def patient(pid):
     case = state["cases"].get(pid, {})
     read = [x for x in _to_read(p) if not _helped(state["cases"], x)]
     # Done, with nothing new since: nobody needs to accept this patient again.
-    new = bool(read) or (not _finished(case, p) and any(_key(pid, r.checkin.date) not in sent
+    new = bool(read) or bool(p["small"] and not _finished(case, p, p["small"])) or (not _finished(case, p) and any(_key(pid, r.checkin.date) not in sent
                                                         or r.checkin.date not in case.get("dates", []) for r in p["alerts"]))
     return render_template("patient.html", p=p, case=case, nurses=state["nurses"], helping={c["nurse"]: k for k, c in state["cases"].items() if c["status"] == "with"}, can_accept=case.get("status") != "with" and
                            (new or case.get("status") in ("waiting", "offered")), sent=sent, key=_key, cfg=out["cfg"], flash=request.args.get("msg"),
                            monitor=monitor.look(pid), notes=_notes(p, out["cfg"]), read=read,
+                           colour="red" if p["alerts"] and not _finished(case, p) else "yellow" if p["small"] and not _finished(case, p, p["small"]) else "green",
+                           red_open=[x for x in _red_open(out, state["cases"]) if x != pid],
                            card=_alert_card(p, out["cfg"], sent, waiting.load(out["cfg"])["cases"].get(pid, {})) if p["alerts"] else None)
 
 

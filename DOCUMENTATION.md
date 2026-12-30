@@ -448,6 +448,16 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · The circle counts red and yellow check-ins; New check-ins is a plain list
+- **What:**
+  - The circle at the top counts **check-ins**: every red alert, every yellow small change, and the green check-ins still to acknowledge. The middle number is red + yellow. Each line names the patients ("2 red alerts · Patient 3", "4 yellow small changes · Patient 3, Patient 4"). Yellow is now yellow in the circle (it was orange).
+  - The **You** box shows the top-priority patient (red first, then yellow) with Take.
+  - **New check-ins** is a plain list (no links): patient, date, colour, and whether it was emailed.
+  - The alert cards open the patient's page. There the accept box shows the colour (Red / Yellow / Green). A yellow patient's buttons are locked, with "Red first: Patient 3 has an alert and no nurse yet", while any red patient has no nurse. Yellow-only patients can now be accepted from their page.
+- **Why:** the user wanted the circle to show all red and yellow alerts, the top box to show the highest-priority patient, and New check-ins to be just a list.
+- **Files:** `healthalerts/app.py`, `templates/index.html`, `templates/patient.html`, `static/style.css`
+- **Tests:** 106/106.
+
 ### 2026-12-30 · A patient can be red and yellow at once; "Everyone else" replaced
 - **What:**
   - A patient whose check-ins went red, yellow, red, yellow showed only under Red: their yellow check-ins were hidden. Now they also show under Yellow, marked **"Also red ↑ one visit covers both"** with a link up to the red card. The nurse who takes the red patient covers the yellow check-ins too (no second Take), and these cards don't count twice in the totals.

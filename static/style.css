@@ -257,3 +257,6 @@ button.cell.next:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(11,
 .olab.ok{color:var(--green)}.olab.hp{color:var(--brand)}
 .chip0{border:1px dashed #b9c8c6;border-radius:999px;padding:3px 12px;font-size:13.5px;color:var(--muted);background:#fff}.chip0:hover{text-decoration:none;border-color:var(--brand)}
 .chip0.okc{border:1px solid #9fd3b1;background:#eaf6ee;color:var(--green)}.chip0.hpc{border:1px solid #9cc9c6;background:#e6f3f2;color:var(--brand)}
+.keys.rk li{align-items:flex-start}.keys.rk li.zero{opacity:.45}.keys.rk li>span{line-height:1.35}
+.newci li>span{color:var(--ink)}
+:root{--yel:#e0b100}
