@@ -448,6 +448,17 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · The "You" box tells a nurse what to do next
+- **What:** the box at the top of a nurse's dashboard now answers "what should I do now?":
+  - **Free:** "Your next patient: Patient 21", with the level (Emergency), the reasons, how long they've waited, and a **Take** button. A patient emailed to this nurse comes first ("Emailed to you"); otherwise it's the most urgent patient waiting (`_next_for()` in `app.py`, using the same order as the cards).
+  - **Busy:** "You're with Patient 3" and a **Done** button.
+  - Always: "You've helped 8 patients today".
+  - This replaces the separate "You're with / You're free" banner above the page, so nothing is shown twice.
+- **Why:** the box only showed "Nurse 1 · Free", which the nurse already knew.
+- **Files:** `templates/index.html`, `healthalerts/app.py`, `static/style.css`, `evaluate.py`
+- **Tests:** nurses 84/84 (new: a free nurse's box names the next patient, the emergency first, with Take).
+- **Learn:** a status panel should lead to an **action**. "You are free" is a fact; "take Patient 21 next" is the decision the nurse needed.
+
 ### 2026-12-29 · A nurse's dashboard shows only their own circle
 - **What:** the box at the top of "Who needs help" says **You** and shows only the signed-in nurse (Free or Busy). The lead nurse, or nobody picked, still sees all three nurses.
 - **Why:** Nurse 1 saw Nurse 2 and Nurse 3 as circles that looked like options to click, though they only lead back to Nurse 1's own screen.

@@ -204,6 +204,12 @@ def _pictures(p, rs, cfg):
             "quotes": list(dict.fromkeys(r.checkin.symptoms for r in rs if any(a.kind == "emergency" for a in r.alerts)))}
 
 
+def _next_for(me, todo):
+    """The patient this nurse should take next: one emailed to them, else the most urgent waiting."""
+    mine = [c for c in todo if c["status"] == "offered" and c["nurse"] == me]
+    return (mine or sorted(todo, key=lambda c: c["sort"]) or [None])[0]
+
+
 def _finished(case, p):
     """A nurse pressed Done on this patient, and every alert they have was part of that visit."""
     return case.get("status") == "done" and all(r.checkin.date in case.get("dates", []) for r in p["alerts"])
@@ -255,6 +261,7 @@ def index():
                            read=sorted(({**x, **{k: cases.get(x["id"], {}).get(k) for k in ("status", "nurse")}} for p in out["patients"]
                                         for x in _to_read(p) if not _helped(cases, x)), key=lambda x: (not x["urgent"], x["id"])),
                            unsent=sum(c["unsent"] for c in need + helped), flash=request.args.get("msg"),
+                           me_next=_next_for(_me(), todo), me_helped=state["nurses"].get(_me(), {}).get("helped", 0),
                            me_nurse=_me() in state["nurses"], me_busy=waiting.nurse_case(state, _me())[0] if _me() in state["nurses"]
                            and not state["nurses"][_me()]["free"] else None)
 

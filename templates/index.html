@@ -1,16 +1,22 @@
 {% extends "base.html" %}{% import "_gauge.html" as pic with context %}{% block body %}
 {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
 <div id="live">
-{% if me_busy %}<div class="panel mine"><b class="nc busy">{{ ME }}</b><span>You're with <a href="{{ url_for('patient', pid=me_busy) }}"><b>{{ me_busy }}</b></a>. Press Done when you've finished, then take the next patient.</span>
-<form method="post" action="{{ url_for('nurse_done', nurse=ME) }}"><input type="hidden" name="next" value="/"><button class="btn">Done with {{ me_busy }}</button></form></div>
-{% elif me_nurse %}<div class="panel mine"><b class="nc">{{ ME }}</b><span>You're free. Take the patient at the top first: they are sorted by emergency, then number of alerts, then who is getting worse.</span></div>{% endif %}
 <h2 class="part">Today</h2>
 <section class="top"><div class="panel ov">
 <svg class="donut" viewBox="0 0 180 180" role="img" aria-label="{{ todo|length }} of {{ total }} patients need a nurse"><g transform="rotate(-90 90 90)" fill="none" stroke-width="20">
 {% for s in ring if s.n %}<circle cx="90" cy="90" r="76" pathLength="100" stroke="var(--{{ s.key }})" stroke-dasharray="{{ s.len }} {{ 100 - s.len }}" stroke-dashoffset="-{{ s.at }}"/>{% endfor %}</g>
 <text x="90" y="95" text-anchor="middle" class="dn">{{ todo|length }}</text><text x="90" y="119" text-anchor="middle" class="du">of {{ total }} patients</text></svg>
 <div><h1>{{ todo|length }} of {{ total }} patients {{ 'needs' if todo|length == 1 else 'need' }} a nurse</h1><ul class="keys">{% for s in ring if s.n %}<li><i style="background:var(--{{ s.key }})">{{ s.n }}</i>patient{{ 's' if s.n != 1 }}: <b>{{ s.name }}</b></li>{% endfor %}</ul></div></div>
-{% if me_nurse %}<div class="panel team"><h2>You</h2><div class="nn">{% for n in team if n.id == ME %}<a href="{{ url_for('nurse_screen', nurse=n.id) }}"><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></a>{% endfor %}</div></div>
+{% if me_nurse %}<div class="panel team you"><h2>You: {{ ME }} &middot; {{ 'Busy' if me_busy else 'Free' }}</h2>
+{% if me_busy %}<p class="you-l">You're with</p><a class="you-p" href="{{ url_for('patient', pid=me_busy) }}">{{ me_busy }}</a>
+<form method="post" action="{{ url_for('nurse_done', nurse=ME) }}"><input type="hidden" name="next" value="/"><button class="btn go">Done with {{ me_busy }}</button></form>
+<p class="small muted">Press Done when you've finished. Then your next patient shows here.</p>
+{% elif me_next %}<p class="you-l">{{ 'Emailed to you' if me_next.status == 'offered' and me_next.nurse == ME else 'Your next patient' }}</p>
+<a class="you-p" href="{{ url_for('patient', pid=me_next.id) }}">{{ me_next.id }}</a>
+<p class="you-why"><span class="lv">{{ 'Emergency' if me_next.level == 1 else '2 or more alerts' if me_next.level == 2 else '1 alert' }}</span> {{ me_next.why|join(' · ') }}{% if me_next.wait %} · waiting {{ me_next.wait }} min{% endif %}</p>
+<form method="post" action="{{ url_for('patient_accept', pid=me_next.id) }}"><input type="hidden" name="nurse" value="{{ ME }}"><input type="hidden" name="next" value="/"><button class="btn go">Take {{ me_next.id }}</button></form>
+{% else %}<p class="you-l">Nobody is waiting for a nurse.</p>{% endif %}
+<p class="small muted you-h">You've helped {{ me_helped }} patient{{ 's' if me_helped != 1 }} today.</p></div>
 {% else %}<div class="panel team"><h2>Nurses</h2><div class="nn">{% for n in team %}<a href="{{ url_for('nurse_screen', nurse=n.id) }}"><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></a>{% endfor %}</div></div>{% endif %}
 {% if unsent %}<form class="act" method="post" action="{{ url_for('send_all') }}"><button class="btn big"><b>{{ unsent }}</b>alert{{ 's' if unsent != 1 }} ready<span>Email the nurses</span></button></form>
 {% elif need %}<div class="act sent"><b aria-hidden="true">&#10003;</b>Nurses emailed</div>{% endif %}</section>
