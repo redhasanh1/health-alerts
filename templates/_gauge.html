@@ -3,7 +3,7 @@
 <svg viewBox="0 0 150 100" role="img" aria-label="{{ LABELS[b.metric] }}: usually {{ b.usual }}, {{ b.value }} on {{ b.day }}. {{ b.change }}."><circle cx="26" cy="42" r="23" fill="#fff" stroke="#8fa3a1" stroke-width="2.5"/>
 <path d="M56 42H68M63 36L69 42L63 48" fill="none" stroke="#4a5d5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="111" cy="42" r="37" fill="var(--tone)"/>
 <text x="26" y="48" text-anchor="middle" class="gs1">{{ b.usual|replace(' h', '') }}</text><text x="111" y="54" text-anchor="middle" class="gs2">{{ b.value|replace(' h', '') }}</text>
-<text x="26" y="96" text-anchor="middle" class="gu">Usual</text><text x="111" y="96" text-anchor="middle" class="gu">{{ b.day }}</text></svg>
+<text x="26" y="96" text-anchor="middle" class="gu">{{ b.ref or 'Usual' }}</text><text x="111" y="96" text-anchor="middle" class="gu">{{ b.day }}</text></svg>
 <p class="chg">{{ b.change }}</p></div>{% endmacro %}
 {% macro gauges(c) %}<div class="gs">{% if c.quotes %}<div class="g"><span class="bang" aria-hidden="true">!</span><p class="say">&ldquo;{{ c.quotes[0] }}&rdquo;</p></div>{% endif %}{% for b in c.bars %}{{ gauge(b) }}{% endfor %}</div>{% endmacro %}
 {% macro score(n, total, label) %}<div class="score"><svg viewBox="0 0 140 140" role="img" aria-label="{{ label }}: {{ n }} of {{ total }}"><g fill="none" stroke-width="13" transform="rotate(-90 70 70)"><circle cx="70" cy="70" r="60" stroke="#e3ecea"/><circle cx="70" cy="70" r="60" pathLength="100" stroke="{{ '#1b8a4a' if n == total else '#c9302c' }}" stroke-dasharray="{{ (n / total * 100)|round(1) if total else 0 }} 200"/></g>

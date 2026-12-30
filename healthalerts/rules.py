@@ -73,6 +73,10 @@ DEFAULT_CONFIG = {
     "sleep_in_a_row": 2,
     "baseline_checkins": 3,
     "small_change": 0.66,   # yellow: a change at least this share of the way to an alert line (not an alert, no email)
+    # "usual": the brief's rule (each check-in against the average of the first 3).
+    # "previous": the last 2 days (each check-in against the check-in before it): big jump = red, small = yellow.
+    "compare_to": "usual",
+    "small_jump": 0.33,     # with "previous": yellow = a jump at least this share of the red jump
     "emergency_words": ["chest pain", "can't breathe", "fainted"],
     "nurses": ["N1", "N2", "N3"],
     "raise_after_min": 60,
@@ -298,7 +302,43 @@ def baseline(cs: list[CheckIn], n: int) -> dict:
     return out
 
 
+def previous_mode(cfg) -> bool:
+    return cfg.get("compare_to", "usual") == "previous"
+
+
+def _evaluate_previous(cs: list[CheckIn], cfg: dict):
+    """The last-2-days rule: each check-in against the check-in before it. A big jump the wrong way
+    (pain up by pain_up, mood down by mood_down, sleep down by sleep_down hours) is an alert (red).
+    Emergency words are an alert on any day."""
+    base = baseline(cs, cfg["baseline_checkins"])
+    results: list[Result] = []
+    last: dict = {}
+    for i, c in enumerate(cs, start=1):
+        r = Result(c, i, i == 1)
+        r.missing = [m for m in METRICS if c.value(m) is None]
+        for hit in find_emergency(c.symptoms, cfg["emergency_words"]):
+            note = " (written with a negation, please read it)" if hit["negated"] else ""
+            r.alerts.append(Alert("emergency", f'Symptoms include "{hit["phrase"]}"{note}: "{c.symptoms}"',
+                                  phrase=hit["phrase"], negated=hit["negated"]))
+        for m, sign, line in (("pain", 1, cfg["pain_up"]), ("mood", -1, cfg["mood_down"]), ("sleep", -1, cfg["sleep_down"])):
+            v, u = c.value(m), last.get(m)
+            if v is None or u is None:
+                continue
+            r.changes[m] = v - u
+            if sign * (v - u) >= line - 1e-9:
+                unit = " h" if m == "sleep" else ""
+                r.alerts.append(Alert(m, f"{LABELS[m]} {fmt(v)}{unit}, previous check-in {fmt(u)}{unit} "
+                                         f"({'up' if v > u else 'down'} {fmt(abs(v - u))}{unit})", v, r1(u), r1(v - u)))
+        for m in METRICS:
+            if c.value(m) is not None:
+                last[m] = c.value(m)
+        results.append(r)
+    return base, results
+
+
 def evaluate_patient(cs: list[CheckIn], cfg: dict):
+    if previous_mode(cfg):
+        return _evaluate_previous(cs, cfg)
     n = cfg["baseline_checkins"]
     base = baseline(cs, n)
     results: list[Result] = []
@@ -347,15 +387,20 @@ def colour(r, base, cfg) -> tuple[str, list[str]]:
     if r.alerted:
         return "red", [a.text for a in r.alerts]
     why = []
-    share = cfg.get("small_change", 0.66)
+    prev = previous_mode(cfg)
+    share = cfg.get("small_jump", 0.33) if prev else cfg.get("small_change", 0.66)
     if not r.is_baseline:
         for m, sign, line, unit in (("pain", 1, cfg["pain_up"], ""), ("mood", -1, cfg["mood_down"], ""),
                                     ("sleep", -1, cfg["sleep_down"], " h")):
             d = sign * r.changes.get(m, 0)
             if d >= share * line - 1e-9:
                 more = f", {cfg['sleep_in_a_row']} in a row" if m == "sleep" else ""
-                why.append(f"{LABELS[m]} {fmt(c.value(m))}{unit}, {fmt(d)}{unit} {'above' if sign > 0 else 'below'} usual "
-                           f"{fmt(base[m])}{unit} (alert at {fmt(line)}{unit}{more})")
+                if prev:
+                    why.append(f"{LABELS[m]} {fmt(c.value(m))}{unit}, {'up' if sign > 0 else 'down'} {fmt(d)}{unit} from the "
+                               f"check-in before (red at {fmt(line)}{unit})")
+                else:
+                    why.append(f"{LABELS[m]} {fmt(c.value(m))}{unit}, {fmt(d)}{unit} {'above' if sign > 0 else 'below'} usual "
+                               f"{fmt(base[m])}{unit} (alert at {fmt(line)}{unit}{more})")
     why += [f"{LABELS[m]} left blank" for m in r.missing]
     words = find_look_words(c.symptoms, cfg["look_words"])
     if words:
@@ -454,6 +499,13 @@ def run_all(cfg: dict | None = None):
         })
     for p in report:
         p["small"] = [d for d, (col, _) in p["colours"].items() if col == "yellow"]
+        if previous_mode(cfg) and p["results"]:
+            # The last 2 days decide: only the newest check-in counts, except emergency words, which stay
+            # until a nurse has seen the patient.
+            newest = p["results"][-1]
+            p["alerts"] = [r for r in p["alerts"] if r is newest or any(a.kind == "emergency" for a in r.alerts)]
+            p["small"] = [d for d in p["small"] if d == newest.checkin.date and not newest.alerted]
+            p["urgency"] = urgency(p["alerts"])
     report.sort(key=lambda p: (-p["urgency"], p["id"]))
     return {"cfg": cfg, "patients": report, "problems": problems,
             "n_checkins": len(checkins), "n_alerts": sum(len(p["alerts"]) for p in report)}

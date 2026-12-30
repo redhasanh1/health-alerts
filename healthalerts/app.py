@@ -180,7 +180,7 @@ def _bar(p, a, cfg, date):
     """One alert as a picture: 0 is the patient's usual, 50 is the alert line, 100 is twice as far."""
     m = a.kind
     level = {"pain": cfg["pain_up"], "mood": cfg["mood_down"], "sleep": cfg["sleep_down"]}[m]
-    usual = p["baseline"][m]
+    usual = a.usual if a.usual is not None else p["baseline"][m]
     moved = abs(a.value - usual)
     past = moved - level
     u = " h" if m == "sleep" else ""
@@ -188,22 +188,23 @@ def _bar(p, a, cfg, date):
             "line": rules.fmt(usual + level if m == "pain" else usual - level) + u,
             "width": round(min(1.0, moved / level / 2) * 100),
             "change": f"{rules.fmt(moved)} hours less" if m == "sleep" else f"{rules.fmt(moved)} {'higher' if m == 'pain' else 'lower'}",
-            "past": "exactly on the line" if past < 0.05 else f"{rules.fmt(past)}{u} past the line"}
+            "past": "exactly on the line" if past < 0.05 else f"{rules.fmt(past)}{u} past the line",
+            "ref": "Before" if rules.previous_mode(cfg) else "Usual"}
 
 
-def _gauge(p, m, value, date, cfg):
-    """Usual -> a value as a picture, for any colour (red, yellow or green)."""
+def _gauge(p, m, value, date, cfg, ref=None):
+    """Usual (or the check-in before) -> a value as a picture, for any colour (red, yellow or green)."""
     u = " h" if m == "sleep" else ""
-    usual = p["baseline"][m]
+    usual = p["baseline"][m] if ref is None else ref
     d = value - usual
     if abs(d) < 0.05:
-        change = "same as usual"
+        change = "same as usual" if ref is None else "same as before"
     elif m == "sleep":
         change = f"{rules.fmt(abs(d))} hours {'less' if d < 0 else 'more'}"
     else:
         change = f"{rules.fmt(abs(d))} {'higher' if d > 0 else 'lower'}"
     return {"metric": m, "day": date if not date[:4].isdigit() else _day(date), "value": rules.fmt(value) + u,
-            "usual": rules.fmt(usual) + u, "change": change}
+            "usual": rules.fmt(usual) + u, "change": change, "ref": "Usual" if ref is None else "Before"}
 
 
 def _week_avg(cs):
@@ -347,8 +348,9 @@ def _small_card(p, case, dates, cfg):
     """A yellow patient: small changes, not an alert. Same card as red: circles for what changed."""
     newest = max(dates)
     r = next(x for x in p["results"] if x.checkin.date == newest)
-    c, share = r.checkin, cfg.get("small_change", 0.66)
-    bars = [_gauge(p, m, c.value(m), newest, cfg) for m, sign, line in (("pain", 1, cfg["pain_up"]), ("mood", -1, cfg["mood_down"]),
+    c, share = r.checkin, cfg.get("small_jump", 0.33) if rules.previous_mode(cfg) else cfg.get("small_change", 0.66)
+    prev = rules.previous_mode(cfg)
+    bars = [_gauge(p, m, c.value(m), newest, cfg, c.value(m) - r.changes[m] if prev else None) for m, sign, line in (("pain", 1, cfg["pain_up"]), ("mood", -1, cfg["mood_down"]),
                                                                        ("sleep", -1, cfg["sleep_down"]))
             if sign * r.changes.get(m, 0) >= share * line - 1e-9]
     words = any("Worrying words" in w for d in dates for w in p["colours"][d][1])
@@ -396,8 +398,13 @@ def index():
             yellow.append(c)
         else:
             last = p["checkins"][-1].date
-            c = {"id": p["id"], "bars": [_gauge(p, m, avg[m], "Week avg", cfg) for m in rules.METRICS if avg[m] is not None
-                                          and p["baseline"][m] is not None],
+            r_last = p["results"][-1]
+            if rules.previous_mode(cfg):
+                bars = [_gauge(p, m, r_last.checkin.value(m), last, cfg, r_last.checkin.value(m) - r_last.changes[m])
+                        for m in rules.METRICS if m in r_last.changes]
+            else:
+                bars = [_gauge(p, m, avg[m], "Week avg", cfg) for m in rules.METRICS if avg[m] is not None and p["baseline"][m] is not None]
+            c = {"id": p["id"], "bars": bars,
                  "quotes": [], "status": None, "nurse": None,
                  # A nurse who helped this patient has seen their clean check-ins up to that visit.
                  "keys": [k for k in greens if k not in acks and not (case.get("status") == "done" and case.get("dates")
@@ -439,7 +446,7 @@ def index():
             for n, v in state["nurses"].items()]
     return render_template("index.html", red=red_todo, yellow=yellow_todo, with_now=with_now, green=green, done=done, ring=ring, total=total, team=team,
                            need_n=len(red_todo) + len(yellow_todo), unsent=sum(c.get("unsent", 0) for c in red),
-                           flash=request.args.get("msg"), me_next=me_next, red_first=bool(red_todo),
+                           flash=request.args.get("msg"), me_next=me_next, red_first=bool(red_todo), two_day=rules.previous_mode(cfg),
                            new=_new_checkins(out, sent), inbox=_inbox(me, state["nurses"]),
                            me_helped=state["nurses"].get(me, {}).get("helped", 0), me_nurse=me_nurse, me_busy=me_busy)
 
@@ -728,21 +735,32 @@ def _sample_plan(cfg):
         cs = [c for c in checkins if c.patient == pid]
         base, results = rules.evaluate_patient(cs, cfg)
         cols = {r.checkin.date: rules.colour(r, base, cfg) for r in results}
-        colour = "red" if any(c == "red" for c, _ in cols.values()) else "yellow" if any(c == "yellow" for c, _ in cols.values()) else "green"
-        why = [f"{_day(d)}: {w}" for d, (c, ws) in cols.items() if c == colour for w in ws][:3]
+        if rules.previous_mode(cfg):
+            # The last 2 days decide the colour; emergency words stay red. Jumps earlier in the week are listed.
+            last = results[-1]
+            colour = ("red" if last.alerted or any(a.kind == "emergency" for r in results for a in r.alerts)
+                      else cols[last.checkin.date][0])
+            why = [f"{_day(d)}: {w}" for d, (c, ws) in cols.items() if c in ("red", "yellow") for w in ws][:3]
+        else:
+            colour = "red" if any(c == "red" for c, _ in cols.values()) else "yellow" if any(c == "yellow" for c, _ in cols.values()) else "green"
+            why = [f"{_day(d)}: {w}" for d, (c, ws) in cols.items() if c == colour for w in ws][:3]
         keys = [_key(pid, c.date) for c in cs]
         left = [k for k in keys if sent is not None and k not in sent]
         f = rules.fmt
         lines = []
-        if base["pain"] is not None:
+        if rules.previous_mode(cfg):
+            lines = [f"pain up {f(cfg['pain_up'])}", f"mood down {f(cfg['mood_down'])}", f"sleep down {f(cfg['sleep_down'])} h"]
+            base = {m: cs[-2].value(m) if len(cs) > 1 else None for m in rules.METRICS}   # shown as "before"
+        elif base["pain"] is not None:
             v = base["pain"] + cfg["pain_up"]
             lines.append(f"pain {f(v)}+" if v <= 10 else "pain can't alert")
-        if base["mood"] is not None:
+        if not rules.previous_mode(cfg) and base["mood"] is not None:
             v = base["mood"] - cfg["mood_down"]
             lines.append(f"mood {f(v)} or less" if v >= 1 else "mood can't alert")
-        if base["sleep"] is not None:
+        if not rules.previous_mode(cfg) and base["sleep"] is not None:
             lines.append(f"sleep {f(base['sleep'] - cfg['sleep_down'])} h or less twice")
         rows.append({"id": pid, "about": people[pid], "base": base, "avg": _week_avg(cs), "colour": colour, "why": why,
+                     "prev": rules.previous_mode(cfg), "last2": [(c.date, c) for c in cs[-2:]],
                      "emergency": any(a.kind == "emergency" for r in results for a in r.alerts),
                      "n": len(cs), "left": left, "sent": len(cs) - len(left) if sent is not None else len(cs),
                      "missed": [d for d in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05",
@@ -765,27 +783,32 @@ def arrive():
     told = []
     with waiting.LOCK:
         for r in rows:
-            for k in r["left"]:
-                rules.mark_arrived(k)
-        new = rules.run_all()
-        for r in rows:
             reds = []
-            for k in r["left"]:
-                text, hit = _after_checkin(new, *k.split("|"))
+            for k in r["left"]:   # one at a time, in date order: each check-in is "today" when it arrives
+                rules.mark_arrived(k)
+                text, hit = _after_checkin(rules.run_all(), *k.split("|"))
                 if hit:
                     x = _sent().get(k)
                     reds.append(("the lead nurse" if x and x["to"] == waiting.LEAD else (x or {}).get("to", "?")))
             told.append((r, reds))
+        final = {p["id"]: p for p in rules.run_all()["patients"]}
+        for r, _ in told:   # the colour the patient ends the week with (the last 2 days decide)
+            fp = final.get(r["id"])
+            if fp and rules.previous_mode(cfg):
+                r["colour"] = "red" if fp["alerts"] else "yellow" if fp["small"] else "green"
     if len(told) == 1:
         r, reds = told[0]
         word = {"red": "Red", "yellow": "Yellow", "green": "Green"}[r["colour"]]
-        msg = (f"{r['id']} sent their week ({len(r['left'])} check-ins). {word}: "
-               + (f"{len(reds)} alert{'s' if len(reds) != 1 else ''} emailed to {', '.join(dict.fromkeys(reds))}." if reds
+        msg = (f"{r['id']} sent their week ({len(r['left'])} check-ins). "
+               + (f"{len(reds)} red alert{'s' if len(reds) != 1 else ''} emailed to {', '.join(dict.fromkeys(reds))} as they arrived. " if reds else "")
+               + f"Now {word}: "
+               + ("an alert on the newest check-in." if r["colour"] == "red"
                   else "a small change, not an alert, so no email. Shows on the nurse dashboard in yellow." if r["colour"] == "yellow"
                   else "clean, no email. Shows on the nurse dashboard in green to acknowledge."))
     else:
-        n_red = sum(1 for _, reds in told if reds)
-        msg = (f"{len(told)} patients sent their week. {n_red} red (alerts emailed), "
+        n_red = sum(len(reds) for _, reds in told)
+        msg = (f"{len(told)} patients sent their week. {n_red} red alert{'s' if n_red != 1 else ''} emailed as they arrived. Now: "
+               f"{sum(r['colour'] == 'red' for r, _ in told)} red, "
                f"{sum(r['colour'] == 'yellow' for r, _ in told)} yellow, {sum(r['colour'] == 'green' for r, _ in told)} green. See the nurse dashboard.")
     return redirect(url_for("add", msg=msg) + "#grid")
 

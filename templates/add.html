@@ -1,7 +1,13 @@
 {% extends "base.html" %}{% block body %}
 <h1>Patient side</h1><p class="sub">Pretend to be the patients. Every check-in is checked by the rules: a normal one shows on the nurse dashboard, an alert is also emailed to one nurse.</p>
 {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
-<section class="panel rulebox"><h2>When is it an alert? <span class="muted small">the brief's rules, from <code>config.json</code></span></h2>
+{% if cfg.compare_to == 'previous' %}<section class="panel rulebox"><h2>When is it red, yellow or green? <span class="muted small">the last 2 days, from <code>config.json</code> (<code>"compare_to": "previous"</code>)</span></h2>
+<p>Each check-in is compared with the patient's <b>check-in before it</b>. The patient's colour is their <b>newest</b> check-in.</p>
+<div class="tiers3"><p><b class="k k-emergency">Red</b> a <b>big jump</b>: pain up {{ fmt(cfg.pain_up) }} or more, mood down {{ fmt(cfg.mood_down) }} or more, or sleep down {{ fmt(cfg.sleep_down) }} h or more. Or the patient writes {% for w in cfg.emergency_words %}&ldquo;{{ w }}&rdquo;{{ ', ' if not loop.last else '' }}{% endfor %} (stays red until a nurse sees them). <b>Emailed</b> to one nurse.</p>
+<p><b class="k k-small">Yellow</b> a <b>small jump</b>: pain up {{ fmt(cfg.pain_up * cfg.small_jump) }}+, mood down {{ fmt(cfg.mood_down * cfg.small_jump) }}+, sleep down {{ fmt(cfg.sleep_down * cfg.small_jump) }} h+, a blank answer, or worrying words. Not emailed. Taken after every red patient has a nurse.</p>
+<p><b class="k k-ok">Green</b> <b>no jump</b>: the same or better than the check-in before. Not emailed. A nurse just acknowledges it.</p></div>
+<p class="small muted">The brief's own rule (each check-in against the patient's usual level) is one setting away: <code>"compare_to": "usual"</code>.</p></section>
+{% else %}<section class="panel rulebox"><h2>When is it an alert? <span class="muted small">the brief's rules, from <code>config.json</code></span></h2>
 <p>Each patient's <b>usual level</b> = the average of their first {{ cfg.baseline_checkins }} check-ins. After that, a check-in is an <b>alert</b> if any of these is true. Anything else is a <b>normal check-in</b>.</p>
 <ul class="rl">
 <li><b class="k k-alert">Pain</b> <span>{{ cfg.pain_up }} or more points <b>above</b> usual</span></li>
@@ -11,23 +17,25 @@
 <div class="tiers3"><p><b class="k k-emergency">Red</b> an <b>alert</b> by the rules above. <b>Emailed</b> to one nurse in Mailpit (emergencies first, URGENT). Nurses take these first.</p>
 <p><b class="k k-small">Yellow</b> no alert, but a <b>small change</b>: at least two thirds of the way to an alert line (pain +{{ fmt(cfg.pain_up * cfg.small_change) }}, mood &minus;{{ fmt(cfg.mood_down * cfg.small_change) }}, sleep &minus;{{ fmt(cfg.sleep_down * cfg.small_change) }} h), a blank answer, or worrying words. Not emailed. Taken after every red patient has a nurse.</p>
 <p><b class="k k-ok">Green</b> <b>clean</b>: nothing near a line. Not emailed. A nurse just acknowledges it.</p></div>
-<p class="small muted">A blank answer is left out, never counted as 0.</p></section>
+<p class="small muted">A blank answer is left out, never counted as 0.</p></section>{% endif %}
 
 <section class="panel grid-wrap" id="grid"><div class="gw-head"><div><h2>The 10 patients: one card each</h2>
-<p class="small muted">Each card is one patient's week from the sample file: their <b>week average</b> and the <b>one colour</b> the rules give them. The colour comes from their check-ins one by one (any alert makes the patient red); an average alone would hide alerts. <b>Send week</b> sends that patient's check-ins: red is emailed to a nurse in <a href="{{ MAILPIT_UI }}" target="_blank">Mailpit</a>; yellow and green are not emailed. All of them show on the <a href="{{ NURSE_URL }}/" target="_blank">nurse dashboard</a>.</p></div>
+<p class="small muted">{% if cfg.compare_to == 'previous' %}Each card is one patient's week from the sample file. The <b>one colour</b> comes from their <b>last 2 days</b>: big jump red, small jump yellow, no jump green.{% else %}Each card is one patient's week from the sample file: their <b>week average</b> and the <b>one colour</b> the rules give them. The colour comes from their check-ins one by one (any alert makes the patient red); an average alone would hide alerts.{% endif %} <b>Send week</b> sends that patient's check-ins: red is emailed to a nurse in <a href="{{ MAILPIT_UI }}" target="_blank">Mailpit</a>; yellow and green are not emailed. All of them show on the <a href="{{ NURSE_URL }}/" target="_blank">nurse dashboard</a>.</p></div>
 <div class="gw-btns">{% if plan.on and plan.left %}<form method="post" action="{{ url_for('arrive') }}"><input type="hidden" name="patient" value="all"><button class="btn">Send all 10 weeks</button></form>{% endif %}
 <form method="post" action="{{ url_for('reset') }}"><input type="hidden" name="next" value="{{ url_for('add') }}#grid"><button class="btn ghost">Reset: empty dashboard</button></form></div></div>
 <div class="pgrid">{% for r in plan.rows %}<div class="pcard c-{{ r.colour }}{{ ' done' if plan.on and not r.left }}">
 <div class="pc-h"><h3>{{ r.id }}</h3><span class="k {{ 'k-emergency' if r.colour == 'red' else 'k-small' if r.colour == 'yellow' else 'k-ok' }}">{{ 'Red: emergency' if r.emergency else 'Red: alert' if r.colour == 'red' else 'Yellow: small change' if r.colour == 'yellow' else 'Green: clean' }}</span></div>
 <p class="small muted pc-about">{{ r.about }}</p>
-<div class="avg">{% for m, name, u in (('mood', 'Mood', ''), ('pain', 'Pain', ''), ('sleep', 'Sleep', ' h')) %}<div><b>{{ fmt(r.avg[m]) if r.avg[m] is not none else '–' }}{{ u if r.avg[m] is not none }}</b><span>{{ name }}</span><small>usual {{ fmt(r.base[m]) }}{{ u }}</small></div>{% endfor %}</div>
-<p class="small muted avg-l">Week average of {{ r.n }} check-ins{% if r.missed %} ({{ r.missed|length }} missed day){% endif %}</p>
-{% if r.why %}<ul class="pc-why2">{% for w in r.why %}<li>{{ w }}</li>{% endfor %}</ul>{% else %}<p class="small pc-why2">Every check-in is clean.</p>{% endif %}
-<p class="small muted">Alert if {{ r.lines|join(', ') }}</p>
+{% if r.prev and r.last2|length == 2 %}{% set a, z = r.last2[0][1], r.last2[1][1] %}<div class="avg">{% for m, name, u in (('mood', 'Mood', ''), ('pain', 'Pain', ''), ('sleep', 'Sleep', ' h')) %}<div><b>{{ fmt(z.value(m)) if z.value(m) is not none else '–' }}{{ u if z.value(m) is not none }}</b><span>{{ name }}</span><small>before {{ fmt(a.value(m)) if a.value(m) is not none else '–' }}{{ u }}</small></div>{% endfor %}</div>
+<p class="small muted avg-l">Last 2 days: {{ r.last2[0][0][5:] }} &rarr; {{ r.last2[1][0][5:] }} &middot; week average mood {{ fmt(r.avg.mood) }}, pain {{ fmt(r.avg.pain) }}, sleep {{ fmt(r.avg.sleep) }} h</p>
+{% else %}<div class="avg">{% for m, name, u in (('mood', 'Mood', ''), ('pain', 'Pain', ''), ('sleep', 'Sleep', ' h')) %}<div><b>{{ fmt(r.avg[m]) if r.avg[m] is not none else '–' }}{{ u if r.avg[m] is not none }}</b><span>{{ name }}</span><small>usual {{ fmt(r.base[m]) }}{{ u }}</small></div>{% endfor %}</div>
+<p class="small muted avg-l">Week average of {{ r.n }} check-ins{% if r.missed %} ({{ r.missed|length }} missed day){% endif %}</p>{% endif %}
+{% if r.why %}{% if r.prev %}<p class="small pc-wk">During the week:</p>{% endif %}<ul class="pc-why2">{% for w in r.why %}<li>{{ w }}</li>{% endfor %}</ul>{% else %}<p class="small pc-why2">Every check-in is clean.</p>{% endif %}
+<p class="small muted">{{ 'Red if ' ~ r.lines|join(', ') ~ ' since the day before' if r.prev else 'Alert if ' ~ r.lines|join(', ') }}</p>
 <div class="pc-f">{% if not plan.on %}<span class="small muted">All loaded</span>{% elif r.left %}<span class="small muted">{{ r.sent }} of {{ r.n }} sent</span>
 <form method="post" action="{{ url_for('arrive') }}"><input type="hidden" name="patient" value="{{ r.id }}"><button class="btn go2">Send week</button></form>
 {% else %}<span class="small"><b>&#10003; Week sent</b></span>{% endif %}</div></div>{% endfor %}</div>
-<p class="small muted">Week averages are shown for reading only. Alerts follow the brief: each check-in against the patient's usual level (the average of their first {{ cfg.baseline_checkins }}).</p></section>
+<p class="small muted">{% if cfg.compare_to == 'previous' %}The colour is the last 2 days. Big jumps earlier in the week were emailed when they arrived.{% else %}Week averages are shown for reading only. Alerts follow the brief: each check-in against the patient's usual level (the average of their first {{ cfg.baseline_checkins }}).{% endif %}</p></section>
 <form class="panel moredata" method="post" action="{{ url_for('more') }}"><div><b>More made-up patients: {{ 'On' if more_on else 'Off' }}</b>
 <p class="small muted">{{ '30 patients: the 10 from the brief plus 20 more we made up (Patient 11 to 30).' if more_on else "Only the brief's 10 sample patients. Turn on for a busier ward: 20 more made-up patients with emergencies, missed days, and a patient who went quiet." }}</p></div>
 <input type="hidden" name="on" value="{{ 0 if more_on else 1 }}"><button class="btn {{ 'ghost' if more_on }}">{{ 'Back to the 10 sample patients' if more_on else 'Add 20 more patients' }}</button></form>

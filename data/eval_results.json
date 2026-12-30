@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30 00:29",
+  "at": "2026-12-30 00:38",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 106,
-    "passed": 106,
+    "total": 111,
+    "passed": 111,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -1563,6 +1563,72 @@
         "name": "No switch: a nurse saved as Occupied with no patient is free again",
         "expected": false,
         "got": false,
+        "ok": true
+      },
+      {
+        "name": "2-day rule: pain 2 -> 3 is a small jump (yellow), 3 -> 6 a big jump (red), 6 -> 6 no jump (green)",
+        "expected": [
+          "yellow",
+          "red",
+          "green"
+        ],
+        "got": [
+          "yellow",
+          "red",
+          "green"
+        ],
+        "ok": true
+      },
+      {
+        "name": "2-day rule: mood down 2 is red; sleep down 2.5 h is red on one check-in (no 'in a row')",
+        "expected": [
+          [
+            "mood"
+          ],
+          [
+            "sleep"
+          ]
+        ],
+        "got": [
+          [
+            "mood"
+          ],
+          [
+            "sleep"
+          ]
+        ],
+        "ok": true
+      },
+      {
+        "name": "2-day rule: the sample's last 2 days: only Patient 10 is red (emergency words stay until a nurse sees them)",
+        "expected": [
+          "P010"
+        ],
+        "got": [
+          "P010"
+        ],
+        "ok": true
+      },
+      {
+        "name": "2-day rule: Patient 5 on Dec 4: sleep 7.5 -> 4.5 h is a big jump, red when it arrives",
+        "expected": [
+          "sleep"
+        ],
+        "got": [
+          "sleep"
+        ],
+        "ok": true
+      },
+      {
+        "name": "2-day rule: the summary says 'previous', not 'usual', and passes the checker",
+        "expected": [
+          true,
+          []
+        ],
+        "got": [
+          true,
+          []
+        ],
         "ok": true
       }
     ]

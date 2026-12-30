@@ -39,6 +39,8 @@ Rules:
   the usual 2". Finish one before starting the next.
 - Name every alert in the facts (pain, mood, sleep, emergency words).
 - For an emergency alert, quote the patient's symptom text exactly, in double quotes.
+- If the facts say "compared_with": "the check-in before", the usual_level is the patient's previous
+  check-in: write "the previous" instead of "the usual", for example "pain was 6, up 4 from the previous 2".
 - If an answer is listed as missing, say it was not given.
 - Do not guess a cause or diagnosis, do not name any condition, and do not suggest any
   treatment, medicine, test or action. Describe the change only.
@@ -81,7 +83,9 @@ def facts_for(patient: dict, result) -> dict:
             continue
         if not any(a["type"] == m for a in alerts):
             other[m] = fmt(c.value(m)) + (" hours" if m == "sleep" else "")
+    prev = any("previous check-in" in a.text for a in result.alerts)   # the last-2-days rule
     return {
+        **({"compared_with": "the check-in before"} if prev else {}),
         "patient_id": patient["id"],
         "checkin_date": c.date,
         "alerts": alerts,
@@ -97,7 +101,7 @@ _WORDS = {w: str(i) for i, w in enumerate(
     ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), start=2)}
 _UP = r"\b(up|rose|risen|rise|increased?|higher|above|climbed|jumped)\b"
 _DOWN = r"\b(down|dropped|drop|fell|fallen|decreased?|lower|below|declined?|less)\b"
-_USUAL_N = r"\busual\b[^\d,.;]{0,30}(\d+(?:\.\d+)?)"
+_USUAL_N = r"\b(?:usual|previous)\b[^\d,.;]{0,30}(\d+(?:\.\d+)?)"   # "previous": the last-2-days rule
 _CHANGE_N = (r"\b(?:up|down|by) (\d+(?:\.\d+)?)|"
              r"(\d+(?:\.\d+)?) (?:(?:points?|hours?|h) )?(?:above|below|higher|lower|more|less)\b")
 _MISSING = r"not given|not provided|not answered|not recorded|no answer|missing|blank|did not (give|answer|provide)|(was|were) not"
@@ -258,11 +262,10 @@ def template_summary(f: dict) -> str:
     for a in f["alerts"]:
         if a["type"] == "emergency":
             parts.append(f'the symptoms include "{a["matched_phrase"]}": "{a["symptom_text"]}"')
-        elif a["type"] == "sleep":
-            parts.append(f"sleep was {a['today']}, {a['change']} from the usual {a['usual_level']}, "
-                         f"for {a['in_a_row']}")
         else:
-            parts.append(f"{a['type']} was {a['today']}, {a['change']} from the usual {a['usual_level']}")
+            ref = "previous" if f.get("compared_with") else "usual"
+            line = f"{a['type']} was {a['today']}, {a['change']} from the {ref} {a['usual_level']}"
+            parts.append(line + (f", for {a['in_a_row']}" if a.get("in_a_row") else ""))
     s = f"{f['patient_id']}, check-in {f['checkin_date']}: " + "; ".join(parts) + "."
     if f["missing_answers"]:
         s += " Not given: " + ", ".join(f["missing_answers"]) + "."

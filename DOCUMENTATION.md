@@ -448,6 +448,22 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-30 · Red, yellow, green from the last 2 days
+- **What:** a new setting in `config.json`, `"compare_to": "previous"` (now on). Each check-in is compared with the patient's **check-in before it**, not with their usual level:
+  - **Red** = a **big jump**: pain up 3+, mood down 2+, sleep down 2.5 h+ since the day before, or emergency words. Emailed to one nurse when it arrives.
+  - **Yellow** = a **small jump** (a third of the red jump: pain up 1+, mood down 0.7+, sleep down 0.8 h+), a blank answer or worrying words. Not emailed.
+  - **Green** = **no jump**: the same or better than the day before. Not emailed; just acknowledge.
+  - The patient's colour is their **newest** check-in (the last 2 days). Emergency words stay red until a nurse sees the patient.
+  - Circles show **Before → Today**. Patient cards show the last 2 days with the week average below them, and the jumps from earlier in the week.
+  - Emails say "before 7.5 h" and the AI writes "from the previous 7.5". The checker accepts "previous" as the reference number.
+  - "Send week" sends check-ins one at a time, so each one is "today" when it arrives.
+- **Sample result (Send all 10 weeks):** 5 red emails as the week arrives (Patient 10 fainted on Dec 2; Patients 5, 8 and 9 on Dec 4; Patient 7 on Dec 6). At the end of the week only Patient 10 is red; the other 9 are green, because by Dec 6 → 7 nobody jumps.
+- **Why:** the user asked for colours from the last 2 days instead of the whole week.
+- **Brief note:** the brief's own rule (usual = average of the first 3 check-ins; sleep twice in a row) is still in the code. `"compare_to": "usual"` brings it back. The tests run both: every brief test uses `"usual"`, and 5 new tests cover `"previous"`. With `"previous"`, Patient 3 (pain 2 → 4 → 6, never 3 in one day) is not red; under the brief he is.
+- **Files:** `config.json`, `healthalerts/rules.py`, `healthalerts/app.py`, `healthalerts/ai.py`, `healthalerts/mailer.py`, `templates/add.html`, `templates/index.html`, `templates/_gauge.html`, `static/style.css`, `evaluate.py`
+- **Tests:** Rules 21/21, Checker 15/15, Nurses 111/111, Attack 748/748, AI 8/8.
+- **Learn:** keep a rule change behind a setting, so the old behaviour stays one line away and both can be tested.
+
 ### 2026-12-30 · One card per patient, everywhere
 - **What:**
   - **Patient side:** the 69-button grid is replaced by **10 patient cards**. Each shows the patient's **week average** (mood, pain, sleep) next to their usual level, their **one colour** (red if any check-in is an alert, else yellow if any small change, else green), why, and their alert lines. **Send week** sends that patient's check-ins in date order; **Send all 10 weeks** sends everyone's. Red alerts are emailed as they arrive.

@@ -52,13 +52,13 @@
 {% else %}<a class="go2" href="{{ url_for('patient', pid=c.id) }}">Open</a>{% endif %}{% endif %}</div></div>{% endmacro %}
 
 <h2 class="part">Needs a nurse <span>One card per patient. Red first, then yellow. Green: just acknowledge.</span></h2>
-<section class="tier t-red" id="red"><h3><i></i>Red: alert <span>The brief's rules set off an alert. Emailed to a nurse. Take these first.</span><b class="tn">{{ red|length }}</b></h3>
+<section class="tier t-red" id="red"><h3><i></i>Red: alert <span>{{ 'A big jump since the check-in before, or emergency words.' if two_day else "The brief's rules set off an alert." }} Emailed to a nurse. Take these first.</span><b class="tn">{{ red|length }}</b></h3>
 {% if red %}<div class="pcards">{% for c in red %}{{ card(c) }}{% endfor %}</div>
-{% else %}<p class="tier-none">No red patients waiting. A check-in past an alert line, or with emergency words (chest pain, can't breathe, fainted), puts the patient here and is emailed.</p>{% endif %}</section>
-<section class="tier t-yel" id="yellow"><h3><i></i>Yellow: small change <span>Not an alert, not emailed. Take these when every red patient has a nurse.</span><b class="tn">{{ yellow|length }}</b></h3>
+{% else %}<p class="tier-none">No red patients waiting. {{ 'A big jump since the check-in before' if two_day else 'A check-in past an alert line' }}, or emergency words (chest pain, can't breathe, fainted), puts the patient here and is emailed.</p>{% endif %}</section>
+<section class="tier t-yel" id="yellow"><h3><i></i>Yellow: {{ 'small jump' if two_day else 'small change' }} <span>Not an alert, not emailed. Take these when every red patient has a nurse.</span><b class="tn">{{ yellow|length }}</b></h3>
 {% if yellow %}{% if red_first %}<p class="tier-lock">&#128274; Red first: {{ red|length }} red patient{{ 's' if red|length != 1 }} still need{{ 's' if red|length == 1 }} a nurse.</p>{% endif %}<div class="pcards">{% for c in yellow %}{{ card(c) }}{% endfor %}</div>
-{% else %}<p class="tier-none">No yellow patients. A change at least two thirds of the way to an alert line, a blank answer, or worrying words puts the patient here. No email.</p>{% endif %}</section>
-<section class="tier t-grn" id="green"><h3><i></i>Green: clean <span>Nothing near an alert line. No need to take the patient: just acknowledge.</span><b class="tn">{{ green|length }}</b></h3>
+{% else %}<p class="tier-none">No yellow patients. {{ 'A small jump since the check-in before' if two_day else 'A change at least two thirds of the way to an alert line' }}, a blank answer, or worrying words puts the patient here. No email.</p>{% endif %}</section>
+<section class="tier t-grn" id="green"><h3><i></i>Green: clean <span>{{ 'No jump: the same or better than the check-in before.' if two_day else 'Nothing near an alert line.' }} No need to take the patient: just acknowledge.</span><b class="tn">{{ green|length }}</b></h3>
 {% if green %}<div class="pcards">{% for c in green %}{{ card(c) }}{% endfor %}</div>
 {% else %}<p class="tier-none">No clean patients waiting to be acknowledged.</p>{% endif %}</section>
 {% if with_now %}<h2 class="part">With a nurse now</h2><div class="pcards withn3">{% for c in with_now %}{{ card(c) }}{% endfor %}</div>{% endif %}

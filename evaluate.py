@@ -24,6 +24,9 @@ from healthalerts.rules import CheckIn  # noqa: E402
 _MORE_TMP = tempfile.TemporaryDirectory()
 rules.MORE_ON = Path(_MORE_TMP.name) / "more_on"
 rules.ARRIVED = Path(_MORE_TMP.name) / "arrived.json"  # every sample check-in counts, unless a test says otherwise
+# The brief's rule ("usual") for every test below; the last-2-days rule has its own tests (two_day_tests).
+_real_load_config = rules.load_config
+rules.load_config = lambda: {**_real_load_config(), "compare_to": "usual"}
 
 # Worked out by hand from the Alerts tab, before the code was run.
 EXPECTED = {
@@ -75,6 +78,34 @@ BAD = [
 
 def kinds(results):
     return {r.checkin.date: sorted(a.kind for a in r.alerts) for r in results if r.alerted}
+
+
+def two_day_tests() -> list[dict]:
+    """The last-2-days rule ("compare_to": "previous"): each check-in against the check-in before it."""
+    cfg = {**_real_load_config(), "compare_to": "previous"}
+    cases = []
+
+    def check(name, got, exp):
+        cases.append({"name": "2-day rule: " + name, "expected": exp, "got": got, "ok": got == exp})
+
+    day = lambda d, mood, pain, sleep, sym="": CheckIn("PX", f"2026-12-0{d}", mood, pain, sleep, sym)
+    cs = [day(1, 4, 2, 7), day(2, 4, 3, 7), day(3, 4, 6, 7), day(4, 4, 6, 7), day(5, 2, 6, 7), day(6, 2, 6, 4.5)]
+    base, res = rules.evaluate_patient(cs, cfg)
+    check("pain 2 -> 3 is a small jump (yellow), 3 -> 6 a big jump (red), 6 -> 6 no jump (green)",
+          [rules.colour(r, base, cfg)[0] for r in res[1:4]], ["yellow", "red", "green"])
+    check("mood down 2 is red; sleep down 2.5 h is red on one check-in (no 'in a row')",
+          [[a.kind for a in r.alerts] for r in res[4:6]], [["mood"], ["sleep"]])
+    out = rules.run_all(cfg)
+    check("the sample's last 2 days: only Patient 10 is red (emergency words stay until a nurse sees them)",
+          sorted(p["id"] for p in out["patients"] if p["alerts"]), ["P010"])
+    people, sample, _ = rules.load_data(extra=rules.ROOT / "data" / "none.json", gate=False)
+    b5, r5 = rules.evaluate_patient([c for c in sample if c.patient == "P005"][:4], cfg)
+    check("Patient 5 on Dec 4: sleep 7.5 -> 4.5 h is a big jump, red when it arrives", [a.kind for a in r5[-1].alerts], ["sleep"])
+    f = facts_for({"id": "P005", "baseline": b5, "about": ""}, r5[-1])
+    t = template_summary(f)
+    check("the summary says 'previous', not 'usual', and passes the checker",
+          ["from the previous 7.5" in t, check_summary(t, f)], [True, []])
+    return cases
 
 
 def nurse_tests() -> list[dict]:
@@ -463,7 +494,7 @@ def main():
         ccases.append({"name": name, "text": text, "expect_fail": expect_fail, "problems": probs,
                        "ok": bool(probs) == expect_fail})
 
-    ncases = nurse_tests()
+    ncases = nurse_tests() + two_day_tests()
 
     path = rules.ROOT / "data" / "eval_results.json"
     ai = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": MODEL if have_ai() else "off (no API key)", "cases": [], "total": 0, "first_try": 0, "final_ok": 0, "template": 0}
