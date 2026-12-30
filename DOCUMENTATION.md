@@ -457,6 +457,10 @@ Newest first. Each entry: **what** changed, **why**, **files**, and **what to le
 - **Tests:** nurses 106/106. New: Patient 3 with Dec 4 (yellow) and Dec 5 (red) is under Red and under Yellow with "Also red".
 - **Learn:** don't make a patient choose one box when their check-ins tell two stories; show both, and make the action happen once.
 
+### 2026-12-30 · Project guide matches red, yellow and green
+- **What:** "Who is seen first?" now explains red, yellow and green like the dashboard does. The list of design colours is gone.
+- **Files:** `templates/guide.html`
+
 ### 2026-12-30 · Red, yellow and green: alerts first, small changes next, clean check-ins just acknowledged
 - **What:** every check-in now gets a colour (`rules.colour()`):
   - **Red = alert**, by the brief's rules (unchanged): pain 3+ above usual, mood 2+ below, sleep 2.5+ h below twice in a row, or emergency words. **Only red is emailed** (Mailpit). On the dashboard each red card shows its email ("URGENT email to Nurse 1 ↗" opens it in Mailpit).
