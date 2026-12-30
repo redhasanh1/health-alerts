@@ -49,21 +49,30 @@ td.small:nth-child(2),td:nth-child(2).small{white-space:nowrap}
 .note{border-left:1px solid #a15c00;border-color:#d9a24a;background:#fffaf0;font-size:15px}.note p{margin:0 0 8px}
 .sim{font-size:12.5px;font-weight:600;background:var(--amberbg);color:var(--amber);border-radius:4px;padding:3px 8px;margin-left:6px}.way{font-size:22px;font-weight:700;margin:0 0 12px;color:#073b3a}.vnum{font-size:26px}.one .one-mon{margin-top:10px;font-size:16px;color:#4a5d5c}
 @media(max-width:760px){.fool,.g4{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
-/* Patients page: one headline, one button, one card each. Colour only means how urgent. */
+/* Menu and page foot */
 header a.logo{color:#fff;font-weight:800;font-size:19px}header a:hover{text-decoration:none;color:#fff}header nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px}header nav a{margin:0;padding:8px 0}
 .more{position:relative}.more summary{cursor:pointer;color:#d5e8e6;font-weight:500;padding:8px 0}.more summary.on{color:#fff}.more div{position:absolute;z-index:5;top:42px;left:-14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 0;width:220px;box-shadow:0 8px 24px rgba(7,59,58,.18)}.more div a{display:block;color:var(--ink);padding:10px 16px}.more div a:hover{background:var(--bg);color:var(--ink)}
 footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);font-size:14px}
-.hero{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;margin:14px 0 24px}.hero h1{font-size:34px;line-height:1.15;margin:0;color:#073b3a}.hero p{margin:6px 0 0;font-size:18px;color:var(--muted)}.hero p a{font-weight:700}
-.btn.big{font-size:18px;padding:15px 24px;min-height:54px}.btn.big:hover{background:#073b3a}.hero .allsent{color:var(--green);font-weight:700;margin:0}
-.pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
-.pc{background:#fff;border:1px solid var(--edge);border-radius:14px;overflow:hidden}.t1{--tone:#b3261e;--tint:#fde8e6;--edge:#efb8b3}.t2{--tone:#8f4a00;--tint:#ffefd3;--edge:#ecc98f}.t3{--tone:#24577f;--tint:#e4f0f9;--edge:#b4d0e5}
-.tone{margin:0;background:var(--tint);color:var(--tone);font-weight:700;padding:9px 18px;display:flex;align-items:center;gap:9px}.tone span{background:var(--tone);color:#fff;border-radius:13px;min-width:26px;height:26px;line-height:26px;text-align:center;font-size:14px;padding:0 6px}
-.pc-in{padding:14px 18px 12px}.pc h2{font-size:30px;line-height:1.1;margin:0 0 10px}.pc h2 a{color:#073b3a}.say{font-size:22px;line-height:1.35;margin:0 0 12px}
-.mt{margin-bottom:16px}.mt p{margin:0}.mt-top{font-size:17px;color:var(--muted)}.mt-top b{font-size:21px;color:var(--ink);margin-right:6px}
-.track{position:relative;height:12px;border-radius:6px;background:var(--tint);margin:9px 0 6px}.track i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--tone)}.track em{position:absolute;left:50%;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#12302f;box-shadow:0 0 0 2px #fff}
-.mt-cap{display:grid;grid-template-columns:1fr auto 1fr;font-size:14px;color:var(--muted)}.mt-cap :last-child{text-align:right;color:var(--ink);font-weight:600;padding-left:6px}
-.who{margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:16px}.pc details{font-size:15px;margin-top:4px}.pc summary{cursor:pointer;color:var(--muted);padding:8px 0}.pc details ul{margin:2px 0 8px;padding-left:20px}.pc details p{margin:0 0 8px}
-.sec{font-size:20px;margin:32px 0 12px;color:#073b3a}.calm{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:start}.ct{display:block;background:#fff;border:1px solid #bfdfc9;border-radius:12px;padding:13px 16px;color:var(--ink);font-size:15px}.ct:hover{text-decoration:none;border-color:#0b7a75}.ct b{display:block;font-size:20px;color:var(--green)}.ct.look{border-color:#ecc98f;background:#fffaf0}.ct.look b{color:#8f4a00}
 .foot{margin:28px 0 0}summary:focus-visible,a:focus-visible{outline:3px solid #0b7a75;outline-offset:3px}header a:focus-visible,header summary:focus-visible{outline-color:#fff}
-@media(max-width:980px){.pcards{grid-template-columns:1fr 1fr}.calm{grid-template-columns:1fr 1fr}}@media(max-width:640px){.pcards{grid-template-columns:1fr}.hero h1{font-size:28px}.card{overflow-x:auto}main{padding:14px 16px 40px}}
-.day{float:right;font-size:14px;line-height:30px}
+@media(max-width:640px){.card{overflow-x:auto}main{padding:14px 16px 40px}}
+/* Patients page: circles first, words last. Colour only means how urgent. */
+:root{--em:#c9302c;--many:#d9822b;--single:#3a7ca5;--seen:#0b7a75;--okay:#a9d5b8}
+.panel{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(7,59,58,.12);padding:18px 24px}.panel h2{font-size:16px;color:var(--muted);margin:0 0 10px}
+.top{display:grid;grid-template-columns:1.7fr 1.2fr auto;gap:18px;margin:4px 0 18px}
+.ov{display:flex;align-items:center;gap:28px}.donut{width:168px;flex:none}.dn{font-size:66px;font-weight:800;fill:#073b3a}.ov h1{font-size:27px;margin:0 0 10px;color:#073b3a}
+.keys{list-style:none;margin:0;padding:0}.keys li{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:16px}.keys i{font-style:normal;width:26px;height:26px;border-radius:50%;color:#fff;font:700 14px/26px inherit;font-family:inherit;line-height:26px;text-align:center}.keys i[style*=okay],.keys i[style*=many]{color:#12302f}
+.nn{display:flex;flex-wrap:wrap;gap:12px 22px}.nn a{display:block;text-align:center;color:var(--ink);font-size:15px}.nn a:hover{text-decoration:none}.nn span{display:block;margin-top:6px}
+.nc{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:3px solid #0b7a75;background:#fff;color:#0b7a75;font-size:14px;font-weight:700}.nc.busy{background:#0b7a75;color:#fff}.nc.wait{border-color:#9fb3b1;color:#4a5d5c}.team .nc{width:68px;height:68px;font-size:20px}.team{display:flex;flex-direction:column;justify-content:center}
+.act{display:flex}.btn.big{border-radius:16px;font-size:18px;min-width:158px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:18px 24px}.btn.big b{font-size:44px;line-height:1}.btn.big:hover{background:#073b3a}
+.act.sent{min-width:158px;flex-direction:column;align-items:center;justify-content:center;background:var(--greenbg);color:var(--green);border-radius:16px;font-weight:700;font-size:18px;padding:18px}.act.sent b{font-size:44px;line-height:1}
+.pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.pc{display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(7,59,58,.12);border-top:6px solid var(--tone);padding:14px 20px;color:var(--ink)}.pc:hover{text-decoration:none;box-shadow:0 6px 20px rgba(7,59,58,.18)}
+.t1{--tone:#c9302c;--tint:#fbe3e1;--word:#a8231f}.t2{--tone:#d9822b;--tint:#fbeada;--word:#8f4a00}.t3{--tone:#3a7ca5;--tint:#e2eef6;--word:#24577f}
+.pc-top{display:flex;justify-content:space-between;align-items:center}.pc h2{font-size:26px;margin:0;color:#073b3a}.lv{font-size:14px;font-weight:700;color:var(--word)}
+.gs{flex:1;display:flex;justify-content:center;gap:14px;margin:10px 0 8px;text-align:center}.g{flex:0 1 150px}.g svg{width:132px;max-width:100%}.g p{margin:2px 0 0;font-size:14.5px;line-height:1.35;color:var(--muted)}.g p b{color:var(--ink);font-size:17px}
+.gn{font-size:38px;font-weight:800;fill:#12302f}.gu{font-size:14px;fill:#4a5d5c}.bang{display:inline-block;width:112px;height:112px;margin:5px 0 4px;border-radius:50%;background:var(--tone);color:#fff;font-size:68px;font-weight:800;line-height:112px}.g:has(.bang){flex-basis:230px}.g .say{font-size:17px;color:var(--ink)}
+.st{display:flex;align-items:center;gap:10px;margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
+.keyline{display:flex;align-items:center;gap:8px;margin:10px 4px 18px;font-size:14px;color:var(--muted)}.keyline i{width:4px;height:18px;background:#12302f}
+.pcirc{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:auto;border-radius:50%;border:5px solid #a9d5b8;font-size:16px;color:#1b5e34}.pcirc.look{border-color:#d9822b;color:#8f4a00}.pcirc.seen{border-color:#0b7a75;background:#0b7a75;color:#fff}
+@media(max-width:980px){.top{grid-template-columns:1fr 1fr}.ov{grid-column:1/-1}.pcards{grid-template-columns:1fr 1fr}.act .btn{width:100%}}
+@media(max-width:640px){.pcards,.top{grid-template-columns:1fr}.donut{width:120px}.ov{gap:18px;padding:16px}.ov h1{font-size:22px}}

@@ -449,7 +449,7 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
 ### 2026-12-29 · Built: calm dashboard with less to read
-- **What:** the first page is now one headline, one button and one card per patient, most urgent first. Every card uses the same picture: a bar from the patient's usual, with a black mark for the alert line. This also builds the "on the line" idea. Colour only means how urgent: red for emergency words, amber for more than one alert, blue for one. Each colour also has a label.
+- **What:** the first page is now one ring (how many patients need a nurse), the nurses as circles, one button and one card per patient, most urgent first. Every card uses the same picture: a round gauge that starts at the patient's usual, with a black mark at the top for the alert line. Reasons and summaries are on the patient's page. This also builds the "on the line" idea. Colour only means how urgent: red for emergency words, amber for more than one alert, blue for one. Each colour also has a label.
 - **The old tables moved** to `/working` ("How it was worked out", under More). Nothing was removed. Reset demo is at the bottom of that page.
 - **Nurse screens** no longer show the menu.
 - **Why:** tired nurses should not have to search. A [review of clinical dashboards](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6002673/) reported lower mental load and fewer errors. In a [simulation with ICU nurses](https://repository.arizona.edu/handle/10150/679151), a better organised record screen cut task time and workload. Neither tested our tool.

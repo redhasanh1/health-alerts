@@ -135,7 +135,8 @@ def index():
     """The calm page: who needs a nurse, most urgent first. The tables are on /working."""
     out, sent = rules.run_all(), _sent()
     cfg = out["cfg"]
-    cases = waiting.load(cfg)["cases"]
+    state = waiting.load(cfg)
+    cases = state["cases"]
     need, helped, calm = [], [], []
     for p in out["patients"]:
         if not p["alerts"]:
@@ -152,8 +153,20 @@ def index():
         (helped if c["status"] == "done" and not c["unsent"] else need).append(c)
     need.sort(key=lambda c: (c["status"] == "with", c["sort"]))  # patients who have a nurse go last
     calm.sort(key=lambda c: (not c["notes"], c["id"]))
-    return render_template("index.html", need=need, helped=helped, todo=[c for c in need if c["status"] != "with"], calm=calm, unsent=sum(c["unsent"] for c in need),
-                           flash=request.args.get("msg"))
+    todo = [c for c in need if c["status"] != "with"]
+    # The ring: every patient is in exactly one part.
+    ring, at, total = [], 0, len(out["patients"])
+    for key, name, n in (("em", "Emergency", sum(c["level"] == 1 for c in todo)),
+                         ("many", "More than 1 alert", sum(c["level"] == 2 for c in todo)),
+                         ("single", "1 alert", sum(c["level"] == 3 for c in todo)),
+                         ("seen", "Seen by a nurse", len(need) - len(todo) + len(helped)),
+                         ("okay", "No alert", len(calm))):
+        ring.append({"key": key, "name": name, "n": n, "at": round(at / total * 100, 2), "len": round(max(0, n / total * 100 - 1), 2)})
+        at += n
+    team = [{"id": n, "busy": not v["free"] or cases.get(waiting.nurse_case(state, n)[0], {}).get("status") == "with"}
+            for n, v in state["nurses"].items()]
+    return render_template("index.html", need=need, helped=helped, calm=calm, todo=todo, ring=ring, total=total, team=team,
+                           unsent=sum(c["unsent"] for c in need), flash=request.args.get("msg"))
 
 
 @app.route("/working")
