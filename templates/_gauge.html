@@ -1,9 +1,10 @@
-{# Shared pictures. A gauge starts at the patient's usual; the black mark is the alert line. #}
-{% macro gauge(b) %}<div class="g"><svg viewBox="0 0 128 118" role="img" aria-label="{{ LABELS[b.metric] }} {{ b.value }}, usually {{ b.usual }}, {{ b.past }}"><title>{{ LABELS[b.metric] }} {{ b.value }}, usually {{ b.usual }}, {{ b.past }}</title>
-<g fill="none" stroke-width="13"><path d="M27.2 100.8A52 52 0 1 1 100.8 100.8" stroke="var(--tint)"/><path d="M27.2 100.8A52 52 0 1 1 100.8 100.8" pathLength="100" stroke="var(--tone)" stroke-dasharray="{{ b.width }} 200"/></g>
-<path d="M64 2V25" stroke="#fff" stroke-width="8"/><path d="M64 2V25" stroke="#12302f" stroke-width="4"/>
-<text x="64" y="77" text-anchor="middle" class="gn">{{ b.value|replace(' h', '') }}</text><text x="64" y="95" text-anchor="middle" class="gu">{{ {'sleep': 'hours', 'pain': 'out of 10', 'mood': 'out of 5'}[b.metric] }}</text></svg>
-<p><b>{{ LABELS[b.metric] }}</b><br>usually {{ b.usual }}<br>{{ b.day }}</p></div>{% endmacro %}
+{# Shared pictures. An alert is two circles: the patient's usual number, then the number that set off the alert. #}
+{% macro gauge(b) %}<div class="g"><p><b>{{ LABELS[b.metric] }}</b> {{ {'sleep': 'hours', 'pain': 'out of 10', 'mood': 'out of 5'}[b.metric] }}</p>
+<svg viewBox="0 0 150 100" role="img" aria-label="{{ LABELS[b.metric] }}: usually {{ b.usual }}, {{ b.value }} on {{ b.day }}. {{ b.change }}."><circle cx="26" cy="42" r="23" fill="#fff" stroke="#8fa3a1" stroke-width="2.5"/>
+<path d="M56 42H68M63 36L69 42L63 48" fill="none" stroke="#4a5d5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="111" cy="42" r="37" fill="var(--tone)"/>
+<text x="26" y="48" text-anchor="middle" class="gs1">{{ b.usual|replace(' h', '') }}</text><text x="111" y="54" text-anchor="middle" class="gs2">{{ b.value|replace(' h', '') }}</text>
+<text x="26" y="96" text-anchor="middle" class="gu">Usual</text><text x="111" y="96" text-anchor="middle" class="gu">{{ b.day }}</text></svg>
+<p class="chg">{{ b.change }}</p></div>{% endmacro %}
 {% macro gauges(c) %}<div class="gs">{% if c.quotes %}<div class="g"><span class="bang" aria-hidden="true">!</span><p class="say">&ldquo;{{ c.quotes[0] }}&rdquo;</p></div>{% endif %}{% for b in c.bars %}{{ gauge(b) }}{% endfor %}</div>{% endmacro %}
 {% macro score(n, total, label) %}<div class="score"><svg viewBox="0 0 140 140" role="img" aria-label="{{ label }}: {{ n }} of {{ total }}"><g fill="none" stroke-width="13" transform="rotate(-90 70 70)"><circle cx="70" cy="70" r="60" stroke="#e3ecea"/><circle cx="70" cy="70" r="60" pathLength="100" stroke="{{ '#1b8a4a' if n == total else '#c9302c' }}" stroke-dasharray="{{ (n / total * 100)|round(1) if total else 0 }} 200"/></g>
 <text x="70" y="75" text-anchor="middle" class="sn">{{ n }}</text><text x="70" y="96" text-anchor="middle" class="gu">of {{ total }}</text></svg><p>{{ label }}</p></div>{% endmacro %}

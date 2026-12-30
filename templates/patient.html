@@ -11,7 +11,7 @@
 <div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else '2 or more alerts' if card.level == 2 else '1 alert' }}</span>
 {% if ls %}<p>{{ ls.summary }}</p><span class="small muted">{{ SOURCE_LABEL[ls.source] }}</span>
 {% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ p.id }}|{{ last.checkin.date }}"><button class="btn">Write summary and send</button></form>{% endif %}</div></div>
-{% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'Nothing past the alert line.' }}</p></div>{% endif %}
+{% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'Nothing is much worse than usual.' }}</p></div>{% endif %}
 <h2 class="part">The week <span>Grey = this patient's normal. Red dot = alert.</span></h2>
 <div class="grid g3">{% for m in METRICS %}<div class="card"><h2>{{ LABELS[m] }} <span class="muted small" style="font-weight:400">usual {{ fmt(p.baseline[m]) }}{{ ' h' if m=='sleep' }}{% if p.baseline[m~'_n'] < cfg.baseline_checkins %} (from {{ p.baseline[m~'_n'] }} answers, 1 blank){% endif %}</span></h2>
 {{ chart(p, m, cfg)|safe }}</div>{% endfor %}</div>

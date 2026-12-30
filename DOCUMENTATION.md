@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Two circles instead of a black line
+- **What:** each alert is now drawn as the patient's usual number, an arrow, and the number that set off the alert, with the difference in words ("4 higher"). The dial with a black mark is gone.
+- **Why:** nobody could tell what the black mark meant.
+- **Files:** `templates/_gauge.html`, `index.html`, `patient.html`, `healthalerts/app.py`, `static/style.css`, `VIDEO_AND_NOTE.md`
+
 ### 2026-12-29 · Nurse screen: every patient, Take button, live for several nurses
 - **What:**
   - After "Who are you?", the nurse's screen lists **every patient who needs a nurse** (the same patients as "Who needs help"), most urgent first, each with **Take P007**. Patients someone is with go to the bottom: "N1 is with them". While a nurse is with a patient, Take is greyed out until they press Done.

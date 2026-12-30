@@ -154,12 +154,13 @@ def _bar(p, a, cfg, date):
     return {"metric": m, "day": _day(date), "value": rules.fmt(a.value) + u, "usual": rules.fmt(usual) + u,
             "line": rules.fmt(usual + level if m == "pain" else usual - level) + u,
             "width": round(min(1.0, moved / level / 2) * 100),
+            "change": f"{rules.fmt(moved)} hours less" if m == "sleep" else f"{rules.fmt(moved)} {'higher' if m == 'pain' else 'lower'}",
             "past": "exactly on the line" if past < 0.05 else f"{rules.fmt(past)}{u} past the line"}
 
 
 def _notes(p, cfg, read=True):
     """Why a patient without an alert is still worth a look."""
-    out = [f"{rules.LABELS[w['metric']]} has been close to the alert line for {w['count']} check-ins." for w in p["watch"]]
+    out = [f"{rules.LABELS[w['metric']]} has almost set off an alert for {w['count']} check-ins." for w in p["watch"]]
     out += [f"A {b['metric']} alert can never happen: usual {b['metric']} is already {rules.fmt(b['usual'])}." for b in p["blind"]]
     if p["quiet"] >= cfg["quiet_days"]:
         out.append(f"No check-in for {p['quiet']} days.")

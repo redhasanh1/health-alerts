@@ -69,7 +69,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 .pc{display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(7,59,58,.12);border-top:6px solid var(--tone);padding:14px 20px;color:var(--ink)}.pc:hover{text-decoration:none;box-shadow:0 6px 20px rgba(7,59,58,.18)}
 .t1{--tone:#c9302c;--tint:#fbe3e1;--word:#a8231f}.t2{--tone:#d9822b;--tint:#fbeada;--word:#8f4a00}.t3{--tone:#3a7ca5;--tint:#e2eef6;--word:#24577f}
 .pc-top{display:flex;justify-content:space-between;align-items:center}.pc h2{font-size:26px;margin:0;color:#073b3a}.lv{font-size:14px;font-weight:700;color:var(--word)}
-.gs{flex:1;display:flex;justify-content:center;gap:14px;margin:10px 0 8px;text-align:center}.g{flex:0 1 150px}.g svg{width:132px;max-width:100%}.g p{margin:2px 0 0;font-size:14.5px;line-height:1.35;color:var(--muted)}.g p b{color:var(--ink);font-size:17px}
+.gs{flex:1;display:flex;justify-content:center;gap:14px;margin:10px 0 8px;text-align:center}.g{flex:0 1 150px}.g svg{width:150px;max-width:100%}.g p{margin:2px 0 0;font-size:14.5px;line-height:1.35;color:var(--muted)}.g p b{color:var(--ink);font-size:17px}
 .gn{font-size:38px;font-weight:800;fill:#12302f}.gu{font-size:14px;fill:#4a5d5c}.bang{display:inline-block;width:112px;height:112px;margin:5px 0 4px;border-radius:50%;background:var(--tone);color:#fff;font-size:68px;font-weight:800;line-height:112px}.g:has(.bang){flex-basis:230px}.g .say{font-size:17px;color:var(--ink)}
 .st{display:flex;align-items:center;gap:10px;margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
 .keyline{display:flex;align-items:center;gap:8px;margin:10px 4px 18px;font-size:14px;color:var(--muted)}.keyline i{width:4px;height:18px;background:#12302f}
@@ -94,7 +94,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 @media(max-width:760px){.nt,.tiles,.two,.lv2,.ph{grid-template-columns:1fr}.sl{grid-template-columns:1fr 50px}.sl label{grid-column:1/-1}.wq{grid-template-columns:auto 1fr auto;gap:10px}.wq span:not(:last-child){grid-column:1/-1;grid-row:2}}
 .staff{font-size:13.5px;color:#073b3a;background:#8fdcd4;border-radius:12px;padding:3px 11px;font-weight:600;margin-left:-8px}
 /* Every page is split into named parts */
-.part{font-size:21px;color:#073b3a;margin:34px 0 14px;padding-top:20px;border-top:2px solid #c3d6d3;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.part span{font-size:15.5px;font-weight:400;color:var(--muted)}#live>.part:first-child,h1+.part,.sub+.part,.ph0{border-top:0;padding-top:0;margin-top:14px}.mark{display:inline-block;width:4px;height:15px;background:#12302f;vertical-align:-2px}
+.part{font-size:21px;color:#073b3a;margin:34px 0 14px;padding-top:20px;border-top:2px solid #c3d6d3;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.part span{font-size:15.5px;font-weight:400;color:var(--muted)}#live>.part:first-child,h1+.part,.sub+.part,.ph0{border-top:0;padding-top:0;margin-top:14px}
 .groups{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.grp{grid-column:span var(--w);background:color-mix(in srgb,var(--c) 11%,#fff);border:2px solid var(--c);border-radius:18px;padding:14px}.grp .pcards{grid-template-columns:repeat(var(--w),1fr);gap:14px}.grp .pc{border-top:0}
 .grp h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin:0 4px 12px;font-size:18px;color:var(--ink)}.grp h3 i{width:16px;height:16px;border-radius:50%;background:var(--c)}.grp h3 span{font-weight:400;font-size:15px;color:var(--muted)}
 .dn{font-size:58px}.du{font-size:14px;fill:#4a5d5c}.donut{width:180px}.ov h1{font-size:24px}.btn.big span{margin-top:8px;background:#fff;color:#073b3a;border-radius:10px;padding:7px 14px;font-size:16px}
@@ -122,3 +122,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;color:var(--muted);fon
 .one .part{text-align:left;margin-top:28px}.one .wq2{text-align:left}.one .wq2 form .btn.go{margin:0;min-height:44px;font-size:16px;padding:0 16px}
 .wq2.taken{opacity:.6}.who-has{font-weight:600;color:#5d6b6a}
 .one{max-width:760px}
+
+/* Usual -> the number that set off the alert */
+.gs1{font-size:18px;font-weight:700;fill:#12302f}.gs2{font-size:34px;font-weight:800;fill:#fff}.t2 .gs2{fill:#12302f}
+.g p.chg{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:14px;background:var(--tint);color:var(--word);font-size:15px;font-weight:700}
+header .me a{color:#fff;text-decoration:underline}
