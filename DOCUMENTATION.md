@@ -448,6 +448,11 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Fixed: emails kept using the template after a key was added
+- **What:** summaries written without a key were saved and reused, so the page said AI was on but emails still used the template. Now only AI summaries are saved. A test covers it. The tool also asks for up to four summaries at once, so sending is faster.
+- **Files:** `healthalerts/ai.py`, `app.py`, `evaluate.py`
+- **Learn:** a page saying "AI on" is not proof. Check who wrote the email.
+
 ### 2026-12-29 · Every page split into named parts
 - **What:** each page now has titled parts with one short line on what they show. On the first page the ring says "6 of 10 patients need a nurse", and the cards sit in coloured groups: emergency words, more than 1 alert, 1 alert, with a nurse now.
 - **Why:** a number with no label means nothing to someone new.

@@ -14,12 +14,15 @@ import hashlib
 import json
 import os
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .rules import LABELS, METRICS, _norm, fmt
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "summary_cache.json"
+_CACHE_LOCK = threading.Lock()
 MODEL = "claude-opus-5-6"
 
 DISCLAIMER = ("Hackathon prototype. Not a medical device. It gives no medical advice "
@@ -304,11 +307,21 @@ def _ask_claude(f: dict, feedback: list[str] | None = None) -> str:
     return "".join(b.text for b in resp.content if b.type == "text").strip()
 
 
+def summarize_all(facts: list[dict], use_cache: bool = True):
+    """Summaries in the same order, asking for up to four at once. Each comes back as soon as it is ready."""
+    with ThreadPoolExecutor(4) as pool:
+        yield from pool.map(lambda f: summarize(f, use_cache), facts)
+
+
 def summarize(f: dict, use_cache: bool = True) -> dict:
     """Returns {text, source: ai|ai_retry|template, checks: [...], attempts: [...]}."""
     key = hashlib.sha256(json.dumps(f, sort_keys=True).encode()).hexdigest()[:16]
-    cache = _cache_load() if use_cache else {}
-    if key in cache and not check_summary(cache[key]["text"], f):  # checked again on every use
+    cache = {}
+    if use_cache:
+        with _CACHE_LOCK:
+            cache = _cache_load()
+    # Only AI summaries are kept. A template is never reused, so adding a key later works straight away.
+    if cache.get(key, {}).get("source", "template") != "template" and not check_summary(cache[key]["text"], f):  # checked again on every use
         return cache[key]
     attempts = []
     out = None
@@ -332,8 +345,7 @@ def summarize(f: dict, use_cache: bool = True) -> dict:
     out["checks"] = check_summary(out["text"], f)
     out["attempts"] = attempts
     out["key"] = key
-    if out["source"] != "template" or not have_ai():
-        cache[key] = out
-        if use_cache:
-            _cache_save(cache)
+    if use_cache and out["source"] != "template":
+        with _CACHE_LOCK:
+            _cache_save({**_cache_load(), key: out})
     return out

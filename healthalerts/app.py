@@ -9,7 +9,7 @@ from pathlib import Path
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 from . import monitor, rules, waiting
-from .ai import DISCLAIMER, MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, template_summary
+from .ai import DISCLAIMER, MODEL, broken_copies, check_summary, facts_for, have_ai, summarize_all, template_summary
 from .mailer import SOURCE_LABEL, build, send
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -221,9 +221,8 @@ def _email(out, only=None):
         order = sorted(todo.values(), key=lambda x: x[2]["sort"])
         jobs = [(p, rs[0]) for p, rs, _ in order] + [(p, r) for p, rs, _ in order for r in rs[1:]]
         n, errors = 0, []
-        for p, r in jobs:
+        for (p, r), s in zip(jobs, summarize_all([facts_for(p, r) for p, r in jobs])):
             k = _key(p["id"], r.checkin.date)
-            s = summarize(facts_for(p, r))
             with waiting.LOCK:
                 before = waiting.load(out["cfg"])
                 nurse = waiting.assign_alert(out, p["id"], r.checkin.date)

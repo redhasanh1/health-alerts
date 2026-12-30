@@ -15,8 +15,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from healthalerts import app as web, monitor, rules, waiting  # noqa: E402
-from healthalerts.ai import MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, template_summary  # noqa: E402
+from healthalerts import ai as ai_mod, app as web, monitor, rules, waiting  # noqa: E402
+from healthalerts.ai import MODEL, broken_copies, check_summary, facts_for, have_ai, summarize, summarize_all, template_summary  # noqa: E402
 from healthalerts.rules import CheckIn  # noqa: E402
 
 # Worked out by hand from the Alerts tab, before the code was run.
@@ -122,6 +122,21 @@ def nurse_tests() -> list[dict]:
     check("An alert patient who went quiet goes first inside a step", order(q, {"A": 5, "B": 0}), ["B", "A"])
     check("Going quiet is shown as a reason", "Went quiet: no check-in for 2 days" in waiting.describe(out["patients"][0], ["2026-12-04"], cfg)["why"], True)
 
+    # A template saved while there was no key must not be reused once there is one
+    p = next(x for x in rules.run_all(cfg)["patients"] if x["id"] == "P007")
+    f = facts_for(p, p["alerts"][0])
+    keep = ai_mod.CACHE, ai_mod.have_ai, ai_mod._ask_claude
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            ai_mod.CACHE = Path(tmp) / "cache.json"
+            ai_mod._ask_claude = lambda f, feedback=None: template_summary(f)
+            ai_mod.have_ai = lambda: False
+            first = summarize(f)["source"]
+            ai_mod.have_ai = lambda: True
+            check("Adding a key later: the AI writes the summary, not the old template", [first, summarize(f)["source"]], ["template", "ai"])
+        finally:
+            ai_mod.CACHE, ai_mod.have_ai, ai_mod._ask_claude = keep
+
     # The picture on each patient card: 50 is the alert line
     bars = {(p["id"], a.kind): web._bar(p, a, cfg, r.checkin.date) for p in rules.run_all(cfg)["patients"]
             for r in p["alerts"] for a in r.alerts if a.kind != "emergency"}
@@ -212,15 +227,14 @@ def main():
     path = rules.ROOT / "data" / "eval_results.json"
     ai = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": MODEL if have_ai() else "off (no API key)", "cases": [], "total": 0, "first_try": 0, "final_ok": 0, "template": 0}
     if have_ai() and "--no-ai" not in sys.argv:
-        for p in out["patients"]:
-            for r in p["alerts"]:
-                s = summarize(facts_for(p, r), use_cache=False)
-                ai["total"] += 1
-                ai["first_try"] += s["source"] == "ai"
-                ai["final_ok"] += s["source"] in ("ai", "ai_retry")
-                ai["template"] += s["source"] == "template"
-                ai["cases"].append({"key": f"{p['id']} {r.checkin.date}", "text": s["text"], "attempts": s["attempts"]})
-                print(f"  {p['id']} {r.checkin.date}: {s['source']}  {s['text']}")
+        jobs = [(p, r) for p in out["patients"] for r in p["alerts"]]
+        for (p, r), s in zip(jobs, summarize_all([facts_for(p, r) for p, r in jobs], use_cache=False)):
+            ai["total"] += 1
+            ai["first_try"] += s["source"] == "ai"
+            ai["final_ok"] += s["source"] in ("ai", "ai_retry")
+            ai["template"] += s["source"] == "template"
+            ai["cases"].append({"key": f"{p['id']} {r.checkin.date}", "text": s["text"], "attempts": s["attempts"]})
+            print(f"  {p['id']} {r.checkin.date}: {s['source']}  {s['text']}")
     elif path.exists():
         # No AI calls this time: keep the last real AI run (with its own date) and check its texts again.
         old = json.loads(path.read_text(encoding="utf-8"))

@@ -99,7 +99,7 @@ Inside each step: waiting too long first, then getting worse before getting bett
 - `evaluate.py` is the test set:
   - the expected alerts for all 10 patients, worked out by hand from the Alerts tab
   - 11 tricky cases: curly apostrophe, backtick, hyphen, capitals, exactly at the level, just under it, one bad night, blank answers, two alerts on one check-in, negation
-  - 32 waiting list, nurse, monitor and dashboard tests: the order, one nurse per alert, and nobody lost
+  - 33 waiting list, nurse, monitor, dashboard and saved-summary tests: the order, one nurse per alert, and nobody lost
   - an attack on our own checker: code breaks 16 true summaries in 748 ways (wrong numbers, swapped numbers, wrong direction, added advice and more), and the checker must block every one. The first run let 7 through, so we fixed the checker. It now catches 748 of 748
   - 15 planted bad or good summaries that the checker must catch or let through
   - every real AI summary, with its retries

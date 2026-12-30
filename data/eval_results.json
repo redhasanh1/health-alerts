@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 20:42",
+  "at": "2026-12-29 20:44",
   "rules": {
     "total": 21,
     "passed": 21,
@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 32,
-    "passed": 32,
+    "total": 33,
+    "passed": 33,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -561,6 +561,18 @@
         "name": "Going quiet is shown as a reason",
         "expected": true,
         "got": true,
+        "ok": true
+      },
+      {
+        "name": "Adding a key later: the AI writes the summary, not the old template",
+        "expected": [
+          "template",
+          "ai"
+        ],
+        "got": [
+          "template",
+          "ai"
+        ],
         "ok": true
       },
       {
@@ -768,15 +780,15 @@
     ]
   },
   "ai": {
-    "at": "2026-12-29 20:42",
+    "at": "2026-12-29 20:44",
     "model": "claude-opus-5-6",
     "cases": [
       {
         "key": "P010 2026-12-02",
-        "text": "P010, check-in 2026-12-02: an emergency words alert was raised for the word \"fainted\", with the patient writing \"Fainted in the kitchen this morning\". Other answers today were pain 4, mood 3 and sleep 7 hours.",
+        "text": "P010, check-in 2026-12-02: an emergency words alert was raised because the patient's symptom text matched \"fainted\". The patient wrote, \"Fainted in the kitchen this morning\". Other answers today were pain 4, mood 3 and sleep 7 hours.",
         "attempts": [
           {
-            "text": "P010, check-in 2026-12-02: an emergency words alert was raised for the word \"fainted\", with the patient writing \"Fainted in the kitchen this morning\". Other answers today were pain 4, mood 3 and sleep 7 hours.",
+            "text": "P010, check-in 2026-12-02: an emergency words alert was raised because the patient's symptom text matched \"fainted\". The patient wrote, \"Fainted in the kitchen this morning\". Other answers today were pain 4, mood 3 and sleep 7 hours.",
             "problems": []
           }
         ]
@@ -803,50 +815,50 @@
       },
       {
         "key": "P003 2026-12-05",
-        "text": "P003, check-in 2026-12-05: pain was 6, up 4 from the usual 2. Mood was 3 and sleep was 6 hours. The patient reported \"Swelling and throbbing in left leg\".",
+        "text": "P003 checked in on 2026-12-05 with a pain alert: pain was 6, up 4 from the usual 2. The patient reported \"Swelling and throbbing in left leg\". Mood was 3 and sleep was 6 hours.",
         "attempts": [
           {
-            "text": "P003, check-in 2026-12-05: pain was 6, up 4 from the usual 2. Mood was 3 and sleep was 6 hours. The patient reported \"Swelling and throbbing in left leg\".",
+            "text": "P003 checked in on 2026-12-05 with a pain alert: pain was 6, up 4 from the usual 2. The patient reported \"Swelling and throbbing in left leg\". Mood was 3 and sleep was 6 hours.",
             "problems": []
           }
         ]
       },
       {
         "key": "P003 2026-12-06",
-        "text": "P003, check-in 2026-12-06: pain was 6, up 4 from the usual 2. Mood was 3, and sleep was 6 hours. The patient wrote \"Leg still swollen\".",
+        "text": "P003, check-in 2026-12-06: pain was 6, up 4 from the usual 2. Mood was 3 and sleep was 6 hours. The patient wrote \"Leg still swollen\".",
         "attempts": [
           {
-            "text": "P003, check-in 2026-12-06: pain was 6, up 4 from the usual 2. Mood was 3, and sleep was 6 hours. The patient wrote \"Leg still swollen\".",
+            "text": "P003, check-in 2026-12-06: pain was 6, up 4 from the usual 2. Mood was 3 and sleep was 6 hours. The patient wrote \"Leg still swollen\".",
             "problems": []
           }
         ]
       },
       {
         "key": "P007 2026-12-06",
-        "text": "P007, 2026-12-06: pain was 7, up 3 from the usual 4. The patient wrote \"Hip very sore after walking\". Mood was 4 and sleep was 6 hours.",
+        "text": "P007, check-in 2026-12-06: pain was 7, up 3 from the usual 4. The patient wrote \"Hip very sore after walking\". Mood was 4 and sleep was 6 hours.",
         "attempts": [
           {
-            "text": "P007, 2026-12-06: pain was 7, up 3 from the usual 4. The patient wrote \"Hip very sore after walking\". Mood was 4 and sleep was 6 hours.",
+            "text": "P007, check-in 2026-12-06: pain was 7, up 3 from the usual 4. The patient wrote \"Hip very sore after walking\". Mood was 4 and sleep was 6 hours.",
             "problems": []
           }
         ]
       },
       {
         "key": "P008 2026-12-06",
-        "text": "P008, check-in 2026-12-06: sleep was 4 hours, down 3 hours from the usual 7 hours. This is 2 check-ins in a row with low sleep, after 4.5 hours on 2026-12-04. The patient wrote \"Woke up a lot\"; mood was 3 and pain was 1.",
+        "text": "P008, 2026-12-06: sleep was 4 hours, down 3 hours from the usual 7 hours, and this is 2 check-ins in a row, with 4.5 hours reported on 2026-12-04. The patient wrote \"Woke up a lot\". Mood was 3 and pain was 1, with no alert for either.",
         "attempts": [
           {
-            "text": "P008, check-in 2026-12-06: sleep was 4 hours, down 3 hours from the usual 7 hours. This is 2 check-ins in a row with low sleep, after 4.5 hours on 2026-12-04. The patient wrote \"Woke up a lot\"; mood was 3 and pain was 1.",
+            "text": "P008, 2026-12-06: sleep was 4 hours, down 3 hours from the usual 7 hours, and this is 2 check-ins in a row, with 4.5 hours reported on 2026-12-04. The patient wrote \"Woke up a lot\". Mood was 3 and pain was 1, with no alert for either.",
             "problems": []
           }
         ]
       },
       {
         "key": "P009 2026-12-04",
-        "text": "P009, check-in 2026-12-04: mood was 2, down 2 from the usual 4. Pain was 6 and sleep was 6 hours. The patient wrote \"Tired of the pain\".",
+        "text": "P009, check-in 2026-12-04: mood was 2, down 2 from the usual 4. Other answers today were pain at 6 and sleep at 6 hours. The patient wrote \"Tired of the pain\".",
         "attempts": [
           {
-            "text": "P009, check-in 2026-12-04: mood was 2, down 2 from the usual 4. Pain was 6 and sleep was 6 hours. The patient wrote \"Tired of the pain\".",
+            "text": "P009, check-in 2026-12-04: mood was 2, down 2 from the usual 4. Other answers today were pain at 6 and sleep at 6 hours. The patient wrote \"Tired of the pain\".",
             "problems": []
           }
         ]
