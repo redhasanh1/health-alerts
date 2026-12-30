@@ -125,7 +125,8 @@ health-alerts/
 ├── run.py                 Starts the web app (loads .env first)
 ├── evaluate.py            Test set → data/eval_results.json
 ├── snapshot.py            Builds the read-only GitHub Pages copy into docs/ (sample data only,
-│                          AI summaries taken from the last evaluate.py run, so it works with no API key)
+│                          AI summaries taken from the last evaluate.py run, so it works with no API key).
+│                          Also copies design-plan.html, so the plan is on the public site
 ├── config.json            Alert levels and emergency words (edit to change rules)
 ├── requirements.txt       flask, anthropic, openpyxl, python-dotenv
 ├── .env.example           Template for secrets (copy to .env, never commit .env)
@@ -446,6 +447,13 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 ## 13. Change log
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
+
+### 2026-12-29 · Design plan published on the GitHub Pages site
+- **What:** `snapshot.py` now also copies `design-plan.html` into `docs/`. Rebuilt the site and pushed, so the plan is at `https://redhasanh1.github.io/health-alerts/design-plan.html`. The dashboard pages were already up to date.
+- **Why:** the team wanted everything on the GitHub link. The site only serves `docs/`, and `snapshot.py` wipes `docs/` on every run, so a hand-copied file would vanish on the next rebuild.
+- **Files:** `snapshot.py`, `docs/design-plan.html`
+- **Note:** the five standout ideas and the research ideas are **planned, not built**, so the dashboard has no new features from them yet.
+- **Learn:** GitHub Pages serves a static folder (here `docs/`). When a script generates that folder, add new files **in the script**, not by hand, or they get deleted the next time it runs.
 
 ### 2026-12-29 · Built: waiting list, nurse screens and one-nurse emails
 - **What:** new `healthalerts/waiting.py` decides who is seen first and which nurse gets the email. New pages: `/nurses` (lead nurse) and `/nurse/N1` (one patient, one button). The email is redesigned: what happened in large type, one button, then the AI summary and rule results. Subjects carry the numbers. A new check-in that alerts is emailed by itself.

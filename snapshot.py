@@ -75,6 +75,10 @@ def main():
         assert r.status_code == 200, route
         (OUT / file).write_text(fix(r.get_data(as_text=True)), encoding="utf-8", newline="\n")
     print("wrote", len(PAGES), "pages to docs/")
+    plan = ROOT / "design-plan.html"
+    if plan.exists():  # the team's design plan, served at .../design-plan.html
+        shutil.copy(plan, OUT / "design-plan.html")
+        print("copied design-plan.html to docs/")
 
 
 if __name__ == "__main__":
