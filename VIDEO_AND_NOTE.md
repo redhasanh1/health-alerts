@@ -25,7 +25,7 @@ Say: "This is the patient side. I'm sending in a full week for all ten made-up p
 
 **0:30 to 0:44. More, then Show the working** (Must-have 1)  
 Do: Point at the five circles: 69, 2, 1, 6, 8.  
-Say: "It loaded 69 check-ins from the Excel file. Two blank answers are left out, never counted as zero, and one missed day is skipped. In total, six patients need a nurse, and eight emails go out."
+Say: "It loaded 69 check-ins from the Excel file. Two blank answers are left out, never counted as zero, and one missed day is skipped. In total, six patients get an alert, and eight emails go out."
 
 **0:44 to 1:01. Who needs help, then click Patient 5** (Must-have 2)  
 Do: Point at the circles, then the charts.  
