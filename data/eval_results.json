@@ -406,8 +406,8 @@
     ]
   },
   "nurses": {
-    "total": 93,
-    "passed": 93,
+    "total": 94,
+    "passed": 94,
     "cases": [
       {
         "name": "Emergency goes before a patient who waited far longer",
@@ -869,6 +869,12 @@
           true,
           true
         ],
+        "ok": true
+      },
+      {
+        "name": "Project guide: every link in the index leads to a section",
+        "expected": 16,
+        "got": 16,
         "ok": true
       },
       {
