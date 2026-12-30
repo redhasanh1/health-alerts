@@ -448,6 +448,17 @@ Edit `config.json` (e.g. `"pain_up": 2`) and reload the page. To preview without
 
 Newest first. Each entry: **what** changed, **why**, **files**, and **what to learn**.
 
+### 2026-12-29 · Nurse dashboard keeps all the sample data; patient side tests any sample check-in
+- **What:** the previous change emptied the nurse dashboard after Reset, which made it look like it was gone. Now:
+  - The **nurse dashboard (5050)** always shows every sample patient, as before (6 of 10 need a nurse).
+  - The **patient side (5051)** grid is called **Test the sample data**. Click any check-in, in any order, to test it. The tool runs the rules and says "Normal: no alert, so no email", or "It set off an alert, so the tool emailed Nurse 1:" with the summary. Clicking an alert again says it was already emailed (one email per alert). "Test all" tests a whole day. Emailed alerts get a ✓.
+  - **Mailpit (8025)** stays its own address, the test inbox, where the alert emails land.
+  - Reset clears the sent log and the nurses and keeps all the data. The dashboard box says "N alerts not emailed yet" (not "not played").
+  - The one-at-a-time mode is still in the code (`data/arrived.json`) and covered by tests, but nothing in the screens turns it on.
+- **Why:** the user wants the nurse dashboard there with its patients, the patient side for testing the sample data, and Mailpit separate.
+- **Files:** `healthalerts/app.py`, `templates/add.html`, `templates/index.html`, `static/style.css`, `evaluate.py`
+- **Learn:** "empty" in a demo reads as "broken". Keep the main screen full and put the testing on its own page.
+
 ### 2026-12-29 · Patient side: the brief's alert rules, and every sample check-in as a button; the nurse dashboard starts empty
 - **What:**
   - **"Play the sample check-ins" is gone.** In its place, the patient side lists **every check-in in the sample file** as a button in a grid: one row per patient, one column per day (Dec 1 to 7), showing mood, pain, sleep, the patient's words, and what the rules will say (sets usual level / normal / normal but worrying words / alert / emergency). A missed day shows as a striped "No check-in".

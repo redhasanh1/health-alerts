@@ -548,8 +548,8 @@ def reset():
     monitor.clear()
     if SENT.exists():
         SENT.unlink()
-    rules.set_arrived([])
-    msg = "Reset: the nurse dashboard is empty. Send the sample check-ins one at a time on the patient side."
+    rules.set_arrived(None)
+    msg = "Reset: every sample check-in is back on the nurse dashboard, and no alert has been emailed yet."
     return redirect(_back(url_for("index")) + "?msg=" + msg.replace(" ", "+"))
 
 
@@ -568,6 +568,10 @@ def _after_checkin(new, pid, date):
     k = _key(pid, date)
     hit = any(k == _key(p["id"], r.checkin.date) for p in new["patients"] for r in p["alerts"])
     look = any(x["date"] == date for p in new["patients"] if p["id"] == pid for x in p["read"])
+    if hit and k in _sent():
+        x = _sent()[k]
+        to = "the lead nurse" if x["to"] == waiting.LEAD else x["to"]
+        return f"It's an alert. It was already emailed to {to} earlier (one email per alert), so check Mailpit.", True
     if hit:
         n, errors = _email(new, k)
         x = _sent().get(k)
@@ -591,6 +595,7 @@ def _sample_plan(cfg):
         base, results = rules.evaluate_patient(cs, cfg)
         read = {x["date"] for x in rules.to_read(results, cfg)}
         nxt = next((r.checkin.date for r in results if sent is not None and _key(pid, r.checkin.date) not in sent), None)
+        emailed = _sent()
         cells = {}
         for r in results:
             c = r.checkin
@@ -608,7 +613,8 @@ def _sample_plan(cfg):
                 if r.is_baseline else ["Every number is inside the alert levels."])
             cells[c.date] = {"key": _key(pid, c.date), "c": c, "kind": kind, "label": label, "why": " ".join(why),
                              "missing": r.missing, "sent": sent is None or _key(pid, c.date) in sent,
-                             "next": c.date == nxt}
+                             "next": c.date == nxt if sent is not None else True,
+                             "emailed": _key(pid, c.date) in emailed}
         f = rules.fmt
         lines = {}
         if base["pain"] is not None:
@@ -636,22 +642,25 @@ def arrive():
     plan = _sample_plan(cfg)
     ok = {x["key"] for r in plan["rows"] for x in r["cells"].values() if x["next"]}
     keys = [k for k in request.form.getlist("key") if k in ok]
-    if not plan["on"] or not keys:
+    if not keys:
         return redirect(url_for("add", msg="That check-in can't be sent yet: send that patient's earlier check-ins first.") + "#grid")
     with waiting.LOCK:
         for k in keys:
             rules.mark_arrived(k)
         new = rules.run_all()
         said = [(k, *_after_checkin(new, *k.split("|"))) for k in keys]
+    if not plan["on"]:  # testing the sample data: it is already on the dashboard, not under New check-ins
+        said = [(k, t.replace(" It shows on the nurse dashboard under New check-ins", " The patient is already on the nurse dashboard"), h)
+                for k, t, h in said]
     if len(said) == 1:
         k, text, _ = said[0]
         pid, date = k.split("|")
-        msg = f"{pid} sent the {date} check-in. {text}"
+        msg = f"Tested {pid}'s {date} check-in. {text}"
     else:
         alerts = [k.split("|")[0] for k, _, hit in said if hit]
-        msg = (f"{len(said)} patients sent their {keys[0].split('|')[1]} check-in. "
+        msg = (f"Tested {len(said)} check-ins from {keys[0].split('|')[1]}. "
                + (f"{len(alerts)} set off an alert and were emailed ({', '.join(alerts)}); the rest are normal."
-                  if alerts else "All normal: no alerts, no emails.") + " They show on the nurse dashboard under New check-ins.")
+                  if alerts else "All normal: no alerts, no emails.") + (" They show on the nurse dashboard under New check-ins." if plan["on"] else ""))
     return redirect(url_for("add", msg=msg) + "#grid")
 
 

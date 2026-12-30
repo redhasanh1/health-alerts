@@ -18,7 +18,7 @@
 {% else %}<p class="you-l">Nobody is waiting for a nurse.</p>{% endif %}
 <p class="small muted you-h">You've helped {{ me_helped }} patient{{ 's' if me_helped != 1 }} today.</p></div>
 {% else %}<div class="panel team"><h2>Nurses</h2><div class="nn">{% for n in team %}<div><b class="nc {{ 'busy' if n.busy }}">{{ n.id }}</b><span>{{ 'Busy' if n.busy else 'Free' }}</span></div>{% endfor %}</div></div>{% endif %}
-{% if not me_nurse and unsent %}<a class="act wait-play" href="{{ PATIENT_URL }}/#play" target="_blank"><b>{{ unsent }}</b>check-in{{ 's' if unsent != 1 }} not played yet<span>Patient side &rarr;</span></a>{% endif %}</section>
+{% if not me_nurse and unsent %}<a class="act wait-play" href="{{ PATIENT_URL }}/#grid" target="_blank"><b>{{ unsent }}</b>alert{{ 's' if unsent != 1 }} not emailed yet<span>Patient side &rarr;</span></a>{% endif %}</section>
 
 <section class="row2">
 <div class="panel inbox"><h2>{{ 'Your alert emails' if inbox and inbox.mine else 'Alert emails' }} <span>from the test inbox (Mailpit)</span></h2>

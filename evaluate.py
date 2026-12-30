@@ -284,7 +284,7 @@ def nurse_tests() -> list[dict]:
                   all(x in side for x in ("When is it an alert?", "3 or more points <b>above</b>", "2 or more points <b>below</b>",
                                           "2.5 or more hours", "&ldquo;chest pain&rdquo;")), True)
             check("Patient side: every sample check-in is in the grid, each with what the rules will say",
-                  [side.count('name="key" value="P0'), side.count("k-emergency sent"), "Sets usual level" in side], [69, 1, True])
+                  [side.count('class="cell k-'), side.count('class="cell k-emergency'), "Sets usual level" in side], [69, 1, True])
             # One at a time: start empty, send check-ins by clicking them.
             emailed = []
             real_email = web._email

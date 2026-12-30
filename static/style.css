@@ -222,3 +222,5 @@ button.cell.next:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(11,
 .cell.sent{border-color:transparent;outline:2px solid rgba(11,122,117,.35);outline-offset:-2px}
 .cell.miss{background:repeating-linear-gradient(45deg,#f6f8f8,#f6f8f8 6px,#eef1f2 6px,#eef1f2 12px);color:var(--muted);align-items:center;justify-content:center;text-align:center}
 .pcirc.none{border-style:dashed;border-color:#c5d3d1;color:var(--muted)}
+/* full mode: every check-in is clickable, but calmer than the one-at-a-time 'next' highlight */
+.grid-wrap button.cell:not(:disabled){cursor:pointer}
