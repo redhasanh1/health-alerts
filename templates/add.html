@@ -1,17 +1,17 @@
 {% extends "base.html" %}{% block body %}
-<h1>Test a check-in</h1><p class="sub">Patients send check-ins from another app. This page is for trying tricky cases.</p>
+<h1>Try a check-in</h1><p class="sub">Pretend to be a patient and see what the tool does.</p>
 {% if problems %}<div class="flash bad" role="alert">Not saved. {{ problems|join(' ') }}</div>{% endif %}
-<h2 class="part">Quick tests <span>Pick one and it fills in the form.</span></h2>
+<h2 class="part">1. Pick an example</h2>
 <div class="tiles">{% for x in presets %}<button class="panel" type="button" onclick='fill({{ x|tojson }})'><b class="num">{{ loop.index }}</b>{{ x.label }}</button>{% endfor %}</div>
-<h2 class="part">The check-in <span>Change anything you like, then add it.</span></h2>
+<h2 class="part">2. Or fill it in yourself</h2>
 <form method="post" class="panel ask"><div class="two">
 <div><label for="patient">Patient</label><select name="patient" id="patient">{% for p in patients %}<option>{{ p }}</option>{% endfor %}</select></div>
 <div><label for="date">Date</label><input name="date" id="date" type="date" value="2026-12-08" required></div>
 <div><label for="sleep">Hours of sleep</label><input name="sleep" id="sleep" type="number" min="0" max="24" step="0.5" placeholder="No answer"></div></div>
 {% for m, name, lo, hi, a, b in (('mood','Mood',1,5,'worst','best'),('pain','Pain',0,10,'none','worst')) %}<fieldset><legend>{{ name }} <span class="muted">{{ lo }} = {{ a }}, {{ hi }} = {{ b }}</span></legend><div class="dots">
 <label class="none"><input type="radio" name="{{ m }}" value="" checked><span>No answer</span></label>{% for v in range(lo, hi + 1) %}<label><input type="radio" name="{{ m }}" value="{{ v }}"><span>{{ v }}</span></label>{% endfor %}</div></fieldset>{% endfor %}
-<label for="symptoms">In the patient's words</label><textarea name="symptoms" id="symptoms" rows="2"></textarea>
-<button class="btn go">Add check-in</button></form>
+<label for="symptoms">How do you feel? (patient's own words)</label><textarea name="symptoms" id="symptoms" rows="2"></textarea>
+<button class="btn go">Send check-in</button></form>
 <script>function fill(x){for(const k of ['patient','date','sleep','symptoms'])document.getElementById(k).value=x[k]||'';
 for(const k of ['mood','pain']){const v=x[k]==null?'':String(x[k]);for(const r of document.getElementsByName(k))r.checked=r.value===v}}{% if entry %}fill({{ entry|tojson }}){% endif %}</script>
 {% endblock %}

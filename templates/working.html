@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block body %}
 {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
-<h1>How it was worked out</h1>
+<h1>Show the working</h1>
 <p class="sub">Rules decide who gets an alert. AI writes what changed. Code checks it.</p>
 <div class="steps"><a href="#load"><b>1</b>Load check-ins</a><a href="#patients"><b>2</b>Usual level and what changed</a><a href="#patients"><b>3</b>Who gets an alert</a><a href="#alerts"><b>4</b>Alert emails</a><a href="#watch"><b>+</b>Slow changes the rules miss</a></div>
 {% set alerted = out.patients|selectattr('alerts')|list %}

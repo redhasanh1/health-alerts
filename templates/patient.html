@@ -6,17 +6,17 @@
 {% elif can_accept %}<form class="panel acc" id="accept" method="post" action="{{ url_for('patient_accept', pid=p.id) }}"><strong>Accept this patient</strong>{% for n, v in nurses.items() if ME == LEAD_ID or ME == n %}<button class="btn" name="nurse" value="{{ n }}" {{ 'disabled' if not v.free }}>{{ ("I'm " ~ n if ME == n else 'Give to ' ~ n) if v.free else n ~ ' is busy' }}</button>{% else %}<a class="btn" href="{{ url_for('who') }}">Who are you?</a>{% endfor %}</form>
 {% elif case.status == 'done' %}<div class="panel acc"><b class="nc busy" aria-hidden="true">&#10003;</b><strong>Helped</strong></div>{% endif %}<!--/tool-->
 {% for x in read if x.urgent %}<div class="panel wq rd rw" style="margin-top:14px"><b class="num" aria-hidden="true">!</b><strong>{{ x.id }}</strong><span><b>Could be an emergency. Check now.</b><br>{{ x.text }}</span><span>{{ x.day }}</span></div>{% endfor %}
-<h2 class="part">{{ "Why this patient needs a nurse" if card else "No official alert this week" }}</h2>
+<h2 class="part">{{ "What changed" if card else "No alert this week" }}</h2>
 {% if card %}{% set last = p.alerts[-1] %}{% set ls = sent.get(key(p.id, last.checkin.date)) %}<div class="panel ph t{{ card.level }}">{{ pic.gauges(card) }}
-<div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else 'More than 1 alert' if card.level == 2 else '1 alert' }}</span>
+<div class="phs"><span class="lv">{{ 'Emergency' if card.level == 1 else '2 or more alerts' if card.level == 2 else '1 alert' }}</span>
 {% if ls %}<p>{{ ls.summary }}</p><span class="small muted">{{ SOURCE_LABEL[ls.source] }}</span>
 {% else %}<form method="post" action="{{ url_for('send_all') }}"><input type="hidden" name="only" value="{{ p.id }}|{{ last.checkin.date }}"><button class="btn">Write summary and send</button></form>{% endif %}</div></div>
 {% else %}<div class="panel ph"><b class="pcirc {{ 'look' if notes }}">{{ 'Look' if notes else 'OK' }}</b><p>{{ notes|join(' ') or 'Nothing past the alert line.' }}</p></div>{% endif %}
-<h2 class="part">The week <span>Grey area: first 3 check-ins, which set this patient's usual. Red dot: alert.</span></h2>
+<h2 class="part">The week <span>Grey = this patient's normal. Red dot = alert.</span></h2>
 <div class="grid g3">{% for m in METRICS %}<div class="card"><h2>{{ LABELS[m] }} <span class="muted small" style="font-weight:400">usual {{ fmt(p.baseline[m]) }}{{ ' h' if m=='sleep' }}{% if p.baseline[m~'_n'] < cfg.baseline_checkins %} (from {{ p.baseline[m~'_n'] }} answers, 1 blank){% endif %}</span></h2>
 {{ chart(p, m, cfg)|safe }}</div>{% endfor %}</div>
 <div class="legend small" style="margin:-6px 0 14px"><span><i style="background:#cfd9e6;height:10px"></i>first 3 check-ins = usual level</span><span><i style="border-top:2px dashed #6b7785"></i>usual</span><span><i style="border-top:2px dotted #e57373"></i>alert level</span><span><i style="background:#c62828;height:8px;width:8px;border-radius:50%"></i>check-in that set off this alert</span></div>
-<!--tool--><h2 class="part">Extra: pretend monitor <span>Made-up readings. Never sends an alert, only helps order the waiting list.</span></h2>
+<!--tool--><details class="hide"><summary>Extra: pretend heart and blood pressure monitor</summary>
 <div class="card" id="monitor" data-url="{{ url_for('monitor_json', pid=p.id) }}"><span class="sim" style="margin:0">{{ monitor.label }}</span>
 <p class="way" id="way" aria-live="polite">{{ monitor.direction|capitalize }}</p>
 <div class="grid g4" id="vitals">{% for v in monitor.vitals %}<div><div class="small">{{ v.name }}</div><b class="vnum">{{ v.now }}</b> <span class="small muted">{{ v.unit ~ ', ' if v.unit }}usual {{ v.usual }}</span><svg viewBox="0 0 160 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"></svg></div>{% endfor %}</div>
@@ -29,8 +29,7 @@ const draw=d=>{document.getElementById('way').textContent=d.direction[0].toUpper
 el.querySelector('.vnum').textContent=v.now;
 el.querySelector('svg').innerHTML=`<line x1="0" x2="160" y1="${y(v.usual)}" y2="${y(v.usual)}" stroke="#6b7785" stroke-dasharray="4 3"/><polyline fill="none" stroke="#0b7a75" stroke-width="2" points="${h.map((n,j)=>(j*160/(h.length-1)).toFixed(1)+','+y(n)).join(' ')}"/>`})};
 const tick=async()=>{if(document.hidden)return;try{const r=await fetch(box.dataset.url);if(r.ok)draw(await r.json())}catch(e){}};
-tick();setInterval(tick,2000)}</script><!--/tool-->
-<h2 class="part">All the numbers</h2>
+tick();setInterval(tick,2000)}</script></details><!--/tool-->
 <details class="hide" {{ "open" if flash }}><summary>Every check-in this week</summary><table><tr><th>#</th><th>Date</th><th>Mood</th><th>Pain</th><th>Sleep</th><th>Symptoms (patient's words)</th><th>Result</th></tr>
 {% for r in p.results %}{% set c = r.checkin %}<tr class="{{ 'base' if r.is_baseline }} {{ 'hl' if r.alerted }}" {% if loop.last %}id="latest"{% endif %}>
 <td>{{ r.index }}</td><td class="small">{{ c.date }}{% if c.source=='added' %} <span class="chip c-watch">added</span>{% endif %}</td>

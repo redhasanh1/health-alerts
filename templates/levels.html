@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% block body %}
-<h1>Test alert levels</h1>
-<h2 class="part">Change the levels <span>Move a slider to make alerts easier or harder to set off.</span></h2>
+<h1>Try other rules</h1>
+<h2 class="part">1. Move a slider</h2>
 <div class="lv2"><form class="panel" method="get">
 {% for k, name, unit, top, step in (('pain_up','Pain','points above usual',6,0.5),('mood_down','Mood','points below usual',4,0.5),('sleep_down','Sleep','hours below usual',6,0.5),('sleep_in_a_row','Sleep','check-ins in a row',4,1)) %}<div class="sl"><label for="{{ k }}"><b>{{ name }}</b> {{ unit }}</label><input id="{{ k }}" name="{{ k }}" type="range" min="{{ step }}" max="{{ [top, cfg[k]]|max }}" step="{{ step }}" value="{{ cfg[k] }}" oninput="this.nextElementSibling.textContent=this.value" onchange="this.form.requestSubmit()"><output class="num">{{ fmt(cfg[k]) }}</output></div>{% endfor %}
-<a class="btn ghost" href="{{ url_for('levels') }}">Back to the real levels</a></form>
-<div class="panel vs"><div><b class="bigc">{{ n_old }}</b>emails with the<br>real levels</div><span aria-hidden="true">&rarr;</span><div><b class="bigc {{ 'diff' if n_new != n_old }}">{{ n_new }}</b>emails with<br>these levels</div></div></div>
-<h2 class="part">Who gets an alert with these levels <span>Orange means alert. Green means no alert.</span></h2>
+<a class="btn ghost" href="{{ url_for('levels') }}">Back to the real rules</a></form>
+<div class="panel vs"><div><b class="bigc">{{ n_old }}</b>alerts with the<br>real rules</div><span aria-hidden="true">&rarr;</span><div><b class="bigc {{ 'diff' if n_new != n_old }}">{{ n_new }}</b>alerts with<br>your rules</div></div></div>
+<h2 class="part">2. See who gets an alert <span>Orange = alert.</span></h2>
 <div class="panel rest"><div class="nn">{% for r in rows %}<a href="{{ url_for('patient', pid=r.id) }}"><b class="pcirc {{ 'hot' if r.new }}">{{ r.id }}</b><span>{% if r.gained %}<b>+{{ r.gained|length }} alert{{ 's' if r.gained|length != 1 }}</b>{% elif r.lost %}<b>-{{ r.lost|length }} alert{{ 's' if r.lost|length != 1 }}</b>{% else %}{{ 'Alert' if r.new else 'No alert' }}{% endif %}</span></a>{% endfor %}</div></div>
 <details class="hide"><summary>Show every alert</summary><table><tr><th>Patient</th><th>Real levels</th><th>These levels</th></tr>
 {% for r in rows %}<tr><td><b>{{ r.id }}</b></td>
